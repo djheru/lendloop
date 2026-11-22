@@ -1,0 +1,274 @@
+{
+  "name": "LendLoop: error handler",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Report failed executions to Convex\nThe other LendLoop workflows name this workflow in **Settings > Error workflow**. It must be published, or n8n does not run it.\n\n- The report has the execution ID, the workflow name, the node name, and the error text. It has no recipient data: **Extract error details** removes email addresses and cuts the text to 500 characters.\n- This workflow has no Code node, so it works when the task runner is down.\n- If Convex is not reachable, this execution fails after the retries. It stays in the execution list as a failed execution.",
+        "height": 272,
+        "width": 1280
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -336
+      ],
+      "id": "9c43bfd3-fd23-4f0c-a9ea-b9dc1ad9f333",
+      "name": "Note: overview"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "a05baed0-0020-4b3b-a410-383ec01046c0",
+      "name": "On workflow error"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "8147441e-c0e1-49f0-ab75-5390112385d9",
+              "name": "apiBaseUrl",
+              "value": "${LENDLOOP_API_BASE_URL}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        224,
+        0
+      ],
+      "id": "cea7ccc3-421e-4b8c-a223-463b28c28ef5",
+      "name": "Settings",
+      "notesInFlow": true,
+      "notes": "Deployment settings. The init step fills these values from n8n/.env at import time."
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "8df982bd-36a7-4c30-a0ac-f56ccd221ce4",
+              "name": "executionId",
+              "value": "={{ $json.execution?.id ?? 'error-handler-' + $execution.id }}",
+              "type": "string"
+            },
+            {
+              "id": "931795e8-f7ae-4073-af3f-b1d0c2c4a090",
+              "name": "workflowName",
+              "value": "={{ ($json.workflow?.name ?? 'Unknown workflow').slice(0, 120) }}",
+              "type": "string"
+            },
+            {
+              "id": "8abe58e9-bb61-4ab0-a53b-9a9c01e9db6a",
+              "name": "nodeName",
+              "value": "={{ ($json.execution?.lastNodeExecuted ?? $json.execution?.error?.node?.name ?? '').slice(0, 120) }}",
+              "type": "string"
+            },
+            {
+              "id": "c465f350-76a1-4a93-a689-2eab2ab8f044",
+              "name": "message",
+              "value": "={{ ([($json.execution?.error ?? $json.trigger?.error)?.message, ($json.execution?.error ?? $json.trigger?.error)?.description].filter((part) => typeof part === 'string' && part.trim() !== '').join(' - ') || 'Unknown error').replace(/[^\\s<>\"',;:()]+@[^\\s<>\"',;:()]+/g, '[redacted]').replace(/\\s+/g, ' ').trim().slice(0, 500) }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        448,
+        0
+      ],
+      "id": "2c7e91c2-5222-48de-a622-88286bea9deb",
+      "name": "Extract error details"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "65fe039b-10bf-4802-af17-1b61d3033a3b",
+              "name": "method",
+              "value": "POST",
+              "type": "string"
+            },
+            {
+              "id": "aa92e1dc-c881-4ba4-aeb3-67080d9ee65e",
+              "name": "path",
+              "value": "/automation/v1/errors",
+              "type": "string"
+            },
+            {
+              "id": "df3303d6-e672-4f49-a0ee-7ca9e64c06e8",
+              "name": "timestamp",
+              "value": "={{ String(Date.now()) }}",
+              "type": "string"
+            },
+            {
+              "id": "a41393b6-a5e3-4441-a377-d1ddee9f11bf",
+              "name": "body",
+              "value": "={{ JSON.stringify({ executionId: $json.executionId, workflowName: $json.workflowName, nodeName: $json.nodeName || undefined, message: $json.message }) }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        672,
+        0
+      ],
+      "id": "da04d3e9-cc7b-4e1c-aa55-cce60c02d837",
+      "name": "Build error report"
+    },
+    {
+      "parameters": {
+        "action": "hmac",
+        "type": "SHA256",
+        "value": "={{ $json.timestamp }}.{{ $json.method }}.{{ $json.path }}.{{ $json.body }}",
+        "dataPropertyName": "signature",
+        "encoding": "hex"
+      },
+      "type": "n8n-nodes-base.crypto",
+      "typeVersion": 2,
+      "position": [
+        896,
+        0
+      ],
+      "id": "464f6ea0-4c87-4db8-aabf-0c7947638233",
+      "name": "Sign error report",
+      "credentials": {
+        "crypto": {
+          "id": "lendloop-api-hmac",
+          "name": "LendLoop API HMAC secret"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "={{ $json.method }}",
+        "url": "={{ $('Settings').first().json.apiBaseUrl }}{{ $json.path }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-lendloop-timestamp",
+              "value": "={{ $json.timestamp }}"
+            },
+            {
+              "name": "x-lendloop-signature",
+              "value": "=v1={{ $json.signature }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ $json.body }}",
+        "options": {
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          },
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          },
+          "timeout": 10000
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1120,
+        0
+      ],
+      "id": "8dc50382-ad63-4775-ac62-10957b3fa6f5",
+      "name": "Report error to Convex",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
+    }
+  ],
+  "connections": {
+    "On workflow error": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settings": {
+      "main": [
+        [
+          {
+            "node": "Extract error details",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract error details": {
+      "main": [
+        [
+          {
+            "node": "Build error report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build error report": {
+      "main": [
+        [
+          {
+            "node": "Sign error report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sign error report": {
+      "main": [
+        [
+          {
+            "node": "Report error to Convex",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataErrorExecution": "all",
+    "saveDataSuccessExecution": "all",
+    "saveManualExecutions": true
+  },
+  "id": "lendloop-errors"
+}

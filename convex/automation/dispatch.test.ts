@@ -212,6 +212,36 @@ describe("a failed delivery", () => {
     });
   });
 
+  it.each([400, 413, 422])(
+    "does not retry when n8n says the request itself is wrong (HTTP %d)",
+    async (status) => {
+      const t = setup();
+      configure();
+      const fetchMock = n8nAnswers(status);
+      const { notificationId } = await openRequest(t);
+
+      await runScheduled(t);
+
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      expect(await getNotification(t, notificationId)).toMatchObject({
+        status: "undeliverable",
+        dispatchAttempts: 1,
+        lastError: `n8n answered with HTTP ${status}.`,
+      });
+    },
+  );
+
+  it.each([401, 404, 429, 503])("retries when n8n can recover (HTTP %d)", async (status) => {
+    const t = setup();
+    configure();
+    n8nAnswers(status);
+    const { notificationId } = await openRequest(t);
+
+    await runDue(t);
+
+    expect((await getNotification(t, notificationId))?.status).toBe("queued");
+  });
+
   it("waits longer before each new attempt", () => {
     expect([1, 2, 3, 4].map(backoffMs)).toEqual([30_000, 120_000, 480_000, 1_920_000]);
   });

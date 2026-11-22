@@ -1,5 +1,6 @@
 import { paginationOptsValidator, paginationResultValidator } from "convex/server";
 import { v } from "convex/values";
+import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 import type { QueryCtx } from "./_generated/server";
 import { adminMutation, adminQuery } from "./functions";
@@ -7,6 +8,7 @@ import { appError } from "./model/errors";
 import { deleteToolAndCloseLoans } from "./model/tools";
 import {
   loanStatusValidator,
+  notificationKindValidator,
   notificationStatusValidator,
   notificationTemplateValidator,
   userRoleValidator,
@@ -125,6 +127,7 @@ export const removeTool = adminMutation({
 
 const healthNotificationValidator = v.object({
   _id: v.id("notifications"),
+  kind: notificationKindValidator,
   template: notificationTemplateValidator,
   status: notificationStatusValidator,
   toolName: v.string(),
@@ -136,6 +139,7 @@ const toHealthNotifications = async (ctx: QueryCtx, rows: Doc<"notifications">[]
   const loans = await Promise.all(rows.map((row) => ctx.db.get("loans", row.loanId)));
   return rows.map((row, index) => ({
     _id: row._id,
+    kind: row.kind,
     template: row.template,
     status: row.status,
     toolName: loans[index]?.toolName ?? "A deleted loan",
@@ -153,14 +157,19 @@ const loadByStatus = (ctx: QueryCtx, status: Doc<"notifications">["status"]) =>
 
 /**
  * What needs an admin's attention in the automation: messages that n8n could
- * not send, events that never reached n8n, messages that n8n claimed and did
- * not confirm, and failed n8n executions. No recipient data.
+ * not send, events that never reached n8n, and failed n8n executions. No
+ * recipient data.
+ *
+ * `dispatched` and `claimed` are normal for a few seconds while a message is
+ * on its way. A row that stays there means n8n stopped halfway. A query
+ * cannot read the clock, so the admin page decides what is old.
  */
 export const automationHealth = adminQuery({
   args: {},
   returns: v.object({
     failed: v.array(healthNotificationValidator),
     undeliverable: v.array(healthNotificationValidator),
+    dispatched: v.array(healthNotificationValidator),
     claimed: v.array(healthNotificationValidator),
     errors: v.array(
       v.object({
@@ -173,20 +182,23 @@ export const automationHealth = adminQuery({
     ),
   }),
   handler: async (ctx) => {
-    const [failed, undeliverable, claimed, errors] = await Promise.all([
+    const [failed, undeliverable, dispatched, claimed, errors] = await Promise.all([
       loadByStatus(ctx, "failed"),
       loadByStatus(ctx, "undeliverable"),
+      loadByStatus(ctx, "dispatched"),
       loadByStatus(ctx, "claimed"),
       ctx.db.query("automationErrors").order("desc").take(HEALTH_LIMIT),
     ]);
-    const [failedViews, undeliverableViews, claimedViews] = await Promise.all([
+    const [failedViews, undeliverableViews, dispatchedViews, claimedViews] = await Promise.all([
       toHealthNotifications(ctx, failed),
       toHealthNotifications(ctx, undeliverable),
+      toHealthNotifications(ctx, dispatched),
       toHealthNotifications(ctx, claimed),
     ]);
     return {
       failed: failedViews,
       undeliverable: undeliverableViews,
+      dispatched: dispatchedViews,
       claimed: claimedViews,
       errors: errors.map((error) => ({
         _id: error._id,
@@ -196,5 +208,51 @@ export const automationHealth = adminQuery({
         reportedAt: error._creationTime,
       })),
     };
+  },
+});
+
+const RETRYABLE_STATUSES: ReadonlyArray<Doc<"notifications">["status"]> = [
+  "failed",
+  "undeliverable",
+  "dispatched",
+  "claimed",
+];
+
+/**
+ * Lets a message that did not go out try again. An admin decides this,
+ * because for a message that n8n started and never confirmed, a second try
+ * can reach the person twice.
+ *
+ * - A loan event goes back to `queued` and Convex sends the webhook again
+ *   with the same key.
+ * - A reminder becomes `failed`, which lets the next reminder run claim it.
+ */
+export const retryNotification = adminMutation({
+  args: { notificationId: v.id("notifications") },
+  returns: v.null(),
+  handler: async (ctx, { notificationId }) => {
+    const notification = await ctx.db.get("notifications", notificationId);
+    if (notification === null) throw appError("NOT_FOUND", "This message no longer exists.");
+    if (!RETRYABLE_STATUSES.includes(notification.status)) {
+      throw appError("CONFLICT", "This message was sent or is already waiting to go out.");
+    }
+
+    if (notification.kind === "overdue_reminder") {
+      await ctx.db.patch("notifications", notificationId, {
+        status: "failed",
+        lastError: "Released by an admin for another try.",
+        updatedAt: Date.now(),
+      });
+    } else {
+      await ctx.db.patch("notifications", notificationId, {
+        status: "queued",
+        dispatchAttempts: 0,
+        lastError: undefined,
+        updatedAt: Date.now(),
+      });
+      await ctx.scheduler.runAfter(0, internal.automation.dispatch.deliver, { notificationId });
+    }
+    console.info("Notification released for another try", { adminId: ctx.user._id, notificationId });
+    return null;
   },
 });

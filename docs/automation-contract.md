@@ -25,8 +25,15 @@ let an attacker forge messages in the other direction.
 | `LENDLOOP_WEBHOOK_SECRET` | Convex    | n8n         |
 | `LENDLOOP_API_SECRET`     | n8n       | Convex      |
 
-Both systems read the secrets from environment variables. No secret is in the
-source code or in an exported workflow file.
+Where each secret lives:
+
+- Convex: a deployment environment variable.
+- n8n: an encrypted n8n credential of the type `crypto`. The init step creates
+  it from `n8n/.env`. Workflows cannot read environment variables, and no Code
+  node sees a secret: the Crypto node computes each HMAC from the credential.
+
+No secret is in the source code or in an exported workflow file. Both sides
+refuse a secret shorter than 32 characters.
 
 ## Signature scheme
 
@@ -110,17 +117,20 @@ Who receives which event:
 The payload has no user IDs, no loan ID, no family names, no tool description,
 and no contact details of the counterpart.
 
-n8n must answer:
+n8n answers, and Convex reacts:
 
-| Status | When                                               |
-| ------ | -------------------------------------------------- |
-| `2xx`  | The signature is valid and n8n accepted the event. |
-| `401`  | The signature or the timestamp is not valid.       |
+| Status                                     | When                                                                        | Convex                                              |
+| ------------------------------------------ | --------------------------------------------------------------------------- | --------------------------------------------------- |
+| `2xx`                                      | The signature is valid and n8n accepted the event.                          | Marks the notification `dispatched`.                |
+| `401`                                      | The signature or the timestamp is not valid.                                | Retries. A clock that was wrong can be right later. |
+| `400`, `413`, `422`                        | The request itself is wrong: not JSON, too large, or outside this contract. | Does not retry. The same bytes cannot succeed.      |
+| Any other status, a timeout, no connection | n8n restarts, or the workflow is not published yet.                         | Retries.                                            |
 
-Convex treats every other outcome as a failure. It retries with exponential
-backoff, at most 5 attempts. After the last attempt the notification becomes
-`undeliverable` and an admin sees it in the app. Convex can send the same `key`
-more than one time. The `claimed` step below makes that safe.
+Convex retries with exponential backoff (30 s, 2 min, 8 min, 32 min), at most
+5 attempts. After the last attempt, or after a `400`, `413`, or `422`, the
+notification becomes `undeliverable` and an admin sees it in the app with the
+reason. Convex can send the same `key` more than one time. The `claimed` step
+below makes that safe.
 
 ## n8n to Convex: HTTP API
 
@@ -161,8 +171,12 @@ need a reminder today. A loan that already has a reminder for today in status
 }
 ```
 
-The list has at most 100 loans. `key` is the idempotency key of today's
-reminder for that loan. n8n treats it as opaque.
+`key` is the idempotency key of today's reminder for that loan. n8n treats it
+as opaque.
+
+The list has at most 100 loans, the most overdue first, and the response has
+no "more" marker. With more than 100 overdue loans, run the workflow again:
+the loans that were reminded are no longer in the list.
 
 ### `POST /automation/v1/notifications`
 
@@ -192,17 +206,20 @@ Response, status `200`:
 `accepted` tells n8n whether this call changed the state. `status` is the state
 after the call.
 
-| Current state                    | Report             | Result                            | `accepted` |
-| -------------------------------- | ------------------ | --------------------------------- | ---------- |
-| none (reminder key)              | `claimed`          | Creates the reminder as `claimed` | `true`     |
-| `queued`, `dispatched`, `failed` | `claimed`          | `claimed`                         | `true`     |
-| `claimed`                        | `claimed`          | No change                         | `false`    |
-| `claimed`                        | `sent`             | `sent`                            | `true`     |
-| `claimed`                        | `failed`           | `failed`                          | `true`     |
-| `sent`                           | anything           | No change                         | `false`    |
-| `sent`                           | `sent`             | No change                         | `false`    |
-| `failed`                         | `failed`           | No change                         | `false`    |
-| `queued`, `dispatched`           | `sent` or `failed` | No change                         | `false`    |
+| Current state                           | Report             | Result                            | `accepted` |
+| --------------------------------------- | ------------------ | --------------------------------- | ---------- |
+| No row, reminder key of an overdue loan | `claimed`          | Creates the reminder as `claimed` | `true`     |
+| No row, any other key or report         | any                | `404 unknown_key`                 |            |
+| `queued`, `dispatched`, `failed`        | `claimed`          | `claimed`                         | `true`     |
+| `claimed`                               | `sent`             | `sent`                            | `true`     |
+| `claimed`                               | `failed`           | `failed`                          | `true`     |
+| `claimed`                               | `claimed`          | No change                         | `false`    |
+| `queued`, `dispatched`, `failed`        | `sent` or `failed` | No change                         | `false`    |
+| `sent`, `undeliverable`                 | any                | No change                         | `false`    |
+
+Convex creates a reminder only for a key that names an approved loan that is
+past its end date, with the date of today or yesterday (UTC). n8n cannot
+create a reminder for any other loan.
 
 Rules for n8n:
 
@@ -211,9 +228,19 @@ Rules for n8n:
 3. Report `sent` or `failed` after the send.
 
 These rules give at-most-once delivery for each key. A retry of any call is
-safe. A second run of a workflow on the same day sends nothing twice. If n8n
-stops between `claimed` and the result, the notification stays `claimed` and
-an admin sees it as unconfirmed.
+safe. A second run of a workflow on the same day sends nothing twice.
+
+What happens when a step does not finish:
+
+| Notification stays   | Meaning                                             | Recovery                                                              |
+| -------------------- | --------------------------------------------------- | --------------------------------------------------------------------- |
+| `dispatched`         | n8n accepted the webhook and never claimed it.      | The admin page shows it after 10 minutes. An admin can send it again. |
+| `claimed`            | n8n claimed it and never reported a result.         | The same. The message may have gone out, so the admin decides.        |
+| `failed`, loan event | n8n could not send the email after its own retries. | An admin can send it again.                                           |
+| `failed`, reminder   | The same.                                           | The next reminder run claims it again without help.                   |
+
+"Try again" for a loan event sets the notification back to `queued`. Convex
+then sends the webhook again with the same `key`.
 
 ### `POST /automation/v1/errors`
 
@@ -228,12 +255,12 @@ The n8n error workflow reports a failed execution.
 }
 ```
 
-| Field          | Rule                                             |
-| -------------- | ------------------------------------------------ |
-| `executionId`  | Required. Convex uses it to drop duplicates.     |
-| `workflowName` | Required. At most 120 characters.                |
-| `nodeName`     | Optional. At most 120 characters.                |
-| `message`      | Required. Convex keeps the first 500 characters. |
+| Field          | Rule                                                                                                                                                                                                          |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `executionId`  | Required. Convex uses it to drop duplicates. An error with no execution, such as a trigger that fails to activate, has none. n8n then sends `error-handler-` and the ID of the error handler's own execution. |
+| `workflowName` | Required. At most 120 characters.                                                                                                                                                                             |
+| `nodeName`     | Optional. At most 120 characters.                                                                                                                                                                             |
+| `message`      | Required. Convex keeps the first 500 characters.                                                                                                                                                              |
 
 Response, status `200`: `{"recorded": true}`, or `{"recorded": false}` for a
 duplicate `executionId`.

@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { api } from "./_generated/api";
+import type { Id } from "./_generated/dataModel";
 import {
   expectAppError,
   JUNE_12_TO_14,
@@ -183,6 +184,7 @@ describe("admin.automationHealth", () => {
     expect(await root.as.query(api.admin.automationHealth, {})).toEqual({
       failed: [],
       undeliverable: [],
+      dispatched: [],
       claimed: [],
       errors: [],
     });
@@ -213,6 +215,7 @@ describe("admin.automationHealth", () => {
         lastError: "HTTP 500",
       });
       await ctx.db.insert("notifications", { ...base, key: "k-claimed", status: "claimed" });
+      await ctx.db.insert("notifications", { ...base, key: "k-dispatched", status: "dispatched" });
       await ctx.db.insert("automationErrors", {
         executionId: "41",
         workflowName: "LendLoop: overdue reminders",
@@ -237,7 +240,8 @@ describe("admin.automationHealth", () => {
       }),
     ]);
     expect(health.undeliverable[0]).toMatchObject({ status: "undeliverable", lastError: "HTTP 500" });
-    expect(health.claimed[0]).toMatchObject({ status: "claimed", lastError: null });
+    expect(health.claimed[0]).toMatchObject({ status: "claimed", lastError: null, kind: "loan_event" });
+    expect(health.dispatched[0]).toMatchObject({ status: "dispatched" });
     expect(health.errors.map((error) => [error.workflowName, error.nodeName, error.message])).toEqual([
       ["LendLoop: loan notifications", "Send email", "bang"],
       ["LendLoop: overdue reminders", null, "boom"],
@@ -270,5 +274,109 @@ describe("admin.automationHealth", () => {
     const t = setup();
     const ada = await signIn(t, "ada");
     await expectAppError(ada.as.query(api.admin.automationHealth, {}), "FORBIDDEN");
+  });
+});
+
+describe("admin.retryNotification", () => {
+  const insertNotification = (
+    t: TestConvex,
+    ids: { loanId: Id<"loans">; recipientId: Id<"users"> },
+    fields: {
+      kind: "loan_event" | "overdue_reminder";
+      status: "failed" | "undeliverable" | "dispatched" | "claimed" | "sent" | "queued";
+    },
+  ) =>
+    t.run((ctx) =>
+      ctx.db.insert("notifications", {
+        ...ids,
+        ...fields,
+        key: `k-${fields.kind}-${fields.status}`,
+        template: fields.kind === "loan_event" ? "loan.approved" : "loan.overdue",
+        dispatchAttempts: 5,
+        lastError: "HTTP 500",
+        updatedAt: Date.now(),
+      }),
+    );
+
+  it.each(["failed", "undeliverable", "dispatched", "claimed"] as const)(
+    "queues a loan event that is %s and schedules the webhook again",
+    async (status) => {
+      const t = setup();
+      const { root, sam, activeLoanId } = await neighborhood(t);
+      const notificationId = await insertNotification(
+        t,
+        { loanId: activeLoanId, recipientId: sam.userId },
+        { kind: "loan_event", status },
+      );
+
+      await root.as.mutation(api.admin.retryNotification, { notificationId });
+
+      const { notification, scheduled } = await t.run(async (ctx) => ({
+        notification: await ctx.db.get("notifications", notificationId),
+        scheduled: await ctx.db.system.query("_scheduled_functions").collect(),
+      }));
+      expect(notification).toMatchObject({ status: "queued", dispatchAttempts: 0 });
+      expect(notification?.lastError).toBeUndefined();
+      expect(
+        scheduled.some(
+          (job) => job.args[0]?.notificationId === notificationId && job.state.kind === "pending",
+        ),
+      ).toBe(true);
+    },
+  );
+
+  it("releases a reminder, so the next reminder run can claim it", async () => {
+    const t = setup();
+    const { root, sam, activeLoanId } = await neighborhood(t);
+    const notificationId = await insertNotification(
+      t,
+      { loanId: activeLoanId, recipientId: sam.userId },
+      { kind: "overdue_reminder", status: "claimed" },
+    );
+
+    await root.as.mutation(api.admin.retryNotification, { notificationId });
+
+    expect(await t.run((ctx) => ctx.db.get("notifications", notificationId))).toMatchObject({
+      status: "failed",
+      lastError: "Released by an admin for another try.",
+    });
+  });
+
+  it.each(["sent", "queued"] as const)("refuses a message that is %s", async (status) => {
+    const t = setup();
+    const { root, sam, activeLoanId } = await neighborhood(t);
+    const notificationId = await insertNotification(
+      t,
+      { loanId: activeLoanId, recipientId: sam.userId },
+      { kind: "loan_event", status },
+    );
+
+    await expectAppError(root.as.mutation(api.admin.retryNotification, { notificationId }), "CONFLICT");
+  });
+
+  it("reports a message that no longer exists", async () => {
+    const t = setup();
+    const { root, sam, activeLoanId } = await neighborhood(t);
+    const notificationId = await insertNotification(
+      t,
+      { loanId: activeLoanId, recipientId: sam.userId },
+      { kind: "loan_event", status: "failed" },
+    );
+    await t.run((ctx) => ctx.db.delete("notifications", notificationId));
+
+    await expectAppError(root.as.mutation(api.admin.retryNotification, { notificationId }), "NOT_FOUND");
+  });
+
+  it("is closed to a member", async () => {
+    const t = setup();
+    const { ada, sam, activeLoanId } = await neighborhood(t);
+    const notificationId = await insertNotification(
+      t,
+      { loanId: activeLoanId, recipientId: sam.userId },
+      { kind: "loan_event", status: "failed" },
+    );
+
+    await expectAppError(ada.as.mutation(api.admin.retryNotification, { notificationId }), "FORBIDDEN");
+    expect((await t.run((ctx) => ctx.db.get("notifications", notificationId)))?.status).toBe("failed");
   });
 });

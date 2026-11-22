@@ -61,6 +61,7 @@ const AdminTools = () => {
   const markReturned = useMutation(api.loans.markReturned);
   const setTrustedLender = useMutation(api.admin.setTrustedLender);
   const removeTool = useMutation(api.admin.removeTool);
+  const retryNotification = useMutation(api.admin.retryNotification);
 
   if (now === null) return <p className="text-muted">Loading</p>;
   const today = todayLocal(new Date(now));
@@ -76,7 +77,19 @@ const AdminTools = () => {
         {health === undefined ? (
           <p className="py-5 text-muted">Loading</p>
         ) : (
-          <HealthPanel health={health} now={now} />
+          <HealthPanel
+            health={health}
+            now={now}
+            pending={pending}
+            onRetry={(notice) =>
+              void run(() => retryNotification({ notificationId: notice._id }), {
+                success:
+                  notice.kind === "overdue_reminder"
+                    ? "Released. The next reminder run tries it again."
+                    : "Queued. LendLoop sends it to n8n again.",
+              })
+            }
+          />
         )}
       </AdminSection>
 

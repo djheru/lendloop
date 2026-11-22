@@ -1,26 +1,58 @@
 import type { FunctionReturnType } from "convex/server";
 import type { api } from "@convex/_generated/api";
+import { Button } from "@/components/ui/button";
 import { formatRelative } from "@/lib/dates";
 import { describeActivity } from "@/lib/loans";
 
 export type AutomationHealth = FunctionReturnType<typeof api.admin.automationHealth>;
-type HealthNotification = AutomationHealth["failed"][number];
+export type HealthNotice = AutomationHealth["failed"][number];
 
-interface HealthPanelProps {
-  health: AutomationHealth;
-  now: number;
+/**
+ * A message is "on its way" for a few seconds. After this long without a
+ * result, n8n stopped halfway and an admin must look.
+ */
+export const STALLED_AFTER_MS = 600_000;
+
+interface Attention {
+  failed: HealthNotice[];
+  undeliverable: HealthNotice[];
+  stalled: HealthNotice[];
+  errors: AutomationHealth["errors"];
 }
 
-interface NoticeGroupProps {
-  title: string;
-  /** What this group means and what to do about it. */
-  help: string;
-  notices: readonly HealthNotification[];
-  now: number;
-}
+/** The part of the health data that needs a person, at the time `now`. */
+export const attentionFrom = (health: AutomationHealth, now: number): Attention => ({
+  failed: health.failed,
+  undeliverable: health.undeliverable,
+  stalled: [...health.dispatched, ...health.claimed].filter(
+    (notice) => now - notice.updatedAt > STALLED_AFTER_MS,
+  ),
+  errors: health.errors,
+});
+
+export const isHealthy = (health: AutomationHealth, now: number): boolean => {
+  const attention = attentionFrom(health, now);
+  return (
+    attention.failed.length +
+      attention.undeliverable.length +
+      attention.stalled.length +
+      attention.errors.length ===
+    0
+  );
+};
+
+/**
+ * A failed reminder needs no button: the next reminder run tries it again by
+ * itself. Everything else waits for an admin.
+ */
+const canRetry = (notice: HealthNotice): boolean =>
+  !(notice.kind === "overdue_reminder" && notice.status === "failed");
+
+const describeNotice = (notice: HealthNotice): string =>
+  describeActivity({ ...notice, toViewer: false }, "the recipient").text;
 
 /** The one cause behind every notice of a group, if they all share it. */
-const sharedCause = (notices: readonly HealthNotification[]): string | null => {
+const sharedCause = (notices: readonly HealthNotice[]): string | null => {
   const [first] = notices;
   const isShared =
     notices.length > 1 &&
@@ -29,7 +61,17 @@ const sharedCause = (notices: readonly HealthNotification[]): string | null => {
   return isShared ? first.lastError : null;
 };
 
-const NoticeGroup = ({ title, help, notices, now }: NoticeGroupProps) => {
+interface NoticeGroupProps {
+  title: string;
+  /** What this group means and what to do about it. */
+  help: string;
+  notices: readonly HealthNotice[];
+  now: number;
+  pending: boolean;
+  onRetry: (notice: HealthNotice) => void;
+}
+
+const NoticeGroup = ({ title, help, notices, now, pending, onRetry }: NoticeGroupProps) => {
   if (notices.length === 0) return null;
   const cause = sharedCause(notices);
 
@@ -44,14 +86,29 @@ const NoticeGroup = ({ title, help, notices, now }: NoticeGroupProps) => {
           Cause of all {notices.length}: {cause}
         </p>
       )}
-      <ul className="mt-2 flex flex-col gap-1.5">
+      <ul className="mt-2 flex flex-col">
         {notices.map((notice) => (
-          <li key={notice._id} className="text-[0.95rem]">
-            <span className="font-medium">{notice.toolName}:</span>{" "}
-            {describeActivity({ ...notice, toViewer: false }, "the recipient").text},{" "}
-            {formatRelative(notice.updatedAt, now)}
-            {notice.lastError && cause === null && (
-              <span className="block text-sm text-alert">{notice.lastError}</span>
+          <li
+            key={notice._id}
+            className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-b border-line py-2.5 text-[0.95rem]"
+          >
+            <span>
+              <span className="font-medium">{notice.toolName}:</span> {describeNotice(notice)},{" "}
+              {formatRelative(notice.updatedAt, now)}
+              {notice.lastError && cause === null && (
+                <span className="block text-sm text-alert">{notice.lastError}</span>
+              )}
+            </span>
+            {canRetry(notice) && (
+              <Button
+                variant="secondary"
+                size="sm"
+                pending={pending}
+                onClick={() => onRetry(notice)}
+                aria-label={`Try again: ${describeNotice(notice)} for ${notice.toolName}`}
+              >
+                Try again
+              </Button>
             )}
           </li>
         ))}
@@ -60,46 +117,54 @@ const NoticeGroup = ({ title, help, notices, now }: NoticeGroupProps) => {
   );
 };
 
-export const isHealthy = (health: AutomationHealth): boolean =>
-  health.failed.length + health.undeliverable.length + health.claimed.length + health.errors.length === 0;
+interface HealthPanelProps {
+  health: AutomationHealth;
+  now: number;
+  /** True while a retry runs. */
+  pending?: boolean;
+  onRetry: (notice: HealthNotice) => void;
+}
 
 /** What the automation needs from an admin. Recipients are never shown. */
-export const HealthPanel = ({ health, now }: HealthPanelProps) => {
-  if (isHealthy(health)) {
+export const HealthPanel = ({ health, now, pending = false, onRetry }: HealthPanelProps) => {
+  if (isHealthy(health, now)) {
     return <p className="py-5 text-muted">Every message went out and no workflow failed.</p>;
   }
 
+  const attention = attentionFrom(health, now);
+  const group = { now, pending, onRetry };
+
   return (
-    <div className="flex flex-col gap-7 py-5">
+    <div className="flex flex-col gap-8 py-5">
       <NoticeGroup
         title="Not delivered"
-        help="n8n tried to send these and failed. A reminder is tried again on the next run."
-        notices={health.failed}
-        now={now}
+        help="n8n tried to send these and failed. A reminder is tried again on the next reminder run."
+        notices={attention.failed}
+        {...group}
       />
       <NoticeGroup
         title="Never reached n8n"
-        help="Convex could not deliver these events after all retries. Check that n8n is running and the webhook URL is right."
-        notices={health.undeliverable}
-        now={now}
+        help="Convex could not deliver these events. Check that n8n is running and the webhook URL is right, then try again."
+        notices={attention.undeliverable}
+        {...group}
       />
       <NoticeGroup
-        title="Started and not confirmed"
-        help="n8n began to send these and did not report a result. An entry that stays here means a run stopped halfway."
-        notices={health.claimed}
-        now={now}
+        title="Started and not finished"
+        help="n8n accepted these more than 10 minutes ago and reported no result. A second try can reach the person twice."
+        notices={attention.stalled}
+        {...group}
       />
-      {health.errors.length > 0 && (
+      {attention.errors.length > 0 && (
         <div>
           <h3 className="font-semibold">
-            Failed workflow runs <span className="text-muted">{health.errors.length}</span>
+            Failed workflow runs <span className="text-muted">{attention.errors.length}</span>
           </h3>
           <p className="text-sm text-muted">
             Reported by the n8n error workflow. Open the execution in n8n for the details.
           </p>
-          <ul className="mt-2 flex flex-col gap-1.5">
-            {health.errors.map((error) => (
-              <li key={error._id} className="text-[0.95rem]">
+          <ul className="mt-2 flex flex-col">
+            {attention.errors.map((error) => (
+              <li key={error._id} className="border-b border-line py-2.5 text-[0.95rem]">
                 <span className="font-medium">{error.workflowName}</span>
                 {error.nodeName && <span>, node {error.nodeName}</span>},{" "}
                 {formatRelative(error.reportedAt, now)}

@@ -40,6 +40,8 @@ interface Fixtures {
   toolId: Id<"tools">;
   loanId: Id<"loans">;
   samId: Id<"users">;
+  /** A loan event that could not be delivered. */
+  notificationId: Id<"notifications">;
 }
 
 interface Rule {
@@ -57,6 +59,11 @@ const RULES: Record<string, Rule> = {
   "admin:listLoans": { access: "admin", kind: "query", args: firstPage },
   "admin:listMembers": { access: "admin", kind: "query", args: none },
   "admin:removeTool": { access: "admin", kind: "mutation", args: ({ toolId }) => ({ toolId }) },
+  "admin:retryNotification": {
+    access: "admin",
+    kind: "mutation",
+    args: ({ notificationId }) => ({ notificationId }),
+  },
   "admin:setTrustedLender": {
     access: "admin",
     kind: "mutation",
@@ -147,7 +154,15 @@ const fixturesFor = async (t: TestConvex): Promise<Fixtures> => {
   const sam = await signIn(t, "sam");
   const toolId = await listTool(ada);
   const loanId = await sam.as.mutation(api.loans.request, { toolId, ...JUNE_12_TO_14 });
-  return { toolId, loanId, samId: sam.userId };
+  const notificationId = await t.run(async (ctx) => {
+    const notification = await ctx.db
+      .query("notifications")
+      .withIndex("by_loanId", (q) => q.eq("loanId", loanId))
+      .unique();
+    await ctx.db.patch("notifications", notification!._id, { status: "undeliverable" });
+    return notification!._id;
+  });
+  return { toolId, loanId, samId: sam.userId, notificationId };
 };
 
 type Caller = Pick<TestConvex, "query" | "mutation">;

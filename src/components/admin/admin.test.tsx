@@ -5,17 +5,15 @@ import type { Id } from "@convex/_generated/dataModel";
 import { NOW, TODAY, toolView } from "@/test/fixtures";
 import { ListingsTable, LoansTable, MembersTable } from "./admin-tables";
 import type { AdminLoan, AdminMember } from "./admin-tables";
-import { HealthPanel, isHealthy } from "./health-panel";
-import type { AutomationHealth } from "./health-panel";
+import { attentionFrom, HealthPanel, isHealthy, STALLED_AFTER_MS } from "./health-panel";
+import type { AutomationHealth, HealthNotice } from "./health-panel";
 
-const HEALTHY: AutomationHealth = { failed: [], undeliverable: [], claimed: [], errors: [] };
+const HEALTHY: AutomationHealth = { failed: [], undeliverable: [], dispatched: [], claimed: [], errors: [] };
 
-const notice = (
-  id: string,
-  overrides: Partial<AutomationHealth["failed"][number]> = {},
-): AutomationHealth["failed"][number] => ({
+const notice = (id: string, overrides: Partial<HealthNotice> = {}): HealthNotice => ({
   _id: id as Id<"notifications">,
-  template: "loan.overdue",
+  kind: "loan_event",
+  template: "loan.approved",
   status: "failed",
   toolName: "Cordless drill",
   lastError: "SMTP timeout",
@@ -47,23 +45,56 @@ const member = (overrides: Partial<AdminMember> = {}): AdminMember => ({
 });
 
 describe("HealthPanel", () => {
+  const renderPanel = (health: AutomationHealth, props: { pending?: boolean } = {}) => {
+    const onRetry = vi.fn();
+    render(<HealthPanel health={health} now={NOW} onRetry={onRetry} {...props} />);
+    return { onRetry };
+  };
+
   it("says so when everything went out", () => {
-    render(<HealthPanel health={HEALTHY} now={NOW} />);
-    expect(isHealthy(HEALTHY)).toBe(true);
+    renderPanel(HEALTHY);
+    expect(isHealthy(HEALTHY, NOW)).toBe(true);
     expect(screen.getByText("Every message went out and no workflow failed.")).toBeInTheDocument();
   });
 
   it("lists what was not delivered, with the reason and no recipient", () => {
     const health = { ...HEALTHY, failed: [notice("n1")] };
-    render(<HealthPanel health={health} now={NOW} />);
+    renderPanel(health);
 
-    expect(isHealthy(health)).toBe(false);
+    expect(isHealthy(health, NOW)).toBe(false);
     expect(screen.getByRole("heading", { name: "Not delivered 1" })).toBeInTheDocument();
     const item = screen.getByRole("listitem");
     expect(item).toHaveTextContent(
-      "Cordless drill: Overdue reminder not delivered to the recipient, 2 minutes ago",
+      "Cordless drill: Approval notice not delivered to the recipient, 2 minutes ago",
     );
     expect(item).toHaveTextContent("SMTP timeout");
+  });
+
+  it("lets the admin try a message again", async () => {
+    const failed = notice("n1");
+    const { onRetry } = renderPanel({ ...HEALTHY, failed: [failed] });
+
+    await userEvent.click(
+      screen.getByRole("button", {
+        name: "Try again: Approval notice not delivered to the recipient for Cordless drill",
+      }),
+    );
+
+    expect(onRetry).toHaveBeenCalledWith(failed);
+  });
+
+  it("blocks a second retry while one runs", () => {
+    renderPanel({ ...HEALTHY, failed: [notice("n1")] }, { pending: true });
+    expect(screen.getByRole("button", { name: /^Try again/ })).toBeDisabled();
+  });
+
+  it("offers no button for a failed reminder, which the next run tries again by itself", () => {
+    renderPanel({
+      ...HEALTHY,
+      failed: [notice("n1", { kind: "overdue_reminder", template: "loan.overdue" })],
+    });
+    expect(screen.getByRole("listitem")).toHaveTextContent("Overdue reminder not delivered");
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
   });
 
   it("states one shared cause once instead of on every line", () => {
@@ -71,7 +102,7 @@ describe("HealthPanel", () => {
     const undeliverable = ["a", "b", "c"].map((id) =>
       notice(id, { status: "undeliverable", template: "loan.requested", lastError: cause }),
     );
-    render(<HealthPanel health={{ ...HEALTHY, undeliverable }} now={NOW} />);
+    renderPanel({ ...HEALTHY, undeliverable });
 
     expect(screen.getByText(`Cause of all 3: ${cause}`)).toBeInTheDocument();
     expect(screen.getAllByText(cause, { exact: false })).toHaveLength(1);
@@ -80,22 +111,35 @@ describe("HealthPanel", () => {
 
   it("keeps each reason when the reasons differ", () => {
     const failed = [notice("a", { lastError: "SMTP timeout" }), notice("b", { lastError: "Mailbox full" })];
-    render(<HealthPanel health={{ ...HEALTHY, failed }} now={NOW} />);
+    renderPanel({ ...HEALTHY, failed });
 
     expect(screen.queryByText(/Cause of all/)).not.toBeInTheDocument();
     expect(screen.getByText("SMTP timeout")).toBeInTheDocument();
     expect(screen.getByText("Mailbox full")).toBeInTheDocument();
   });
 
-  it("lists messages that n8n started and did not confirm, which have no error", () => {
-    const claimed = [
-      notice("a", { status: "claimed", lastError: null }),
-      notice("b", { status: "claimed", lastError: null }),
-    ];
-    render(<HealthPanel health={{ ...HEALTHY, claimed }} now={NOW} />);
+  it("ignores a message that is on its way and flags one that stalled", () => {
+    const fresh = { updatedAt: NOW - 5_000, lastError: null };
+    const old = { updatedAt: NOW - STALLED_AFTER_MS - 1, lastError: null };
+    const inFlight = {
+      ...HEALTHY,
+      dispatched: [notice("a", { status: "dispatched", ...fresh })],
+      claimed: [notice("b", { status: "claimed", ...fresh })],
+    };
+    expect(isHealthy(inFlight, NOW)).toBe(true);
 
-    expect(screen.getByRole("heading", { name: "Started and not confirmed 2" })).toBeInTheDocument();
+    const stalled = {
+      ...HEALTHY,
+      dispatched: [notice("a", { status: "dispatched", ...old })],
+      claimed: [notice("b", { status: "claimed", ...old }), notice("c", { status: "claimed", ...fresh })],
+    };
+    renderPanel(stalled);
+
+    expect(screen.getByRole("heading", { name: "Started and not finished 2" })).toBeInTheDocument();
+    expect(screen.getAllByRole("listitem")).toHaveLength(2);
     expect(screen.queryByText(/Cause of all/)).not.toBeInTheDocument();
+    // A stalled reminder can be released for the next run.
+    expect(attentionFrom(stalled, NOW).stalled.map((entry) => entry._id)).toEqual(["a", "b"]);
   });
 
   it("lists failed workflow runs with the node when n8n named one", () => {
@@ -115,7 +159,7 @@ describe("HealthPanel", () => {
         reportedAt: NOW,
       },
     ];
-    render(<HealthPanel health={{ ...HEALTHY, errors }} now={NOW} />);
+    renderPanel({ ...HEALTHY, errors });
 
     expect(screen.getByRole("heading", { name: "Failed workflow runs 2" })).toBeInTheDocument();
     const [first, second] = screen.getAllByRole("listitem");

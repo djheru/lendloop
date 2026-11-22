@@ -75,6 +75,11 @@ const eslintConfig = defineConfig([
     },
   },
   {
+    // Command-line scripts print their progress to standard output.
+    files: ["scripts/**", "n8n/init/**"],
+    rules: { "no-console": "off" },
+  },
+  {
     // Convex reads this one variable while it loads the auth config, before
     // the typed `env` object exists.
     files: ["convex/auth.config.ts"],

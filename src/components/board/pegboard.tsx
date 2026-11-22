@@ -31,8 +31,12 @@ export const Pegboard = ({ children, framed = false, className }: PegboardProps)
   </div>
 );
 
-/** Wide enough for an eleven-letter word in the tag lettering. */
-export const TAG_GRID_CLASS = "grid grid-cols-[repeat(auto-fill,minmax(10.5rem,1fr))] gap-x-5 gap-y-9";
+/**
+ * Two tags side by side on a phone. From tablet width up, as many as fit,
+ * each wide enough for an eleven-letter word in the tag lettering.
+ */
+export const TAG_GRID_CLASS =
+  "grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-[repeat(auto-fill,minmax(10.5rem,1fr))] sm:gap-x-5 sm:gap-y-9";
 
 interface TagGridProps {
   children: ReactNode;

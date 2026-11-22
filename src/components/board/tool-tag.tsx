@@ -55,7 +55,7 @@ export const ToolTag = ({
       <span aria-hidden="true" className="peg absolute top-2.5 left-1/2 z-10 -translate-x-1/2" />
       <span
         className={cx(
-          "tag-shape relative flex h-full min-h-[12.25rem] flex-col px-4 pt-10 pb-4",
+          "tag-shape relative flex h-full min-h-[11.5rem] flex-col px-3.5 pt-10 pb-4 sm:min-h-[12.25rem] sm:px-4",
           isHanging ? "bg-surface text-ink" : "tag-shadow text-chalk",
         )}
       >
@@ -64,7 +64,7 @@ export const ToolTag = ({
             category={category}
             className={cx("h-13 w-13", isHanging ? "text-board" : "text-chalk/55")}
           />
-          <span className="mt-3 line-clamp-3 font-display text-[1.6rem] leading-[0.95] font-bold wrap-anywhere hyphens-auto uppercase">
+          <span className="mt-3 line-clamp-3 font-display text-[1.4rem] leading-[0.95] font-bold wrap-anywhere hyphens-auto uppercase sm:text-[1.6rem]">
             {name}
           </span>
           <span className={cx("mt-1.5 text-[0.8125rem]", isHanging ? "text-muted" : "text-chalk/75")}>

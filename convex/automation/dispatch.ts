@@ -28,6 +28,13 @@ const BACKOFF_FACTOR = 4;
 const REQUEST_TIMEOUT_MS = 10_000;
 const ERROR_MAX_LENGTH = 300;
 
+/**
+ * With these answers n8n says that the request itself is wrong. The same
+ * bytes cannot succeed later, so Convex does not retry. Every other failure
+ * can pass: n8n restarts, a workflow that is not published yet, a busy host.
+ */
+const PERMANENT_FAILURE_STATUSES: readonly number[] = [400, 413, 422];
+
 /** Wait before the next attempt: 30 s, 2 min, 8 min, 32 min. */
 export const backoffMs = (failedAttempts: number): number =>
   BACKOFF_BASE_MS * BACKOFF_FACTOR ** (failedAttempts - 1);
@@ -210,7 +217,10 @@ export const deliver = internalAction({
 
     try {
       const response = await postWebhook(url, secret, job.payload);
-      if (!response.ok) return await fail(`n8n answered with HTTP ${response.status}.`, true);
+      if (!response.ok) {
+        const canRetry = !PERMANENT_FAILURE_STATUSES.includes(response.status);
+        return await fail(`n8n answered with HTTP ${response.status}.`, canRetry);
+      }
     } catch (error) {
       return await fail(`n8n is not reachable: ${describeError(error)}`, true);
     }
