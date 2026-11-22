@@ -278,6 +278,7 @@ npm run test:e2e
 | `npm run test:e2e` with the Docker stack running                              | All end-to-end tests pass, the automation tests included                                                        |
 | `npm run lint`, `npm run type-check`, `npm run format:check`, `npm run build` | Clean                                                                                                           |
 | A new clone in an empty directory                                             | `npm ci`, lint, type-check, and `npm test` pass. Setup steps 1, 2, 4, and the script of step 5 work as written. |
+| GitHub Actions on Linux                                                       | Format, lint, type-check, and `npm test` pass on every push                                                     |
 | Secrets                                                                       | None of the real secret values is in any tracked file or in any commit                                          |
 
 Three independent reviews read the code after the tests were green: one of
