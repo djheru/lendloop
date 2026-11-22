@@ -2,7 +2,7 @@ import { ClerkProvider } from "@clerk/nextjs";
 import type { Metadata, Viewport } from "next";
 import { Big_Shoulders, Libre_Franklin } from "next/font/google";
 import type { ReactNode } from "react";
-import { clerkAppearance } from "@/lib/clerk-appearance";
+import { clerkAppearance, clerkLocalization } from "@/lib/clerk-appearance";
 import { Providers } from "./providers";
 import "./globals.css";
 
@@ -44,7 +44,7 @@ const RootLayout = ({ children }: RootLayoutProps) => (
       >
         Skip to the content
       </a>
-      <ClerkProvider appearance={clerkAppearance}>
+      <ClerkProvider appearance={clerkAppearance} localization={clerkLocalization}>
         <Providers>{children}</Providers>
       </ClerkProvider>
     </body>

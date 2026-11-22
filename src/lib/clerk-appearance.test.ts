@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { clerkAppearance } from "./clerk-appearance";
+import { clerkAppearance, clerkLocalization } from "./clerk-appearance";
 
 const WHITE = "#ffffff";
 
@@ -26,5 +26,12 @@ describe("clerkAppearance", () => {
 
   it("uses the text typeface of the app", () => {
     expect(clerkAppearance.variables.fontFamily).toContain("--font-libre-franklin");
+  });
+});
+
+describe("clerkLocalization", () => {
+  it("names LendLoop on the sign-in and sign-up forms, whatever the Clerk application is called", () => {
+    expect(clerkLocalization.signIn.start.title).toBe("Sign in to LendLoop");
+    expect(clerkLocalization.signUp.start.title).toBe("Join LendLoop");
   });
 });

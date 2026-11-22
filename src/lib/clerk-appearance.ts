@@ -20,3 +20,24 @@ export const clerkAppearance = {
     borderRadius: "3px",
   },
 } satisfies Appearance;
+
+type Localization = NonNullable<ComponentProps<typeof ClerkProvider>["localization"]>;
+
+/**
+ * The words on Clerk's forms. Clerk's defaults use the application name from
+ * the Clerk dashboard, which is "My Application" for a new instance.
+ */
+export const clerkLocalization = {
+  signIn: {
+    start: {
+      title: "Sign in to LendLoop",
+      subtitle: "Lend and borrow tools on your street.",
+    },
+  },
+  signUp: {
+    start: {
+      title: "Join LendLoop",
+      subtitle: "Create an account to lend and borrow tools.",
+    },
+  },
+} satisfies Localization;
