@@ -93,9 +93,10 @@ describe("ToolForm", () => {
     await user.type(screen.getByLabelText("Name"), "Drill");
     await submit(user);
 
-    expect(await screen.findByText("That name is not allowed.")).toBeInTheDocument();
+    // The error is announced, and it is the only alert: no second copy above the buttons.
+    expect(await screen.findByRole("alert")).toHaveTextContent("That name is not allowed.");
     expect(screen.getByLabelText("Name")).toHaveAttribute("aria-invalid", "true");
-    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(screen.getByLabelText("Name")).toHaveAccessibleDescription(/That name is not allowed\./);
   });
 
   it("shows any other failure of the server above the buttons", async () => {

@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
 import { api } from "../convex/_generated/api";
+import type { Id } from "../convex/_generated/dataModel";
 import { askToBorrow, convexAs, deleteListing, listTool, loanRow, openAs, toolNameFor } from "./support/app";
 import type { Session } from "./support/app";
 import {
@@ -140,40 +141,36 @@ test.describe.serial("automation with n8n", () => {
   test("an overdue loan gets one reminder, and a second run on the same day sends no second one", async () => {
     const loanId = JSON.parse(
       convexRun("seed:overdueLoan", { borrowerEmail: BORROWER.email, daysOverdue: 4 }),
-    ) as string;
-    const borrowerConvex = await convexAs(borrower.page);
-    const loan = (await borrowerConvex.query(api.loans.listMine, {})).find(
-      (candidate) => candidate._id === loanId,
-    )!;
-    const subject = `Reminder: the ${loan.toolName} was due back`;
-    const before = (await findEmails(BORROWER.email, subject)).length;
+    ) as Id<"loans">;
+    try {
+      const borrowerConvex = await convexAs(borrower.page);
+      const loan = (await borrowerConvex.query(api.loans.listMine, {})).find(
+        (candidate) => candidate._id === loanId,
+      )!;
+      const subject = `Reminder: the ${loan.toolName} was due back`;
+      const before = (await findEmails(BORROWER.email, subject)).length;
 
-    runOverdueReminders();
-    await expect.poll(async () => (await findEmails(BORROWER.email, subject)).length).toBe(before + 1);
-    const [reminder] = await findEmails(BORROWER.email, subject);
-    expect(reminder.text).toContain(`Hi ${BORROWER.firstName},`);
-    expect(reminder.text).toContain("It is now 4 days overdue.");
+      runOverdueReminders();
+      await expect.poll(async () => (await findEmails(BORROWER.email, subject)).length).toBe(before + 1);
+      const [reminder] = await findEmails(BORROWER.email, subject);
+      expect(reminder.text).toContain(`Hi ${BORROWER.firstName},`);
+      expect(reminder.text).toContain("It is now 4 days overdue.");
 
-    await borrower.page.goto("/requests");
-    const row = loanRow(borrower.page, loan.toolName).filter({ hasText: "Overdue" });
-    await expect(row).toContainText("4 days overdue");
-    await expect(row).toContainText("Overdue reminder sent to you");
+      // An older, returned loan of the same tool can mention "Overdue" in its
+      // activity, so the row is found by its status.
+      await borrower.page.goto("/requests");
+      const row = borrower.page.locator('li[data-status="approved"]').filter({ hasText: loan.toolName });
+      await expect(row).toContainText("4 days overdue");
+      await expect(row).toContainText("Overdue reminder sent to you");
 
-    runOverdueReminders();
-    // Give a wrong second email time to arrive before the count is checked.
-    await borrower.page.waitForTimeout(5000);
-    expect((await findEmails(BORROWER.email, subject)).length).toBe(before + 1);
-
-    // An admin closes the demo loan, which frees the tool for the next run.
-    await admin.page.goto("/admin");
-    await admin.page
-      .getByRole("table", { name: "All loans" })
-      .getByRole("row")
-      .filter({ hasText: loan.toolName })
-      .filter({ hasText: "Overdue" })
-      .getByRole("button", { name: `Mark ${loan.toolName} as returned` })
-      .first()
-      .click();
-    await expect(admin.page.getByText(`${loan.toolName} is marked as returned.`)).toBeVisible();
+      runOverdueReminders();
+      // Give a wrong second email time to arrive before the count is checked.
+      await borrower.page.waitForTimeout(5000);
+      expect((await findEmails(BORROWER.email, subject)).length).toBe(before + 1);
+    } finally {
+      // An admin closes the demo loan, also after a failure, so the tool is free for the next run.
+      const adminConvex = await convexAs(admin.page);
+      await adminConvex.mutation(api.loans.markReturned, { loanId });
+    }
   });
 });

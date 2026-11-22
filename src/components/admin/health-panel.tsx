@@ -67,11 +67,11 @@ interface NoticeGroupProps {
   help: string;
   notices: readonly HealthNotice[];
   now: number;
-  pending: boolean;
+  isBusy: (id: string) => boolean;
   onRetry: (notice: HealthNotice) => void;
 }
 
-const NoticeGroup = ({ title, help, notices, now, pending, onRetry }: NoticeGroupProps) => {
+const NoticeGroup = ({ title, help, notices, now, isBusy, onRetry }: NoticeGroupProps) => {
   if (notices.length === 0) return null;
   const cause = sharedCause(notices);
 
@@ -103,7 +103,7 @@ const NoticeGroup = ({ title, help, notices, now, pending, onRetry }: NoticeGrou
               <Button
                 variant="secondary"
                 size="sm"
-                pending={pending}
+                pending={isBusy(notice._id)}
                 onClick={() => onRetry(notice)}
                 aria-label={`Try again: ${describeNotice(notice)} for ${notice.toolName}`}
               >
@@ -120,19 +120,21 @@ const NoticeGroup = ({ title, help, notices, now, pending, onRetry }: NoticeGrou
 interface HealthPanelProps {
   health: AutomationHealth;
   now: number;
-  /** True while a retry runs. */
-  pending?: boolean;
+  /** True while a retry of the notice with this ID runs. */
+  isBusy?: (id: string) => boolean;
   onRetry: (notice: HealthNotice) => void;
 }
 
 /** What the automation needs from an admin. Recipients are never shown. */
-export const HealthPanel = ({ health, now, pending = false, onRetry }: HealthPanelProps) => {
+const neverBusy = (): boolean => false;
+
+export const HealthPanel = ({ health, now, isBusy = neverBusy, onRetry }: HealthPanelProps) => {
   if (isHealthy(health, now)) {
     return <p className="py-5 text-muted">Every message went out and no workflow failed.</p>;
   }
 
   const attention = attentionFrom(health, now);
-  const group = { now, pending, onRetry };
+  const group = { now, isBusy, onRetry };
 
   return (
     <div className="flex flex-col gap-8 py-5">

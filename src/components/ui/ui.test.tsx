@@ -68,6 +68,8 @@ describe("Field", () => {
     expect(input).toHaveAccessibleDescription("What a neighbor would call it. Give the tool a name.");
     expect(input).toHaveAttribute("aria-invalid", "true");
     expect(screen.getByText("Give the tool a name.")).toHaveAttribute("id", errorId("name"));
+    // A screen reader hears the error when it appears, without a move of focus.
+    expect(screen.getByRole("alert")).toHaveTextContent("Give the tool a name.");
     expect(screen.getByText("What a neighbor would call it.")).toHaveAttribute("id", hintId("name"));
   });
 

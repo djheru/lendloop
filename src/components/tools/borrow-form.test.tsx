@@ -60,11 +60,16 @@ describe("BorrowForm", () => {
     const { onSubmit, user } = setup();
     await setDate(user, backBy(), "2026-06-09");
 
-    expect(screen.getByText("Choose up to 30 days.")).toBeInTheDocument();
+    // Before a submit, the summary line gives the real reason.
+    const reason = "The return date must be on or after the start date.";
+    expect(screen.getByText(reason)).not.toHaveAttribute("role");
     await ask(user);
 
-    expect(screen.getByText("The return date must be on or after the start date.")).toBeInTheDocument();
+    // After a submit, the reason is on the field, one time, and it is announced.
+    expect(screen.getAllByText(reason)).toHaveLength(1);
+    expect(screen.getByRole("alert")).toHaveTextContent(reason);
     expect(backBy()).toHaveAttribute("aria-invalid", "true");
+    expect(backBy()).toHaveAccessibleDescription(reason);
     expect(onSubmit).not.toHaveBeenCalled();
   });
 
@@ -76,6 +81,15 @@ describe("BorrowForm", () => {
     expect(screen.getByText("Choose a valid start date.")).toBeInTheDocument();
     expect(from()).toHaveAttribute("aria-invalid", "true");
     expect(backBy()).toHaveAttribute("min", "2026-06-10");
+  });
+
+  it.each([
+    ["2026-07-20", "A loan can last 30 days at most."],
+    ["", "Choose a valid return date."],
+  ])("says what is wrong with the return date %j while the person types", async (value, reason) => {
+    const { user } = setup();
+    await setDate(user, backBy(), value);
+    expect(screen.getByText(reason)).toBeInTheDocument();
   });
 
   it("clears the errors when a date changes", async () => {

@@ -41,8 +41,9 @@ export const Field = ({ id, label, hint, error, children, className }: FieldProp
       </p>
     )}
     {children}
+    {/* role="alert" announces the error when it appears. Focus can stay where it is. */}
     {error && (
-      <p id={errorId(id)} className="text-sm font-medium text-alert">
+      <p id={errorId(id)} role="alert" className="text-sm font-medium text-alert">
         {error}
       </p>
     )}

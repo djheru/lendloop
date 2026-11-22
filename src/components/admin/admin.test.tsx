@@ -45,7 +45,7 @@ const member = (overrides: Partial<AdminMember> = {}): AdminMember => ({
 });
 
 describe("HealthPanel", () => {
-  const renderPanel = (health: AutomationHealth, props: { pending?: boolean } = {}) => {
+  const renderPanel = (health: AutomationHealth, props: { isBusy?: (id: string) => boolean } = {}) => {
     const onRetry = vi.fn();
     render(<HealthPanel health={health} now={NOW} onRetry={onRetry} {...props} />);
     return { onRetry };
@@ -83,9 +83,12 @@ describe("HealthPanel", () => {
     expect(onRetry).toHaveBeenCalledWith(failed);
   });
 
-  it("blocks a second retry while one runs", () => {
-    renderPanel({ ...HEALTHY, failed: [notice("n1")] }, { pending: true });
-    expect(screen.getByRole("button", { name: /^Try again/ })).toBeDisabled();
+  it("blocks a second retry of the same message while one runs, and leaves the others free", () => {
+    const failed = [notice("n1"), notice("n2", { toolName: "Tent", lastError: "Mailbox full" })];
+    renderPanel({ ...HEALTHY, failed }, { isBusy: (id) => id === "n1" });
+
+    expect(screen.getByRole("button", { name: /for Cordless drill$/ })).toBeDisabled();
+    expect(screen.getByRole("button", { name: /for Tent$/ })).toBeEnabled();
   });
 
   it("offers no button for a failed reminder, which the next run tries again by itself", () => {
@@ -183,6 +186,19 @@ describe("LoansTable", () => {
     expect(within(row).queryByRole("button")).not.toBeInTheDocument();
   });
 
+  it("makes only the button of a busy row wait", () => {
+    const loans = [
+      adminLoan({ status: "approved" }),
+      adminLoan({ _id: "loan-2" as Id<"loans">, toolName: "Tent", status: "approved" }),
+    ];
+    render(
+      <LoansTable loans={loans} today={TODAY} isBusy={(id) => id === "loan-2"} onMarkReturned={vi.fn()} />,
+    );
+
+    expect(screen.getByRole("button", { name: "Mark Cordless drill as returned" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Mark Tent as returned" })).toBeDisabled();
+  });
+
   it("offers to mark an approved loan as returned", async () => {
     const onMarkReturned = vi.fn();
     const loan = adminLoan({ status: "approved", endDate: "2026-06-08", startDate: "2026-06-06" });
@@ -212,6 +228,19 @@ describe("ListingsTable", () => {
 
     await userEvent.click(screen.getByRole("button", { name: "Remove Cordless drill" }));
     expect(onRemove).toHaveBeenCalledWith(tool);
+  });
+});
+
+describe("a busy row in the listings and members tables", () => {
+  it("cannot be acted on a second time", () => {
+    render(
+      <>
+        <ListingsTable tools={[toolView()]} isBusy={() => true} onRemove={vi.fn()} />
+        <MembersTable members={[member()]} isBusy={() => true} onSetTrusted={vi.fn()} />
+      </>,
+    );
+    expect(screen.getByRole("button", { name: "Remove Cordless drill" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Mark Mara Okafor as a trusted lender" })).toBeDisabled();
   });
 });
 

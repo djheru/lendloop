@@ -37,7 +37,7 @@ export const LoansScreen = ({ side, heading, sections }: LoansScreenProps) => {
   const decline = useMutation(api.loans.decline);
   const cancel = useMutation(api.loans.cancel);
   const markReturned = useMutation(api.loans.markReturned);
-  const { run, pending } = useRun();
+  const { run, isPending } = useRun();
 
   if (loans === undefined || now === null) {
     return (
@@ -58,9 +58,9 @@ export const LoansScreen = ({ side, heading, sections }: LoansScreenProps) => {
         <Button
           variant="secondary"
           size="sm"
-          pending={pending}
+          pending={isPending(loanId)}
           aria-label={`Cancel request for ${toolName}`}
-          onClick={() => void run(() => cancel({ loanId }), { success: "Request cancelled." })}
+          onClick={() => void run(() => cancel({ loanId }), { success: "Request cancelled.", key: loanId })}
         >
           Cancel request
         </Button>
@@ -71,10 +71,13 @@ export const LoansScreen = ({ side, heading, sections }: LoansScreenProps) => {
         <>
           <Button
             size="sm"
-            pending={pending}
+            pending={isPending(loanId)}
             aria-label={`Approve ${counterpart.firstName}'s request for ${toolName}`}
             onClick={() =>
-              void run(() => approve({ loanId }), { success: `Approved. ${counterpart.firstName} is told.` })
+              void run(() => approve({ loanId }), {
+                success: `Approved. ${counterpart.firstName} is told.`,
+                key: loanId,
+              })
             }
           >
             Approve
@@ -82,10 +85,13 @@ export const LoansScreen = ({ side, heading, sections }: LoansScreenProps) => {
           <Button
             variant="secondary"
             size="sm"
-            pending={pending}
+            pending={isPending(loanId)}
             aria-label={`Decline ${counterpart.firstName}'s request for ${toolName}`}
             onClick={() =>
-              void run(() => decline({ loanId }), { success: `Declined. ${counterpart.firstName} is told.` })
+              void run(() => decline({ loanId }), {
+                success: `Declined. ${counterpart.firstName} is told.`,
+                key: loanId,
+              })
             }
           >
             Decline
@@ -96,10 +102,13 @@ export const LoansScreen = ({ side, heading, sections }: LoansScreenProps) => {
     return loan.status === "approved" ? (
       <Button
         size="sm"
-        pending={pending}
+        pending={isPending(loanId)}
         aria-label={`Mark ${toolName} as returned`}
         onClick={() =>
-          void run(() => markReturned({ loanId }), { success: `${toolName} is back on the board.` })
+          void run(() => markReturned({ loanId }), {
+            success: `${toolName} is back on the board.`,
+            key: loanId,
+          })
         }
       >
         Mark returned

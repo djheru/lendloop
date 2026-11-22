@@ -4,13 +4,7 @@ import { useState } from "react";
 import type { FormEvent } from "react";
 import { addDays } from "@shared/dates";
 import type { IsoDate } from "@shared/dates";
-import {
-  checkLoanWindow,
-  LOAN_WINDOW_FIELDS,
-  LOAN_WINDOW_MESSAGES,
-  MAX_ADVANCE_DAYS,
-  MAX_LOAN_DAYS,
-} from "@shared/loans";
+import { checkLoanWindow, LOAN_WINDOW_FIELDS, LOAN_WINDOW_MESSAGES, MAX_ADVANCE_DAYS } from "@shared/loans";
 import { Button } from "@/components/ui/button";
 import { CONTROL_CLASS, describedBy, Field } from "@/components/ui/field";
 import { countDays, formatWeekday } from "@/lib/dates";
@@ -52,6 +46,7 @@ export const BorrowForm = ({ today, onLoanUntil, onSubmit, onCancel }: BorrowFor
   const [pending, setPending] = useState(false);
 
   const loanWindow = checkLoanWindow({ ...dates, today });
+  const hasFieldError = errors.startDate !== undefined || errors.endDate !== undefined;
 
   const set = (key: keyof BorrowDates, value: string): void => {
     setDates((current) => ({ ...current, [key]: value }));
@@ -111,11 +106,15 @@ export const BorrowForm = ({ today, onLoanUntil, onSubmit, onCancel }: BorrowFor
         </Field>
       </div>
 
-      <p className="text-muted" aria-live="polite">
-        {loanWindow.ok
-          ? `${countDays(loanWindow.days)}, back by ${formatWeekday(loanWindow.endDate)}.`
-          : `Choose up to ${MAX_LOAN_DAYS} days.`}
-      </p>
+      {/* The request in words, or what is wrong with the dates. After a failed
+          submit the same reason is on the field, so it is not repeated here. */}
+      {(loanWindow.ok || !hasFieldError) && (
+        <p className="text-muted" aria-live="polite">
+          {loanWindow.ok
+            ? `${countDays(loanWindow.days)}, back by ${formatWeekday(loanWindow.endDate)}.`
+            : LOAN_WINDOW_MESSAGES[loanWindow.issue]}
+        </p>
+      )}
 
       {formError && (
         <p role="alert" className="rounded-[3px] bg-alert-soft px-3.5 py-2.5 font-medium text-alert">

@@ -117,8 +117,9 @@ export const BrowseScreen = () => {
                     Ask to borrow it
                   </h3>
                   <BorrowForm
-                    // A new form for each tool, so no dates carry over.
-                    key={selected._id}
+                    // A new form for each tool, and when the tool's loan changes while the
+                    // dialog is open, so the dates never come from an older state.
+                    key={`${selected._id}:${selected.onLoan?.endDate ?? "free"}`}
                     today={todayLocal(new Date(now))}
                     onLoanUntil={selected.onLoan?.endDate ?? null}
                     onCancel={() => setSelectedId(null)}

@@ -40,13 +40,19 @@ const Table = ({ caption, columns, children }: TableProps) => (
   </div>
 );
 
+/** True while an action on the row with this ID runs. Its button then waits. */
+type IsBusy = (id: string) => boolean;
+
+const neverBusy: IsBusy = () => false;
+
 interface LoansTableProps {
   loans: readonly AdminLoan[];
   today: string;
+  isBusy?: IsBusy;
   onMarkReturned: (loan: AdminLoan) => void;
 }
 
-export const LoansTable = ({ loans, today, onMarkReturned }: LoansTableProps) => (
+export const LoansTable = ({ loans, today, isBusy = neverBusy, onMarkReturned }: LoansTableProps) => (
   <Table caption="All loans" columns={["Tool", "Lender", "Borrower", "Dates", "Status", "Action"]}>
     {loans.map((loan) => {
       const status = describeStatus(loan, today);
@@ -68,6 +74,7 @@ export const LoansTable = ({ loans, today, onMarkReturned }: LoansTableProps) =>
               <Button
                 variant="secondary"
                 size="sm"
+                pending={isBusy(loan._id)}
                 onClick={() => onMarkReturned(loan)}
                 aria-label={`Mark ${loan.toolName} as returned`}
               >
@@ -83,10 +90,11 @@ export const LoansTable = ({ loans, today, onMarkReturned }: LoansTableProps) =>
 
 interface ListingsTableProps {
   tools: readonly ToolView[];
+  isBusy?: IsBusy;
   onRemove: (tool: ToolView) => void;
 }
 
-export const ListingsTable = ({ tools, onRemove }: ListingsTableProps) => (
+export const ListingsTable = ({ tools, isBusy = neverBusy, onRemove }: ListingsTableProps) => (
   <Table caption="All listings" columns={["Tool", "Details", "Lender", "Status", "Action"]}>
     {tools.map((tool) => (
       <tr key={tool._id}>
@@ -100,6 +108,7 @@ export const ListingsTable = ({ tools, onRemove }: ListingsTableProps) => (
           <Button
             variant="danger"
             size="sm"
+            pending={isBusy(tool._id)}
             onClick={() => onRemove(tool)}
             aria-label={`Remove ${tool.name}`}
           >
@@ -113,10 +122,11 @@ export const ListingsTable = ({ tools, onRemove }: ListingsTableProps) => (
 
 interface MembersTableProps {
   members: readonly AdminMember[];
+  isBusy?: IsBusy;
   onSetTrusted: (member: AdminMember, trusted: boolean) => void;
 }
 
-export const MembersTable = ({ members, onSetTrusted }: MembersTableProps) => (
+export const MembersTable = ({ members, isBusy = neverBusy, onSetTrusted }: MembersTableProps) => (
   <Table caption="All members" columns={["Member", "Role", "Listings", "Trusted lender", "Action"]}>
     {members.map((member) => (
       <tr key={member._id}>
@@ -132,6 +142,7 @@ export const MembersTable = ({ members, onSetTrusted }: MembersTableProps) => (
           <Button
             variant="secondary"
             size="sm"
+            pending={isBusy(member._id)}
             onClick={() => onSetTrusted(member, !member.trustedLender)}
             aria-label={
               member.trustedLender

@@ -581,6 +581,8 @@ loan leaves its outline, with the date it is due back.
 
 ![My requests: each loan shows its status, its dates, and what the automation sent](docs/images/requests.png)
 
+![Incoming requests: the lender approves or declines, and marks a tool as returned](docs/images/incoming.png)
+
 The design notes, with the palette, the typefaces, and the accessibility
 decisions, are in [`docs/design.md`](docs/design.md).
 

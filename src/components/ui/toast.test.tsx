@@ -107,6 +107,64 @@ describe("useRun", () => {
     expect(screen.getByText(FALLBACK_ERROR_MESSAGE)).toBeInTheDocument();
   });
 
+  it("makes only the item of a running action wait", async () => {
+    const { result } = renderHook(() => useRun(), { wrapper });
+    const finish: Array<() => void> = [];
+    const slow = () => new Promise<void>((resolve) => finish.push(resolve));
+
+    let first: Promise<boolean> | undefined;
+    let second: Promise<boolean> | undefined;
+    act(() => {
+      first = result.current.run(slow, { key: "loan-1" });
+      second = result.current.run(slow, { key: "loan-2" });
+    });
+    expect([
+      result.current.isPending("loan-1"),
+      result.current.isPending("loan-2"),
+      result.current.isPending("loan-3"),
+    ]).toEqual([true, true, false]);
+
+    await act(async () => {
+      finish[0]();
+      await first;
+    });
+    expect([
+      result.current.isPending("loan-1"),
+      result.current.isPending("loan-2"),
+      result.current.pending,
+    ]).toEqual([false, true, true]);
+
+    await act(async () => {
+      finish[1]();
+      await second;
+    });
+    expect(result.current.pending).toBe(false);
+  });
+
+  it("keeps an item pending until every action on it finished", async () => {
+    const { result } = renderHook(() => useRun(), { wrapper });
+    const finish: Array<() => void> = [];
+    const slow = () => new Promise<void>((resolve) => finish.push(resolve));
+
+    let first: Promise<boolean> | undefined;
+    let second: Promise<boolean> | undefined;
+    act(() => {
+      first = result.current.run(slow, { key: "loan-1" });
+      second = result.current.run(slow, { key: "loan-1" });
+    });
+    await act(async () => {
+      finish[0]();
+      await first;
+    });
+    expect(result.current.isPending("loan-1")).toBe(true);
+
+    await act(async () => {
+      finish[1]();
+      await second;
+    });
+    expect(result.current.isPending("loan-1")).toBe(false);
+  });
+
   it("is pending while the action runs", async () => {
     const { result } = renderHook(() => useRun(), { wrapper });
     let finish: () => void = () => undefined;

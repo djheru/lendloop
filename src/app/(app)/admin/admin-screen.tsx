@@ -50,7 +50,7 @@ const LoadMore = ({ status, onLoadMore, label }: LoadMoreProps) =>
 
 const AdminTools = () => {
   const now = useNow();
-  const { run, pending } = useRun();
+  const { run, isPending } = useRun();
   const [removing, setRemoving] = useState<ToolView | null>(null);
 
   const health = useQuery(api.admin.automationHealth);
@@ -67,7 +67,7 @@ const AdminTools = () => {
   const today = todayLocal(new Date(now));
 
   const confirmRemove = async (tool: ToolView): Promise<void> => {
-    await run(() => removeTool({ toolId: tool._id }), { success: `${tool.name} is removed.` });
+    await run(() => removeTool({ toolId: tool._id }), { success: `${tool.name} is removed.`, key: tool._id });
     setRemoving(null);
   };
 
@@ -80,9 +80,10 @@ const AdminTools = () => {
           <HealthPanel
             health={health}
             now={now}
-            pending={pending}
+            isBusy={isPending}
             onRetry={(notice) =>
               void run(() => retryNotification({ notificationId: notice._id }), {
+                key: notice._id,
                 success:
                   notice.kind === "overdue_reminder"
                     ? "Released. The next reminder run tries it again."
@@ -100,8 +101,10 @@ const AdminTools = () => {
           <LoansTable
             loans={loans.results}
             today={today}
+            isBusy={isPending}
             onMarkReturned={(loan) =>
               void run(() => markReturned({ loanId: loan._id }), {
+                key: loan._id,
                 success: `${loan.toolName} is marked as returned.`,
               })
             }
@@ -118,7 +121,7 @@ const AdminTools = () => {
         {tools.results.length === 0 && tools.status !== "LoadingFirstPage" ? (
           <p className="py-5 text-muted">The board is empty.</p>
         ) : (
-          <ListingsTable tools={tools.results} onRemove={setRemoving} />
+          <ListingsTable tools={tools.results} isBusy={isPending} onRemove={setRemoving} />
         )}
         <LoadMore
           status={tools.status}
@@ -133,8 +136,10 @@ const AdminTools = () => {
         ) : (
           <MembersTable
             members={members}
+            isBusy={isPending}
             onSetTrusted={(member, trusted) =>
               void run(() => setTrustedLender({ userId: member._id, trusted }), {
+                key: member._id,
                 success: trusted
                   ? `${member.name} is a trusted lender.`
                   : `${member.name} is no longer marked as trusted.`,
@@ -148,7 +153,7 @@ const AdminTools = () => {
         open={removing !== null}
         title="Remove this listing?"
         confirmLabel="Remove listing"
-        pending={pending}
+        pending={removing !== null && isPending(removing._id)}
         onCancel={() => setRemoving(null)}
         onConfirm={() => removing && void confirmRemove(removing)}
       >
