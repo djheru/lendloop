@@ -23,6 +23,7 @@ import type * as model_errors from "../model/errors.js";
 import type * as model_loans from "../model/loans.js";
 import type * as model_notifications from "../model/notifications.js";
 import type * as model_tools from "../model/tools.js";
+import type * as seed from "../seed.js";
 import type * as tools from "../tools.js";
 import type * as users from "../users.js";
 import type * as validators from "../validators.js";
@@ -49,6 +50,7 @@ declare const fullApi: ApiFromModules<{
   "model/loans": typeof model_loans;
   "model/notifications": typeof model_notifications;
   "model/tools": typeof model_tools;
+  seed: typeof seed;
   tools: typeof tools;
   users: typeof users;
   validators: typeof validators;

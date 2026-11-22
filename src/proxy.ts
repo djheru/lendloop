@@ -1,19 +1,14 @@
-import { clerkMiddleware, createRouteMatcher } from "@clerk/nextjs/server";
+import { clerkMiddleware } from "@clerk/nextjs/server";
 
 /**
- * Routes that a signed-out visitor can open.
- * Every other route requires a session. A new route is protected by default.
+ * Makes the Clerk session available to every request. It protects nothing by
+ * itself, by design: path matching in a proxy can drift from the real routes.
  *
- * This check is a convenience redirect only. Convex functions enforce the
- * real access rules (see `convex/functions.ts`).
+ * - Each page under `src/app/(app)` calls `auth.protect()`.
+ * - Each Convex function checks the caller again. That check is the one that
+ *   guards the data. See `convex/functions.ts`.
  */
-const isPublicRoute = createRouteMatcher(["/", "/sign-in(.*)", "/sign-up(.*)"]);
-
-export default clerkMiddleware(async (auth, request) => {
-  if (!isPublicRoute(request)) {
-    await auth.protect();
-  }
-});
+export default clerkMiddleware();
 
 export const config = {
   matcher: [

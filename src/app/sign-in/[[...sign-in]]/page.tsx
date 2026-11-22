@@ -1,12 +1,16 @@
 import { SignIn } from "@clerk/nextjs";
+import type { Metadata } from "next";
 import { Suspense } from "react";
+import { AuthScreen } from "../../_auth/auth-screen";
 
-export default function SignInPage() {
-  return (
-    <div className="flex min-h-screen items-center justify-center">
-      <Suspense>
-        <SignIn />
-      </Suspense>
-    </div>
-  );
-}
+export const metadata: Metadata = { title: "Sign in" };
+
+const SignInPage = () => (
+  <AuthScreen>
+    <Suspense>
+      <SignIn />
+    </Suspense>
+  </AuthScreen>
+);
+
+export default SignInPage;

@@ -59,7 +59,7 @@ const issuerFromPublishableKey = (publishableKey: string): string => {
   return `https://${host}`;
 };
 
-const clerkRequest = async <T>(secretKey: string, path: string, init?: RequestInit): Promise<T> => {
+const clerkRequest = async <T,>(secretKey: string, path: string, init?: RequestInit): Promise<T> => {
   const response = await fetch(`${CLERK_API_URL}${path}`, {
     ...init,
     headers: {
@@ -110,10 +110,10 @@ const main = async (): Promise<void> => {
   const issuer = issuerFromPublishableKey(requireEnv("NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY"));
 
   const outcome = await upsertJwtTemplate(secretKey);
-  console.log(`Clerk JWT template "${TEMPLATE_NAME}" ${outcome}.`);
+  console.info(`Clerk JWT template "${TEMPLATE_NAME}" ${outcome}.`);
 
   setConvexEnv("CLERK_JWT_ISSUER_DOMAIN", issuer);
-  console.log(`Convex CLERK_JWT_ISSUER_DOMAIN set to ${issuer}.`);
+  console.info(`Convex CLERK_JWT_ISSUER_DOMAIN set to ${issuer}.`);
 };
 
 await main();
