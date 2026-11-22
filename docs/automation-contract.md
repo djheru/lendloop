@@ -139,12 +139,17 @@ development or `https://<deployment>.convex.site` in the cloud.
 
 Common responses:
 
-| Status | Body                                         | Meaning                             |
-| ------ | -------------------------------------------- | ----------------------------------- |
-| `400`  | `{"error":"invalid_request","issues":[...]}` | The body failed validation.         |
-| `401`  | `{"error":"invalid_signature"}`              | Missing, stale, or wrong signature. |
-| `404`  | `{"error":"unknown_key"}`                    | No notification has this key.       |
-| `413`  | `{"error":"payload_too_large"}`              | The body is larger than 16 KiB.     |
+| Status | Body                                         | Meaning                                                                                                               |
+| ------ | -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `400`  | `{"error":"invalid_request","issues":[...]}` | The body failed validation.                                                                                           |
+| `401`  | `{"error":"invalid_signature"}`              | Missing, stale, or wrong signature.                                                                                   |
+| `404`  | `{"error":"unknown_key"}`                    | No notification has this key.                                                                                         |
+| `413`  | `{"error":"payload_too_large"}`              | The body is larger than 16 KiB.                                                                                       |
+| `503`  | `{"error":"automation_not_configured"}`      | `LENDLOOP_API_SECRET` is not set on the Convex deployment, or it is shorter than 32 characters. The API stays closed. |
+
+Each `issues` entry has a `path` and a `message`, for example
+`{"path":"status","message":"Invalid option"}`. The `401` body gives no reason
+on purpose. Convex logs the reason.
 
 ### `GET /automation/v1/overdue-loans`
 
