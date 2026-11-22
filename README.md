@@ -270,6 +270,22 @@ npm run test:e2e
 | [`e2e/roles.spec.ts`](e2e/roles.spec.ts)           | What a member and an admin can do. It also calls the backend directly with a member's real session token, the way an attacker with an account would.    |
 | [`e2e/automation.spec.ts`](e2e/automation.spec.ts) | Real emails for a request and an approval, a forged webhook, a failed run that reaches the admin page, and a reminder that is sent one time on two runs |
 
+### What was verified, and how
+
+| Check                                                                         | Result                                                                                                          |
+| ----------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `npm test`                                                                    | All unit tests pass with 100% coverage                                                                          |
+| `npm run test:e2e` with the Docker stack running                              | All end-to-end tests pass, the automation tests included                                                        |
+| `npm run lint`, `npm run type-check`, `npm run format:check`, `npm run build` | Clean                                                                                                           |
+| A new clone in an empty directory                                             | `npm ci`, lint, type-check, and `npm test` pass. Setup steps 1, 2, 4, and the script of step 5 work as written. |
+| Secrets                                                                       | None of the real secret values is in any tracked file or in any commit                                          |
+
+Three independent reviews read the code after the tests were green: one of
+the Convex backend, one security audit of the integration, and one of the
+frontend. They found no way around the access rules. Their other findings are
+fixed, and each fix has a test. The limits that remain are in
+[Known limits](#known-limits) and in the [production notes](docs/production.md).
+
 ## Architecture
 
 ```mermaid
