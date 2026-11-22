@@ -2,7 +2,7 @@ import type { ComponentProps, ReactNode } from "react";
 import { cx } from "@/lib/cx";
 
 export const CONTROL_CLASS =
-  "w-full rounded-[3px] border-[1.5px] border-line bg-white px-3.5 py-2.5 text-ink placeholder:text-muted/70 " +
+  "w-full rounded-[3px] border-[1.5px] border-line bg-white px-3.5 py-2.5 text-ink placeholder:text-muted " +
   "hover:border-muted focus:border-ink aria-invalid:border-alert";
 
 interface FieldProps {
