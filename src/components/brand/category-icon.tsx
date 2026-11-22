@@ -17,10 +17,20 @@ const SILHOUETTES = {
     </>
   ),
   "hand-tools": (
-    <>
-      <path d="M9 9.5a2 2 0 0 1 2-2h17l9 5.5v5H11a2 2 0 0 1-2-2z" />
-      <rect x="17.5" y="16" width="7" height="27" rx="3.5" />
-    </>
+    <g transform="rotate(40 24 24)">
+      {/* An open-end wrench: a ring with a gap for the jaw, and the handle. */}
+      <circle
+        cx="24"
+        cy="11.5"
+        r="6.75"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="6.5"
+        strokeDasharray="32.4 10"
+        strokeDashoffset="-36.8"
+      />
+      <rect x="20" y="16" width="8" height="29" rx="4" />
+    </g>
   ),
   garden: (
     <>

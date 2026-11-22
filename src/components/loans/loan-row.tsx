@@ -44,7 +44,7 @@ export const LoanRow = ({ loan, side, today, now, actions }: LoanRowProps) => {
 
   return (
     <li className="border-b border-line py-5" data-status={loan.status}>
-      <article className="grid gap-x-8 gap-y-3 md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_auto] md:items-start">
+      <article className="grid gap-x-8 gap-y-3 md:grid-cols-[minmax(0,1fr)_11rem_13.5rem] md:items-start">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
             <h3 className="font-display text-[1.75rem] leading-none font-bold break-words uppercase">
@@ -70,7 +70,8 @@ export const LoanRow = ({ loan, side, today, now, actions }: LoanRowProps) => {
           </p>
         </div>
 
-        {actions && <div className="flex flex-wrap gap-2 md:justify-end">{actions}</div>}
+        {/* The column stays, with or without buttons, so the dates line up down the page. */}
+        <div className="flex flex-wrap gap-2 md:justify-end">{actions}</div>
 
         {loan.activity.length > 0 && (
           <div className="md:col-span-3">

@@ -13,6 +13,8 @@ export const AuthScreen = ({ children }: AuthScreenProps) => (
     <Link href="/" aria-label="LendLoop home">
       <Wordmark tone="board" />
     </Link>
-    <main className="flex grow items-start justify-center">{children}</main>
+    <main id="main" className="flex grow items-start justify-center">
+      {children}
+    </main>
   </Pegboard>
 );

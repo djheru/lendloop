@@ -20,7 +20,7 @@ const RequestsPage = async () => {
             title: "Waiting for an answer",
             empty: "You have no open requests. Find a tool on the board and ask for it.",
           },
-          active: { title: "Yours to use", empty: "Nothing is on loan to you." },
+          active: { title: "On loan to you", empty: "Nothing is on loan to you." },
           closed: { title: "Earlier", empty: "Finished loans and closed requests appear here." },
         }}
       />
