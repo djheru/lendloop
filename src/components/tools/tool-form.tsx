@@ -107,7 +107,9 @@ export const ToolForm = ({ initial = EMPTY_TOOL, submitLabel, onSubmit, onCancel
                 className={cx(
                   "flex min-h-11 cursor-pointer items-center justify-center rounded-[3px] border-[1.5px] px-2 text-center text-sm font-semibold",
                   "has-focus-visible:outline-2 has-focus-visible:outline-offset-3 has-focus-visible:outline-ink",
-                  values.condition === condition ? "border-ink bg-ink text-surface" : "border-line hover:border-muted",
+                  values.condition === condition
+                    ? "border-ink bg-ink text-surface"
+                    : "border-line hover:border-muted",
                 )}
               >
                 <input

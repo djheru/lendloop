@@ -23,6 +23,9 @@ describe("validateTool", () => {
   });
 
   it("reports both fields at once", () => {
-    expect(Object.keys(validateTool({ ...EMPTY_TOOL, description: "x".repeat(300) }))).toEqual(["name", "description"]);
+    expect(Object.keys(validateTool({ ...EMPTY_TOOL, description: "x".repeat(300) }))).toEqual([
+      "name",
+      "description",
+    ]);
   });
 });

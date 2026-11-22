@@ -13,8 +13,18 @@ const HOURS_PER_DAY = 24;
 const DAYS_BEFORE_ABSOLUTE = 30;
 
 const dayFormat = new Intl.DateTimeFormat(LOCALE, { month: "short", day: "numeric", timeZone: "UTC" });
-const dayWithYearFormat = new Intl.DateTimeFormat(LOCALE, { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
-const weekdayFormat = new Intl.DateTimeFormat(LOCALE, { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" });
+const dayWithYearFormat = new Intl.DateTimeFormat(LOCALE, {
+  month: "short",
+  day: "numeric",
+  year: "numeric",
+  timeZone: "UTC",
+});
+const weekdayFormat = new Intl.DateTimeFormat(LOCALE, {
+  weekday: "short",
+  month: "short",
+  day: "numeric",
+  timeZone: "UTC",
+});
 const instantFormat = new Intl.DateTimeFormat(LOCALE, { month: "short", day: "numeric", year: "numeric" });
 const relativeFormat = new Intl.RelativeTimeFormat(LOCALE, { numeric: "auto" });
 
@@ -26,15 +36,25 @@ const toDate = (date: string): Date => new Date(`${date}T00:00:00.000Z`);
 export const todayLocal = (now: Date = new Date()): IsoDate =>
   `${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())}` as IsoDate;
 
+/**
+ * A value that is not a calendar date is shown as it is. One bad row must
+ * never take a whole page down.
+ */
+const formatWith = (format: Intl.DateTimeFormat, date: string): string =>
+  parseIsoDate(date) === null ? date : format.format(toDate(date));
+
 /** `Jun 12` */
-export const formatDay = (date: string): string => dayFormat.format(toDate(date));
+export const formatDay = (date: string): string => formatWith(dayFormat, date);
 
 /** `Fri, Jun 12` */
-export const formatWeekday = (date: string): string => weekdayFormat.format(toDate(date));
+export const formatWeekday = (date: string): string => formatWith(weekdayFormat, date);
 
 /** `Jun 12`, `Jun 12 – 14`, `Jun 28 – Jul 2`, or `Dec 30, 2026 – Jan 2, 2027`. */
 export const formatRange = (startDate: string, endDate: string): string => {
   if (startDate === endDate) return formatDay(startDate);
+  if (parseIsoDate(startDate) === null || parseIsoDate(endDate) === null) {
+    return `${formatDay(startDate)} – ${formatDay(endDate)}`;
+  }
 
   const [start, end] = [toDate(startDate), toDate(endDate)];
   if (start.getUTCFullYear() !== end.getUTCFullYear()) {

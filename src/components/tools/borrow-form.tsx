@@ -4,7 +4,13 @@ import { useState } from "react";
 import type { FormEvent } from "react";
 import { addDays } from "@shared/dates";
 import type { IsoDate } from "@shared/dates";
-import { checkLoanWindow, LOAN_WINDOW_FIELDS, LOAN_WINDOW_MESSAGES, MAX_ADVANCE_DAYS, MAX_LOAN_DAYS } from "@shared/loans";
+import {
+  checkLoanWindow,
+  LOAN_WINDOW_FIELDS,
+  LOAN_WINDOW_MESSAGES,
+  MAX_ADVANCE_DAYS,
+  MAX_LOAN_DAYS,
+} from "@shared/loans";
 import { Button } from "@/components/ui/button";
 import { CONTROL_CLASS, describedBy, Field } from "@/components/ui/field";
 import { countDays, formatWeekday } from "@/lib/dates";

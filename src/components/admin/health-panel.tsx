@@ -19,20 +19,40 @@ interface NoticeGroupProps {
   now: number;
 }
 
+/** The one cause behind every notice of a group, if they all share it. */
+const sharedCause = (notices: readonly HealthNotification[]): string | null => {
+  const [first] = notices;
+  const isShared =
+    notices.length > 1 &&
+    first.lastError !== null &&
+    notices.every((notice) => notice.lastError === first.lastError);
+  return isShared ? first.lastError : null;
+};
+
 const NoticeGroup = ({ title, help, notices, now }: NoticeGroupProps) => {
   if (notices.length === 0) return null;
+  const cause = sharedCause(notices);
+
   return (
     <div>
       <h3 className="font-semibold">
         {title} <span className="text-muted">{notices.length}</span>
       </h3>
       <p className="text-sm text-muted">{help}</p>
+      {cause && (
+        <p className="mt-1 text-sm font-medium text-alert">
+          Cause of all {notices.length}: {cause}
+        </p>
+      )}
       <ul className="mt-2 flex flex-col gap-1.5">
         {notices.map((notice) => (
           <li key={notice._id} className="text-[0.95rem]">
             <span className="font-medium">{notice.toolName}:</span>{" "}
-            {describeActivity({ ...notice, toViewer: false }, "the recipient").text}, {formatRelative(notice.updatedAt, now)}
-            {notice.lastError && <span className="block text-sm text-alert">{notice.lastError}</span>}
+            {describeActivity({ ...notice, toViewer: false }, "the recipient").text},{" "}
+            {formatRelative(notice.updatedAt, now)}
+            {notice.lastError && cause === null && (
+              <span className="block text-sm text-alert">{notice.lastError}</span>
+            )}
           </li>
         ))}
       </ul>
@@ -74,12 +94,15 @@ export const HealthPanel = ({ health, now }: HealthPanelProps) => {
           <h3 className="font-semibold">
             Failed workflow runs <span className="text-muted">{health.errors.length}</span>
           </h3>
-          <p className="text-sm text-muted">Reported by the n8n error workflow. Open the execution in n8n for the details.</p>
+          <p className="text-sm text-muted">
+            Reported by the n8n error workflow. Open the execution in n8n for the details.
+          </p>
           <ul className="mt-2 flex flex-col gap-1.5">
             {health.errors.map((error) => (
               <li key={error._id} className="text-[0.95rem]">
                 <span className="font-medium">{error.workflowName}</span>
-                {error.nodeName && <span>, node {error.nodeName}</span>}, {formatRelative(error.reportedAt, now)}
+                {error.nodeName && <span>, node {error.nodeName}</span>},{" "}
+                {formatRelative(error.reportedAt, now)}
                 <span className="block text-sm text-alert">{error.message}</span>
               </li>
             ))}

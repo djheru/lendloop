@@ -38,10 +38,30 @@ const NEIGHBORS: DemoNeighbor[] = [
     name: "Mara Okafor",
     trustedLender: true,
     tools: [
-      { name: "Cordless drill", category: "power-tools", condition: "good", description: "18 V with two batteries and a bit set." },
-      { name: "Orbital sander", category: "power-tools", condition: "like-new", description: "Takes 125 mm discs. A few discs are in the case." },
-      { name: "Extension ladder", category: "ladders", condition: "good", description: "Reaches a first-floor gutter. Needs two people to carry." },
-      { name: "Wheelbarrow", category: "garden", condition: "well-used", description: "The tyre holds air. The tray has seen some concrete." },
+      {
+        name: "Cordless drill",
+        category: "power-tools",
+        condition: "good",
+        description: "18 V with two batteries and a bit set.",
+      },
+      {
+        name: "Orbital sander",
+        category: "power-tools",
+        condition: "like-new",
+        description: "Takes 125 mm discs. A few discs are in the case.",
+      },
+      {
+        name: "Extension ladder",
+        category: "ladders",
+        condition: "good",
+        description: "Reaches a first-floor gutter. Needs two people to carry.",
+      },
+      {
+        name: "Wheelbarrow",
+        category: "garden",
+        condition: "well-used",
+        description: "The tyre holds air. The tray has seen some concrete.",
+      },
     ],
   },
   {
@@ -49,10 +69,30 @@ const NEIGHBORS: DemoNeighbor[] = [
     name: "Jonas Lindqvist",
     trustedLender: false,
     tools: [
-      { name: "Four-person tent", category: "camping", condition: "good", description: "Pitches in ten minutes. Pegs and a mallet are in the bag." },
-      { name: "Camping stove", category: "camping", condition: "good", description: "Two burners. Bring your own gas canister." },
-      { name: "Stand mixer", category: "kitchen", condition: "like-new", description: "With the dough hook and the whisk." },
-      { name: "Pressure washer", category: "cleaning", condition: "good", description: "Patio head included. Connects to a garden tap." },
+      {
+        name: "Four-person tent",
+        category: "camping",
+        condition: "good",
+        description: "Pitches in ten minutes. Pegs and a mallet are in the bag.",
+      },
+      {
+        name: "Camping stove",
+        category: "camping",
+        condition: "good",
+        description: "Two burners. Bring your own gas canister.",
+      },
+      {
+        name: "Stand mixer",
+        category: "kitchen",
+        condition: "like-new",
+        description: "With the dough hook and the whisk.",
+      },
+      {
+        name: "Pressure washer",
+        category: "cleaning",
+        condition: "good",
+        description: "Patio head included. Connects to a garden tap.",
+      },
     ],
   },
   {
@@ -60,11 +100,36 @@ const NEIGHBORS: DemoNeighbor[] = [
     name: "Priya Raman",
     trustedLender: true,
     tools: [
-      { name: "Hedge trimmer", category: "garden", condition: "good", description: "Electric, with a 10 m cable." },
-      { name: "Socket set", category: "hand-tools", condition: "like-new", description: "Metric, 8 to 24 mm, with a ratchet." },
-      { name: "Step ladder", category: "ladders", condition: "good", description: "Three steps. Fits in a car boot." },
-      { name: "Pasta machine", category: "kitchen", condition: "well-used", description: "Clamps to a table. Cuts tagliatelle and spaghetti." },
-      { name: "Hand truck", category: "other", condition: "good", description: "Carries a washing machine. Folds flat." },
+      {
+        name: "Hedge trimmer",
+        category: "garden",
+        condition: "good",
+        description: "Electric, with a 10 m cable.",
+      },
+      {
+        name: "Socket set",
+        category: "hand-tools",
+        condition: "like-new",
+        description: "Metric, 8 to 24 mm, with a ratchet.",
+      },
+      {
+        name: "Step ladder",
+        category: "ladders",
+        condition: "good",
+        description: "Three steps. Fits in a car boot.",
+      },
+      {
+        name: "Pasta machine",
+        category: "kitchen",
+        condition: "well-used",
+        description: "Clamps to a table. Cuts tagliatelle and spaghetti.",
+      },
+      {
+        name: "Hand truck",
+        category: "other",
+        condition: "good",
+        description: "Carries a washing machine. Folds flat.",
+      },
     ],
   },
 ];
@@ -135,7 +200,9 @@ export const overdueLoan = internalMutation({
       .withIndex("by_email", (q) => q.eq("email", email))
       .take(2);
     if (borrowers.length !== 1) {
-      throw new Error(`Expected one user with that email address, found ${borrowers.length}. They must sign in first.`);
+      throw new Error(
+        `Expected one user with that email address, found ${borrowers.length}. They must sign in first.`,
+      );
     }
     const borrower = borrowers[0];
 
@@ -145,7 +212,8 @@ export const overdueLoan = internalMutation({
       .withIndex("by_availability", (q) => q.eq("availability", "available"))
       .take(PUBLIC_SCAN_LIMIT);
     const tool = available.find((candidate) => candidate.ownerId !== borrower._id);
-    if (tool === undefined) throw new Error("No tool is free to lend. Mark a loan as returned and run this again.");
+    if (tool === undefined)
+      throw new Error("No tool is free to lend. Mark a loan as returned and run this again.");
 
     const endDate = addDays(toIsoDate(Date.now()), -daysOverdue);
     const startDate = addDays(endDate, -(DEMO_LOAN_DAYS - 1));

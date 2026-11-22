@@ -17,7 +17,15 @@ interface ConfirmDialogProps {
 }
 
 /** Asks one time before an action that cannot be undone. */
-export const ConfirmDialog = ({ open, title, children, confirmLabel, pending = false, onConfirm, onCancel }: ConfirmDialogProps) => (
+export const ConfirmDialog = ({
+  open,
+  title,
+  children,
+  confirmLabel,
+  pending = false,
+  onConfirm,
+  onCancel,
+}: ConfirmDialogProps) => (
   <Dialog open={open} onClose={onCancel} title={title}>
     <div className="max-w-prose text-[1.0625rem]">{children}</div>
     <div className="mt-8 flex flex-wrap justify-end gap-3">

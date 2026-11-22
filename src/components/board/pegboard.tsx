@@ -12,7 +12,13 @@ const SCREW_POSITIONS = ["top-3 left-3", "top-3 right-3", "bottom-3 left-3", "bo
 
 /** The painted pegboard that tool tags hang on. */
 export const Pegboard = ({ children, framed = false, className }: PegboardProps) => (
-  <div className={cx("pegboard on-board relative text-chalk", framed && "rounded-[4px] px-5 py-10 sm:px-10", className)}>
+  <div
+    className={cx(
+      "pegboard on-board relative text-chalk",
+      framed && "rounded-[4px] px-5 py-10 sm:px-10",
+      className,
+    )}
+  >
     {framed &&
       SCREW_POSITIONS.map((position) => (
         <span

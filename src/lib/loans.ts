@@ -23,7 +23,9 @@ export interface LoanGroups<T> {
 /** Sorts loans into the three sections that both loan pages show. */
 export const groupLoans = <T extends LoanLike>(loans: readonly T[]): LoanGroups<T> => ({
   open: loans.filter((loan) => loan.status === "requested").sort((a, b) => a.requestedAt - b.requestedAt),
-  active: loans.filter((loan) => loan.status === "approved").sort((a, b) => a.endDate.localeCompare(b.endDate)),
+  active: loans
+    .filter((loan) => loan.status === "approved")
+    .sort((a, b) => a.endDate.localeCompare(b.endDate)),
   closed: loans
     .filter((loan) => loan.status !== "requested" && loan.status !== "approved")
     .sort((a, b) => b.requestedAt - a.requestedAt),
@@ -43,13 +45,21 @@ export const describeStatus = (loan: LoanLike, today: string): StatusChip => {
       return { label: "Waiting for an answer", tone: "waiting" };
     case "approved":
       if (isOverdue(loan, today)) return { label: "Overdue", tone: "late" };
-      return loan.startDate > today ? { label: "Approved", tone: "active" } : { label: "On loan", tone: "active" };
+      return loan.startDate > today
+        ? { label: "Approved", tone: "active" }
+        : { label: "On loan", tone: "active" };
     case "returned":
       return { label: "Returned", tone: "done" };
     case "declined":
-      return { label: loan.closedReason === "listing_removed" ? "Listing removed" : "Declined", tone: "stopped" };
+      return {
+        label: loan.closedReason === "listing_removed" ? "Listing removed" : "Declined",
+        tone: "stopped",
+      };
     case "cancelled":
-      return { label: loan.closedReason === "listing_removed" ? "Listing removed" : "Cancelled", tone: "stopped" };
+      return {
+        label: loan.closedReason === "listing_removed" ? "Listing removed" : "Cancelled",
+        tone: "stopped",
+      };
   }
 };
 

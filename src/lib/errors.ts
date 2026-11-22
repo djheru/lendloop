@@ -12,4 +12,5 @@ export const appErrorFrom = (error: unknown): AppErrorData | null =>
  * The text to show a person. An expected failure carries its own message.
  * Anything else is a bug or an outage, and its detail stays out of the UI.
  */
-export const messageFromError = (error: unknown): string => appErrorFrom(error)?.message ?? FALLBACK_ERROR_MESSAGE;
+export const messageFromError = (error: unknown): string =>
+  appErrorFrom(error)?.message ?? FALLBACK_ERROR_MESSAGE;

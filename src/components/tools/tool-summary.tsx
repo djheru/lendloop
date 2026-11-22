@@ -14,7 +14,9 @@ export const describeTool = (tool: Pick<ToolView, "category" | "condition">): st
 /** Where a tool is right now, in a short sentence. */
 export const describeAvailability = (tool: Pick<ToolView, "onLoan">): string => {
   if (tool.onLoan === null) return "Free to borrow";
-  return tool.onLoan.toViewer ? `With you until ${formatDay(tool.onLoan.endDate)}` : `Back ${formatDay(tool.onLoan.endDate)}`;
+  return tool.onLoan.toViewer
+    ? `With you until ${formatDay(tool.onLoan.endDate)}`
+    : `Back ${formatDay(tool.onLoan.endDate)}`;
 };
 
 /** The details of a listing: what the owner wrote, who lends it, and where it is. */

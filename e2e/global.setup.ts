@@ -61,7 +61,11 @@ for (const persona of PERSONAS) {
 
 setup("give the admin account the admin role", () => {
   // Roles change only through this internal function. See convex/users.ts.
-  execFileSync("npx", ["convex", "run", "users:setRole", JSON.stringify({ email: ADMIN.email, role: "admin" })], {
-    stdio: "pipe",
-  });
+  execFileSync(
+    "npx",
+    ["convex", "run", "users:setRole", JSON.stringify({ email: ADMIN.email, role: "admin" })],
+    {
+      stdio: "pipe",
+    },
+  );
 });

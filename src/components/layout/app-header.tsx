@@ -18,7 +18,8 @@ interface AppHeaderProps {
   account: ReactNode;
 }
 
-const isCurrent = (href: string, currentPath: string): boolean => currentPath === href || currentPath.startsWith(`${href}/`);
+const isCurrent = (href: string, currentPath: string): boolean =>
+  currentPath === href || currentPath.startsWith(`${href}/`);
 
 /** The bar at the top of every signed-in page: the board continues as a strip. */
 export const AppHeader = ({ items, currentPath, account }: AppHeaderProps) => (
@@ -45,10 +46,15 @@ export const AppHeader = ({ items, currentPath, account }: AppHeaderProps) => (
               >
                 {item.label}
                 {item.count !== undefined && item.count > 0 && (
-                  <span className="grid h-5 min-w-5 place-items-center rounded-full bg-signal px-1.5 text-xs font-bold text-ink">
-                    {item.count}
-                    <span className="sr-only"> waiting</span>
-                  </span>
+                  <>
+                    <span
+                      aria-hidden="true"
+                      className="grid h-5 min-w-5 place-items-center rounded-full bg-signal px-1.5 text-xs font-bold text-ink"
+                    >
+                      {item.count}
+                    </span>
+                    <span className="sr-only">, {item.count} waiting</span>
+                  </>
                 )}
               </Link>
             </li>

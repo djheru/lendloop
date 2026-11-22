@@ -21,9 +21,16 @@ interface LoanRowProps {
   actions?: ReactNode;
 }
 
-const COUNTERPART_LABEL = { borrower: "Lender", lender: "Borrower" } as const satisfies Record<LoanSide, string>;
+const COUNTERPART_LABEL = { borrower: "Lender", lender: "Borrower" } as const satisfies Record<
+  LoanSide,
+  string
+>;
 
-const DUE_TONE = { calm: "text-muted", soon: "font-semibold text-ink", late: "font-semibold text-alert" } as const;
+const DUE_TONE = {
+  calm: "text-muted",
+  soon: "font-semibold text-ink",
+  late: "font-semibold text-alert",
+} as const;
 
 const lengthOf = (loan: LoanView): string | null => {
   const [start, end] = [parseIsoDate(loan.startDate), parseIsoDate(loan.endDate)];
@@ -40,27 +47,38 @@ export const LoanRow = ({ loan, side, today, now, actions }: LoanRowProps) => {
       <article className="grid gap-x-8 gap-y-3 md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_auto] md:items-start">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-            <h3 className="font-display text-[1.75rem] leading-none font-bold break-words uppercase">{loan.toolName}</h3>
+            <h3 className="font-display text-[1.75rem] leading-none font-bold break-words uppercase">
+              {loan.toolName}
+            </h3>
             <Chip tone={status.tone}>{status.label}</Chip>
           </div>
           <p className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-muted">
             <span>
-              {COUNTERPART_LABEL[side]}: <span className="font-medium text-ink">{loan.counterpart.firstName}</span>
+              {COUNTERPART_LABEL[side]}:{" "}
+              <span className="font-medium text-ink">{loan.counterpart.firstName}</span>
             </span>
-            {side === "borrower" && loan.counterpart.trustedLender && <TrustedMark className="text-sm text-ink" />}
+            {side === "borrower" && loan.counterpart.trustedLender && (
+              <TrustedMark className="text-sm text-ink" />
+            )}
           </p>
         </div>
 
         <div>
           <p className="font-medium tabular-nums">{formatRange(loan.startDate, loan.endDate)}</p>
-          <p className={cx("text-sm", due ? DUE_TONE[due.tone] : "text-muted")}>{due ? due.text : lengthOf(loan)}</p>
+          <p className={cx("text-sm", due ? DUE_TONE[due.tone] : "text-muted")}>
+            {due ? due.text : lengthOf(loan)}
+          </p>
         </div>
 
         {actions && <div className="flex flex-wrap gap-2 md:justify-end">{actions}</div>}
 
         {loan.activity.length > 0 && (
           <div className="md:col-span-3">
-            <ActivityList activity={loan.activity} counterpartFirstName={loan.counterpart.firstName} now={now} />
+            <ActivityList
+              activity={loan.activity}
+              counterpartFirstName={loan.counterpart.firstName}
+              now={now}
+            />
           </div>
         )}
       </article>

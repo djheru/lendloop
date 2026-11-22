@@ -51,7 +51,12 @@ describe("seed.overdueLoan", () => {
     const loanId = await t.mutation(internal.seed.overdueLoan, sam);
 
     const loan = await t.run((ctx) => ctx.db.get("loans", loanId));
-    expect(loan).toMatchObject({ borrowerId: userId, status: "approved", startDate: "2026-06-06", endDate: "2026-06-08" });
+    expect(loan).toMatchObject({
+      borrowerId: userId,
+      status: "approved",
+      startDate: "2026-06-06",
+      endDate: "2026-06-08",
+    });
     expect(loan!.endDate < TODAY).toBe(true);
     const [mine] = await as.query(api.loans.listMine, {});
     expect(mine).toMatchObject({ status: "approved", toolName: loan!.toolName });
@@ -79,7 +84,9 @@ describe("seed.overdueLoan", () => {
   it.each([0, -1, 1.5, 61])("rejects %d days", async (daysOverdue) => {
     const t = setup();
     await signIn(t, "sam");
-    await expect(t.mutation(internal.seed.overdueLoan, { ...sam, daysOverdue })).rejects.toThrow(/whole number/);
+    await expect(t.mutation(internal.seed.overdueLoan, { ...sam, daysOverdue })).rejects.toThrow(
+      /whole number/,
+    );
   });
 
   it("fails for an email address that never signed in", async () => {

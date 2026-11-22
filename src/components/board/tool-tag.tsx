@@ -28,12 +28,20 @@ interface ToolTagProps {
 type TagStyle = CSSProperties & { "--tilt": string };
 
 /** One tool on the pegboard. */
-export const ToolTag = ({ name, category, state = "hanging", children, onSelect, enterIndex }: ToolTagProps) => {
+export const ToolTag = ({
+  name,
+  category,
+  state = "hanging",
+  children,
+  onSelect,
+  enterIndex,
+}: ToolTagProps) => {
   const isHanging = state === "hanging";
   const style: TagStyle = {
     "--tilt": `${tiltFor(name)}deg`,
     rotate: "var(--tilt)",
-    animationDelay: enterIndex === undefined ? undefined : `${Math.min(enterIndex, ENTER_MAX_STEPS) * ENTER_STEP_MS}ms`,
+    animationDelay:
+      enterIndex === undefined ? undefined : `${Math.min(enterIndex, ENTER_MAX_STEPS) * ENTER_STEP_MS}ms`,
   };
   const frameClass = cx(
     "group relative block h-full w-full origin-top text-left",
@@ -52,14 +60,19 @@ export const ToolTag = ({ name, category, state = "hanging", children, onSelect,
         )}
       >
         <span className="relative flex grow flex-col">
-          <CategoryIcon category={category} className={cx("h-13 w-13", isHanging ? "text-board" : "text-chalk/55")} />
+          <CategoryIcon
+            category={category}
+            className={cx("h-13 w-13", isHanging ? "text-board" : "text-chalk/55")}
+          />
           <span className="mt-3 line-clamp-3 font-display text-[1.6rem] leading-[0.95] font-bold wrap-anywhere hyphens-auto uppercase">
             {name}
           </span>
           <span className={cx("mt-1.5 text-[0.8125rem]", isHanging ? "text-muted" : "text-chalk/75")}>
             {TOOL_CATEGORY_LABELS[category]}
           </span>
-          {children && <span className="mt-auto flex flex-col gap-0.5 pt-3 text-[0.8125rem]">{children}</span>}
+          {children && (
+            <span className="mt-auto flex flex-col gap-0.5 pt-3 text-[0.8125rem]">{children}</span>
+          )}
         </span>
       </span>
     </>

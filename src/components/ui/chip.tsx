@@ -20,7 +20,10 @@ interface ChipProps {
 export const Chip = ({ tone, children }: ChipProps) => (
   <span
     data-tone={tone}
-    className={cx("inline-flex h-6 items-center rounded-[3px] px-2 text-[0.8125rem] font-semibold whitespace-nowrap", TONES[tone])}
+    className={cx(
+      "inline-flex h-6 items-center rounded-[3px] px-2 text-[0.8125rem] font-semibold whitespace-nowrap",
+      TONES[tone],
+    )}
   >
     {children}
   </span>

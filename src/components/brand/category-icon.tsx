@@ -51,14 +51,28 @@ const SILHOUETTES = {
   ),
   cleaning: (
     <>
-      <path d="M12.5 19.5C14 8 34 8 35.5 19.5" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" />
+      <path
+        d="M12.5 19.5C14 8 34 8 35.5 19.5"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="3.5"
+        strokeLinecap="round"
+      />
       <path d="M8.5 18.5h31L36 41.5a3 3 0 0 1-3 2.5H15a3 3 0 0 1-3-2.5z" />
     </>
   ),
   other: (
     <>
-      <path d="M17.5 17v-5a3.5 3.5 0 0 1 3.5-3.5h6a3.5 3.5 0 0 1 3.5 3.5v5" fill="none" stroke="currentColor" strokeWidth="3.5" />
-      <path fillRule="evenodd" d="M8 16h32a3 3 0 0 1 3 3v19a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3V19a3 3 0 0 1 3-3zm12.5 8.5v5h7v-5z" />
+      <path
+        d="M17.5 17v-5a3.5 3.5 0 0 1 3.5-3.5h6a3.5 3.5 0 0 1 3.5 3.5v5"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="3.5"
+      />
+      <path
+        fillRule="evenodd"
+        d="M8 16h32a3 3 0 0 1 3 3v19a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3V19a3 3 0 0 1 3-3zm12.5 8.5v5h7v-5z"
+      />
     </>
   ),
 } as const satisfies Record<ToolCategory, ReactNode>;
@@ -70,7 +84,13 @@ interface CategoryIconProps {
 
 /** Decorative: the category is always written next to the icon. */
 export const CategoryIcon = ({ category, className }: CategoryIconProps) => (
-  <svg viewBox="0 0 48 48" fill="currentColor" className={className} aria-hidden="true" data-category={category}>
+  <svg
+    viewBox="0 0 48 48"
+    fill="currentColor"
+    className={className}
+    aria-hidden="true"
+    data-category={category}
+  >
     {SILHOUETTES[category]}
   </svg>
 );

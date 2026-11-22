@@ -14,7 +14,8 @@ interface AvailableBoardProps {
 
 const SKELETON_TAGS = 6;
 
-const countLabel = (count: number): string => (count === 1 ? "1 tool is free to borrow" : `${count} tools are free to borrow`);
+const countLabel = (count: number): string =>
+  count === 1 ? "1 tool is free to borrow" : `${count} tools are free to borrow`;
 
 /**
  * The public list of available tools: the name and the category of each one.
@@ -27,7 +28,11 @@ export const AvailableBoard = ({ tools }: AvailableBoardProps) => (
         On the board today
       </h2>
       <p className="text-chalk/85" aria-live="polite">
-        {tools === undefined ? "Checking the board" : tools.length === 0 ? "Nothing is hanging yet" : countLabel(tools.length)}
+        {tools === undefined
+          ? "Checking the board"
+          : tools.length === 0
+            ? "Nothing is hanging yet"
+            : countLabel(tools.length)}
       </p>
     </div>
 
@@ -48,7 +53,12 @@ export const AvailableBoard = ({ tools }: AvailableBoardProps) => (
     {tools !== undefined && tools.length > 0 && (
       <TagGrid label="Tools that are free to borrow">
         {tools.map((tool, index) => (
-          <ToolTag key={`${tool.name}-${index}`} name={tool.name} category={tool.category} enterIndex={index} />
+          <ToolTag
+            key={`${tool.name}-${index}`}
+            name={tool.name}
+            category={tool.category}
+            enterIndex={index}
+          />
         ))}
       </TagGrid>
     )}

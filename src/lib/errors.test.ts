@@ -4,7 +4,10 @@ import { appErrorFrom, FALLBACK_ERROR_MESSAGE, messageFromError } from "./errors
 
 describe("messageFromError", () => {
   it("shows the message of an expected failure", () => {
-    const error = new ConvexError({ code: "CONFLICT", message: "You already have an open request for this tool." });
+    const error = new ConvexError({
+      code: "CONFLICT",
+      message: "You already have an open request for this tool.",
+    });
     expect(messageFromError(error)).toBe("You already have an open request for this tool.");
   });
 

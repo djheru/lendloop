@@ -10,7 +10,12 @@ export interface ToolFormValues {
 
 export type ToolFormErrors = Partial<Record<keyof ToolFormValues, string>>;
 
-export const EMPTY_TOOL: ToolFormValues = { name: "", category: "power-tools", condition: "good", description: "" };
+export const EMPTY_TOOL: ToolFormValues = {
+  name: "",
+  category: "power-tools",
+  condition: "good",
+  description: "",
+};
 
 /**
  * Checks the listing form before it is sent, for an answer without a round
@@ -22,7 +27,8 @@ export const validateTool = (values: ToolFormValues): ToolFormErrors => {
 
   if (nameLength === 0) errors.name = "Give the tool a name.";
   else if (nameLength < TOOL_NAME_MIN_LENGTH) errors.name = `Use ${TOOL_NAME_MIN_LENGTH} characters or more.`;
-  else if (nameLength > TOOL_NAME_MAX_LENGTH) errors.name = `Use ${TOOL_NAME_MAX_LENGTH} characters or fewer.`;
+  else if (nameLength > TOOL_NAME_MAX_LENGTH)
+    errors.name = `Use ${TOOL_NAME_MAX_LENGTH} characters or fewer.`;
 
   if (values.description.trim().length > TOOL_DESCRIPTION_MAX_LENGTH) {
     errors.description = `Use ${TOOL_DESCRIPTION_MAX_LENGTH} characters or fewer.`;

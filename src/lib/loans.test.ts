@@ -41,13 +41,22 @@ describe("describeStatus", () => {
   it.each([
     [loan(), { label: "Waiting for an answer", tone: "waiting" }],
     [loan({ status: "approved" }), { label: "On loan", tone: "active" }],
-    [loan({ status: "approved", startDate: "2026-06-20", endDate: "2026-06-22" }), { label: "Approved", tone: "active" }],
+    [
+      loan({ status: "approved", startDate: "2026-06-20", endDate: "2026-06-22" }),
+      { label: "Approved", tone: "active" },
+    ],
     [loan({ status: "approved", endDate: "2026-06-12" }), { label: "Overdue", tone: "late" }],
     [loan({ status: "returned" }), { label: "Returned", tone: "done" }],
     [loan({ status: "declined" }), { label: "Declined", tone: "stopped" }],
-    [loan({ status: "declined", closedReason: "listing_removed" }), { label: "Listing removed", tone: "stopped" }],
+    [
+      loan({ status: "declined", closedReason: "listing_removed" }),
+      { label: "Listing removed", tone: "stopped" },
+    ],
     [loan({ status: "cancelled" }), { label: "Cancelled", tone: "stopped" }],
-    [loan({ status: "cancelled", closedReason: "listing_removed" }), { label: "Listing removed", tone: "stopped" }],
+    [
+      loan({ status: "cancelled", closedReason: "listing_removed" }),
+      { label: "Listing removed", tone: "stopped" },
+    ],
   ])("describes %j", (input, chip) => {
     expect(describeStatus(input, today)).toEqual(chip);
   });
@@ -74,7 +83,9 @@ describe("describeActivity", () => {
       text: "Overdue reminder not delivered to Sam",
       tone: "problem",
     });
-    expect(describeActivity({ template: "loan.requested", status: "undeliverable", toViewer: true }, "Sam").tone).toBe("problem");
+    expect(
+      describeActivity({ template: "loan.requested", status: "undeliverable", toViewer: true }, "Sam").tone,
+    ).toBe("problem");
   });
 
   it("marks a message that is still in progress as pending", () => {
@@ -89,7 +100,9 @@ describe("describeActivity", () => {
   it("has words for every template and every status", () => {
     for (const template of NOTIFICATION_TEMPLATES) {
       for (const status of NOTIFICATION_STATUSES) {
-        expect(describeActivity({ template, status, toViewer: true }, "Ada").text).toMatch(/^[A-Z][a-z]+ \w+ .+ you$/);
+        expect(describeActivity({ template, status, toViewer: true }, "Ada").text).toMatch(
+          /^[A-Z][a-z]+ \w+ .+ you$/,
+        );
       }
     }
   });

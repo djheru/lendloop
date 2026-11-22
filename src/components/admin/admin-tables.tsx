@@ -57,13 +57,20 @@ export const LoansTable = ({ loans, today, onMarkReturned }: LoansTableProps) =>
           </th>
           <td className={TD}>{loan.lenderName}</td>
           <td className={TD}>{loan.borrowerName}</td>
-          <td className={`${TD} whitespace-nowrap tabular-nums`}>{formatRange(loan.startDate, loan.endDate)}</td>
+          <td className={`${TD} whitespace-nowrap tabular-nums`}>
+            {formatRange(loan.startDate, loan.endDate)}
+          </td>
           <td className={TD}>
             <Chip tone={status.tone}>{status.label}</Chip>
           </td>
           <td className={`${TD} pr-0`}>
             {loan.status === "approved" && (
-              <Button variant="secondary" size="sm" onClick={() => onMarkReturned(loan)} aria-label={`Mark ${loan.toolName} as returned`}>
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => onMarkReturned(loan)}
+                aria-label={`Mark ${loan.toolName} as returned`}
+              >
                 Mark returned
               </Button>
             )}
@@ -90,7 +97,12 @@ export const ListingsTable = ({ tools, onRemove }: ListingsTableProps) => (
         <td className={TD}>{tool.isMine ? "You" : tool.owner.firstName}</td>
         <td className={`${TD} whitespace-nowrap`}>{describeAvailability(tool)}</td>
         <td className={`${TD} pr-0`}>
-          <Button variant="danger" size="sm" onClick={() => onRemove(tool)} aria-label={`Remove ${tool.name}`}>
+          <Button
+            variant="danger"
+            size="sm"
+            onClick={() => onRemove(tool)}
+            aria-label={`Remove ${tool.name}`}
+          >
             Remove
           </Button>
         </td>
@@ -113,13 +125,19 @@ export const MembersTable = ({ members, onSetTrusted }: MembersTableProps) => (
         </th>
         <td className={TD}>{member.role === "admin" ? "Admin" : "Member"}</td>
         <td className={`${TD} tabular-nums`}>{member.listingCount}</td>
-        <td className={TD}>{member.trustedLender ? <TrustedMark /> : <span className="text-muted">No</span>}</td>
+        <td className={TD}>
+          {member.trustedLender ? <TrustedMark /> : <span className="text-muted">No</span>}
+        </td>
         <td className={`${TD} pr-0`}>
           <Button
             variant="secondary"
             size="sm"
             onClick={() => onSetTrusted(member, !member.trustedLender)}
-            aria-label={member.trustedLender ? `Remove the trusted mark from ${member.name}` : `Mark ${member.name} as a trusted lender`}
+            aria-label={
+              member.trustedLender
+                ? `Remove the trusted mark from ${member.name}`
+                : `Mark ${member.name} as a trusted lender`
+            }
           >
             {member.trustedLender ? "Remove mark" : "Mark as trusted"}
           </Button>

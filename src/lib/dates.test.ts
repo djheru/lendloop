@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { countDays, describeDue, formatDay, formatRange, formatRelative, formatWeekday, todayLocal } from "./dates";
+import {
+  countDays,
+  describeDue,
+  formatDay,
+  formatRange,
+  formatRelative,
+  formatWeekday,
+  todayLocal,
+} from "./dates";
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
@@ -31,6 +39,15 @@ describe("formatRange", () => {
     ["2026-12-30", "2027-01-02", "Dec 30, 2026 – Jan 2, 2027"],
   ])("formats %s to %s as %s", (start, end, text) => {
     expect(formatRange(start, end)).toBe(text);
+  });
+});
+
+describe("a value that is not a calendar date", () => {
+  it("is shown as it is and never throws", () => {
+    expect(formatDay("soon")).toBe("soon");
+    expect(formatWeekday("2026-02-31")).toBe("2026-02-31");
+    expect(formatRange("2026-06-12", "later")).toBe("Jun 12 – later");
+    expect(formatRange("whenever", "2026-06-14")).toBe("whenever – Jun 14");
   });
 });
 

@@ -56,7 +56,11 @@ export const ToastProvider = ({ children }: ToastProviderProps) => {
     <ToastContext.Provider value={api}>
       {children}
       {/* A live region that exists before the first message, so screen readers announce it. */}
-      <div aria-live="polite" role="status" className="pointer-events-none fixed inset-x-4 bottom-4 z-50 flex flex-col items-center gap-2">
+      <div
+        aria-live="polite"
+        role="status"
+        className="pointer-events-none fixed inset-x-4 bottom-4 z-50 flex flex-col items-center gap-2"
+      >
         {toasts.map((toast) => (
           <div
             key={toast.id}
@@ -67,7 +71,11 @@ export const ToastProvider = ({ children }: ToastProviderProps) => {
             )}
           >
             <span>{toast.text}</span>
-            <button type="button" onClick={() => dismiss(toast.id)} className="rounded-[2px] px-1 text-sm underline underline-offset-2">
+            <button
+              type="button"
+              onClick={() => dismiss(toast.id)}
+              className="rounded-[2px] px-1 text-sm underline underline-offset-2"
+            >
               Dismiss
             </button>
           </div>

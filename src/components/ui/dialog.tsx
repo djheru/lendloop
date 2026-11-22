@@ -23,6 +23,7 @@ export const Dialog = ({ open, onClose, title, description, children }: DialogPr
 
   useEffect(() => {
     const dialog = ref.current;
+    /* v8 ignore next -- React sets the ref before it runs an effect, so this guard is for the type only. */
     if (dialog === null) return;
     if (open && !dialog.open) dialog.showModal();
     if (!open && dialog.open) dialog.close();
@@ -62,7 +63,12 @@ export const Dialog = ({ open, onClose, title, description, children }: DialogPr
               className="-mt-1 -mr-2 grid h-10 w-10 shrink-0 place-items-center rounded-[3px] text-muted hover:bg-paper hover:text-ink"
             >
               <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden="true">
-                <path d="M5 5l14 14M19 5 5 19" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />
+                <path
+                  d="M5 5l14 14M19 5 5 19"
+                  stroke="currentColor"
+                  strokeWidth="2.5"
+                  strokeLinecap="round"
+                />
               </svg>
             </button>
           </div>

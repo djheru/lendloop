@@ -21,8 +21,11 @@ const SIZES = {
 } as const satisfies Record<ButtonSize, string>;
 
 /** The class names of a button, for a link that must look like one. */
-export const buttonClass = (variant: ButtonVariant = "primary", size: ButtonSize = "md", className?: string): string =>
-  cx(BASE, VARIANTS[variant], variant === "quiet" ? "min-h-9 text-sm" : SIZES[size], className);
+export const buttonClass = (
+  variant: ButtonVariant = "primary",
+  size: ButtonSize = "md",
+  className?: string,
+): string => cx(BASE, VARIANTS[variant], variant === "quiet" ? "min-h-9 text-sm" : SIZES[size], className);
 
 interface ButtonProps extends ComponentProps<"button"> {
   variant?: ButtonVariant;

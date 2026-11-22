@@ -14,7 +14,9 @@ export const ListingRow = ({ tool, onEdit, onDelete }: ListingRowProps) => (
   <li className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-5 gap-y-3 border-b border-line py-5 sm:grid-cols-[auto_minmax(0,1fr)_auto_auto]">
     <CategoryIcon category={tool.category} className="h-11 w-11 text-board" />
     <div className="min-w-0">
-      <h3 className="font-display text-[1.75rem] leading-none font-bold break-words uppercase">{tool.name}</h3>
+      <h3 className="font-display text-[1.75rem] leading-none font-bold break-words uppercase">
+        {tool.name}
+      </h3>
       <p className="mt-1 text-muted">{describeTool(tool)}</p>
     </div>
     <p className="col-span-2 font-medium sm:col-span-1 sm:text-right">{describeAvailability(tool)}</p>

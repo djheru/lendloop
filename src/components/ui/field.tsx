@@ -20,7 +20,11 @@ export const hintId = (id: string): string => `${id}-hint`;
 export const errorId = (id: string): string => `${id}-error`;
 
 /** The `aria` attributes that connect a control to its hint and its error. */
-export const describedBy = (id: string, hint?: string, error?: string): Pick<ComponentProps<"input">, "aria-describedby" | "aria-invalid"> => ({
+export const describedBy = (
+  id: string,
+  hint?: string,
+  error?: string,
+): Pick<ComponentProps<"input">, "aria-describedby" | "aria-invalid"> => ({
   "aria-describedby": cx(hint && hintId(id), error && errorId(id)) || undefined,
   "aria-invalid": error ? true : undefined,
 });
