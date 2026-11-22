@@ -16,12 +16,10 @@ describe("describeTool", () => {
 describe("describeAvailability", () => {
   it("says where the tool is", () => {
     expect(describeAvailability({ onLoan: null })).toBe("Free to borrow");
-    expect(
-      describeAvailability({ onLoan: { startDate: "2026-06-12", endDate: "2026-06-14", toViewer: false } }),
-    ).toBe("Back Jun 14");
-    expect(
-      describeAvailability({ onLoan: { startDate: "2026-06-12", endDate: "2026-06-14", toViewer: true } }),
-    ).toBe("With you until Jun 14");
+    expect(describeAvailability({ onLoan: { endDate: "2026-06-14", toViewer: false } })).toBe("Back Jun 14");
+    expect(describeAvailability({ onLoan: { endDate: "2026-06-14", toViewer: true } })).toBe(
+      "With you until Jun 14",
+    );
   });
 });
 
@@ -54,7 +52,7 @@ describe("ListingRow", () => {
         <ListingRow
           tool={toolView({
             isMine: true,
-            onLoan: { startDate: "2026-06-12", endDate: "2026-06-14", toViewer: false },
+            onLoan: { endDate: "2026-06-14", toViewer: false },
           })}
           onEdit={vi.fn()}
           onDelete={vi.fn()}

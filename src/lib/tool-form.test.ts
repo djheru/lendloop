@@ -15,6 +15,12 @@ describe("validateTool", () => {
     expect(validateTool({ ...EMPTY_TOOL, name })).toEqual({ name: message });
   });
 
+  it("rejects a name that contains a link, as the server does", () => {
+    expect(validateTool({ ...EMPTY_TOOL, name: "Free drill at evil.example" })).toEqual({
+      name: "A tool name cannot contain a link or an email address.",
+    });
+  });
+
   it("rejects a description that is too long and ignores outer spaces", () => {
     expect(validateTool({ ...EMPTY_TOOL, name: "Tent", description: "x".repeat(281) })).toEqual({
       description: "Use 280 characters or fewer.",

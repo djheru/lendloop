@@ -72,8 +72,15 @@ export const applyReport = (current: NotificationStatus, report: ReportableStatu
 };
 
 /**
- * The first report for a key that has no ledger row yet. Only a claim can
- * start a notification. A result for an unknown key is `null`: not found.
+ * A message is "on its way" for a few seconds. After this long in `dispatched`
+ * or `claimed` with no result, n8n stopped halfway and an admin must look.
+ * The admin page and the retry function use the same limit.
  */
-export const firstReport = (report: ReportableStatus): ReportOutcome | null =>
-  report === "claimed" ? { status: "claimed", accepted: true } : null;
+export const STALLED_AFTER_MS = 600_000;
+
+/**
+ * A loan event waits in `queued` between delivery attempts, 32 minutes at
+ * most. One that is older has lost its delivery run, and the sweeper starts
+ * a new one.
+ */
+export const STUCK_QUEUED_AFTER_MS = 2_700_000;

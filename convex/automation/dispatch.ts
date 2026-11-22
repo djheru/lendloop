@@ -3,7 +3,7 @@ import type { Infer } from "convex/values";
 import { internal } from "../_generated/api";
 import { env, internalAction, internalMutation, internalQuery } from "../_generated/server";
 import { literals } from "convex-helpers/validators";
-import { LOAN_EVENT_TEMPLATES } from "../../shared/notifications";
+import { LOAN_EVENT_TEMPLATES, STUCK_QUEUED_AFTER_MS } from "../../shared/notifications";
 import {
   sign,
   SIGNATURE_HEADER,
@@ -227,5 +227,42 @@ export const deliver = internalAction({
 
     await ctx.runMutation(internal.automation.dispatch.markDispatched, { notificationId });
     return null;
+  },
+});
+
+/** How many stuck loan events one sweep starts again. */
+export const SWEEP_BATCH_SIZE = 50;
+
+/**
+ * Starts a new delivery for loan events that are stuck in `queued`.
+ *
+ * Convex runs a scheduled action at most one time. If the platform stops
+ * `deliver` before it records a result, the event stays `queued` with no run
+ * that will ever pick it up. A cron job calls this sweep. An event that has
+ * waited longer than the longest backoff has lost its run, so it gets a new
+ * one. A second delivery of the same event is safe: n8n must claim the key
+ * before it sends.
+ */
+export const sweep = internalMutation({
+  args: {},
+  returns: v.object({ restarted: v.number() }),
+  handler: async (ctx) => {
+    const cutoff = Date.now() - STUCK_QUEUED_AFTER_MS;
+    // Oldest first, so the stuck events come before the ones that just arrived.
+    const queued = await ctx.db
+      .query("notifications")
+      .withIndex("by_kind_and_status", (q) => q.eq("kind", "loan_event").eq("status", "queued"))
+      .take(SWEEP_BATCH_SIZE);
+    const stuck = queued.filter((notification) => notification.updatedAt < cutoff);
+
+    for (const notification of stuck) {
+      await ctx.db.patch("notifications", notification._id, { updatedAt: Date.now() });
+      await ctx.scheduler.runAfter(0, internal.automation.dispatch.deliver, {
+        notificationId: notification._id,
+      });
+    }
+    if (stuck.length > 0)
+      console.warn("Restarted the delivery of stuck loan events", { count: stuck.length });
+    return { restarted: stuck.length };
   },
 });

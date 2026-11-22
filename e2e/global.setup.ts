@@ -38,7 +38,25 @@ const ensureAccount = async (persona: Persona): Promise<void> => {
   });
 };
 
-setup("connect to Clerk and create the test accounts", async () => {
+/**
+ * The setup creates accounts with `+clerk_test` addresses and makes one of
+ * them an admin. A Clerk development instance lets anyone sign in to such an
+ * address with a fixed code. That is fine on a developer's machine and a
+ * backdoor on a deployment that the internet can reach.
+ */
+const assertLocalTarget = (baseURL: string | undefined): void => {
+  const hostname = new URL(baseURL ?? "http://localhost").hostname;
+  const isLocal = ["localhost", "127.0.0.1", "[::1]"].includes(hostname);
+  if (!isLocal && process.env.E2E_ALLOW_REMOTE !== "true") {
+    throw new Error(
+      `The end-to-end tests create an admin test account. Refusing to run against ${hostname}. ` +
+        "Set E2E_ALLOW_REMOTE=true only for a deployment that the internet cannot reach.",
+    );
+  }
+};
+
+setup("connect to Clerk and create the test accounts", async ({ baseURL }) => {
+  assertLocalTarget(baseURL);
   await clerkSetup();
   await Promise.all(PERSONAS.map(ensureAccount));
 });

@@ -8,11 +8,12 @@
  * The script is safe to run again. It prints no secret.
  */
 import { execFileSync } from "node:child_process";
-import { existsSync } from "node:fs";
+import { chmodSync, existsSync } from "node:fs";
 
 const ENV_FILE = ".env.local";
 const CLERK_API_URL = "https://api.clerk.com/v1";
 const TEMPLATE_NAME = "convex";
+const PRIVATE_FILE_MODE = 0o600;
 
 /**
  * Convex verifies the token on every call and the client refreshes it before
@@ -104,6 +105,8 @@ const setConvexEnv = (name: string, value: string): void => {
 const main = async (): Promise<void> => {
   if (!existsSync(ENV_FILE))
     fail(`${ENV_FILE} does not exist. Run \`npx convex dev\` and \`npx clerk@latest init\` first.`);
+  // The file holds the Clerk secret key. Only the owner may read it.
+  chmodSync(ENV_FILE, PRIVATE_FILE_MODE);
   process.loadEnvFile(ENV_FILE);
 
   const secretKey = requireEnv("CLERK_SECRET_KEY");

@@ -124,8 +124,12 @@ describe("tools.browse", () => {
     const forSam = (await sam.as.query(api.tools.browse, firstPage)).page[0];
     const forBo = (await bo.as.query(api.tools.browse, firstPage)).page[0];
 
-    expect(forSam).toMatchObject({ availability: "on_loan", onLoan: { ...JUNE_12_TO_14, toViewer: true } });
-    expect(forBo.onLoan).toEqual({ ...JUNE_12_TO_14, toViewer: false });
+    expect(forSam).toMatchObject({
+      availability: "on_loan",
+      onLoan: { endDate: "2026-06-14", toViewer: true },
+    });
+    // Another member learns when the tool is back, and not who has it or since when.
+    expect(forBo.onLoan).toStrictEqual({ endDate: "2026-06-14", toViewer: false });
   });
 
   it("still shows a listing whose owner row is gone", async () => {
@@ -179,6 +183,22 @@ describe("tools.create", () => {
     const t = setup();
     const ada = await signIn(t, "ada");
     await expectAppError(listTool(ada, overrides), "INVALID_ARGUMENT", field);
+  });
+
+  it.each(["Free drill at evil.example", "Drill, see https://evil.example", "Ask sam@evil.example"])(
+    "rejects the name %j, because tool names go into emails to other members",
+    async (name) => {
+      const t = setup();
+      const ada = await signIn(t, "ada");
+      await expectAppError(listTool(ada, { name }), "INVALID_ARGUMENT", "name");
+    },
+  );
+
+  it.each(["3/8 inch socket set", "18 V. drill", "Model 2.5 saw"])("accepts the name %j", async (name) => {
+    const t = setup();
+    const ada = await signIn(t, "ada");
+    const toolId = await listTool(ada, { name });
+    expect((await t.run((ctx) => ctx.db.get("tools", toolId)))?.name).toBe(name);
   });
 
   it("rejects a category that is not in the catalog", async () => {

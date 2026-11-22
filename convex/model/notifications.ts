@@ -3,12 +3,10 @@ import type { Infer } from "convex/values";
 import { internal } from "../_generated/api";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
-import { parseIsoDate } from "../../shared/dates";
-import type { IsoDate } from "../../shared/dates";
 import type { LoanEventTemplate } from "../../shared/notifications";
 import { notificationStatusValidator, notificationTemplateValidator } from "../validators";
 
-/** How many ledger entries the app shows on one loan. */
+/** How many ledger entries one loan query reads. */
 export const ACTIVITY_LIMIT = 6;
 
 export interface LoanEventInput {
@@ -24,6 +22,9 @@ export interface LoanEventInput {
  * The row and the schedule commit with the calling mutation. If the mutation
  * fails, neither exists. If it commits, the delivery is durable. The mutation
  * never calls n8n itself, so a slow or broken n8n cannot fail a user action.
+ *
+ * The key is random. It names the notification to n8n and says nothing about
+ * the loan or the people.
  */
 export const enqueueLoanEvent = async (
   ctx: MutationCtx,
@@ -41,27 +42,6 @@ export const enqueueLoanEvent = async (
   return notificationId;
 };
 
-const REMINDER_KEY_SEPARATOR = ":";
-
-/** One reminder for each loan on each day. The key makes a second one impossible. */
-export const reminderKey = (loanId: Id<"loans">, date: IsoDate): string =>
-  `${loanId}${REMINDER_KEY_SEPARATOR}${date}`;
-
-export interface ParsedReminderKey {
-  /** Not yet checked against the database. */
-  loanId: string;
-  date: IsoDate;
-}
-
-export const parseReminderKey = (key: string): ParsedReminderKey | null => {
-  const parts = key.split(REMINDER_KEY_SEPARATOR);
-  if (parts.length !== 2) return null;
-  const [loanId, rawDate] = parts;
-  const date = parseIsoDate(rawDate);
-  if (loanId.length === 0 || date === null) return null;
-  return { loanId, date };
-};
-
 export const loanActivityValidator = v.object({
   template: notificationTemplateValidator,
   status: notificationStatusValidator,
@@ -72,7 +52,11 @@ export const loanActivityValidator = v.object({
 
 export type LoanActivity = Infer<typeof loanActivityValidator>;
 
-/** The recent automation activity of one loan, newest first. No contact data. */
+/**
+ * The recent automation activity of one loan, newest first. No contact data.
+ * A reminder that Convex offered to n8n and that n8n never picked up is not
+ * activity, so it is left out.
+ */
 export const loadLoanActivity = async (
   ctx: QueryCtx,
   loanId: Id<"loans">,
@@ -83,10 +67,12 @@ export const loadLoanActivity = async (
     .withIndex("by_loanId", (q) => q.eq("loanId", loanId))
     .order("desc")
     .take(ACTIVITY_LIMIT);
-  return rows.map((row) => ({
-    template: row.template,
-    status: row.status,
-    toViewer: row.recipientId === viewer._id,
-    at: row.updatedAt,
-  }));
+  return rows
+    .filter((row) => !(row.kind === "overdue_reminder" && row.status === "queued"))
+    .map((row) => ({
+      template: row.template,
+      status: row.status,
+      toViewer: row.recipientId === viewer._id,
+      at: row.updatedAt,
+    }));
 };

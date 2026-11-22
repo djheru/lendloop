@@ -39,6 +39,11 @@ interface SignOptions {
   signedBody?: string;
 }
 
+/**
+ * Sends a signed request. Each call moves the clock one second forward, the
+ * way real calls happen one after another. Convex orders reports by their
+ * signed timestamp, so two reports must not share one.
+ */
 const signedFetch = async (
   t: TestConvex,
   method: "GET" | "POST",
@@ -46,6 +51,7 @@ const signedFetch = async (
   rawBody = "",
   options: SignOptions = {},
 ): Promise<Response> => {
+  if (options.timestamp === undefined) vi.setSystemTime(Date.now() + 1000);
   const timestamp = String(options.timestamp ?? Date.now());
   const signature = await sign(
     options.secret ?? API_SECRET,
@@ -67,8 +73,8 @@ const signedFetch = async (
   });
 };
 
-const post = async (t: TestConvex, path: string, body: unknown) => {
-  const response = await signedFetch(t, "POST", path, JSON.stringify(body));
+const post = async (t: TestConvex, path: string, body: unknown, options: SignOptions = {}) => {
+  const response = await signedFetch(t, "POST", path, JSON.stringify(body), options);
   return { status: response.status, body: await response.json() };
 };
 
@@ -85,8 +91,17 @@ const overdueLoan = async (t: TestConvex) => {
   const loanId = await sam.as.mutation(api.loans.request, { toolId, ...JUNE_12_TO_14 });
   await ada.as.mutation(api.loans.approve, { loanId });
   vi.setSystemTime(JUNE_17);
-  return { ada, sam, toolId, loanId, key: `${loanId}:2026-06-17` };
+  return { ada, sam, toolId, loanId };
 };
+
+/** The overdue loan above, after n8n fetched the list. `key` is the key of today's reminder. */
+const listedReminder = async (t: TestConvex) => {
+  const fixture = await overdueLoan(t);
+  const { body } = await getOverdue(t);
+  return { ...fixture, key: body.loans[0].key as string };
+};
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 const notificationByKey = (t: TestConvex, key: string) =>
   t.run((ctx) =>
@@ -175,6 +190,17 @@ describe("the signature check on every route", () => {
     expect(await response.json()).toEqual({ error: "payload_too_large" });
   });
 
+  it("refuses a body by its declared size, before reading it or checking the signature", async () => {
+    const t = setup();
+    configure();
+    const response = await t.fetch(ERRORS, {
+      method: "POST",
+      headers: { "content-length": String(MAX_BODY_BYTES + 1) },
+      body: "{}",
+    });
+    expect(response.status).toBe(413);
+  });
+
   it("answers with no-store, so no proxy keeps a response", async () => {
     const t = setup();
     configure();
@@ -183,10 +209,18 @@ describe("the signature check on every route", () => {
 });
 
 describe("GET /automation/v1/overdue-loans", () => {
+  const reminderRows = (t: TestConvex) =>
+    t.run((ctx) =>
+      ctx.db
+        .query("notifications")
+        .withIndex("by_kind_and_status", (q) => q.eq("kind", "overdue_reminder"))
+        .take(600),
+    );
+
   it("returns each overdue loan with the fields a reminder needs and nothing else", async () => {
     const t = setup();
     configure();
-    const { ada, sam, loanId, toolId, key } = await overdueLoan(t);
+    const { ada, sam, loanId, toolId } = await overdueLoan(t);
 
     const { status, body } = await getOverdue(t);
 
@@ -196,7 +230,7 @@ describe("GET /automation/v1/overdue-loans", () => {
       asOf: "2026-06-17",
       loans: [
         {
-          key,
+          key: expect.stringMatching(UUID),
           recipient: { email: "sam@example.com", firstName: "Sam" },
           loan: {
             toolName: "Cordless drill",
@@ -207,7 +241,8 @@ describe("GET /automation/v1/overdue-loans", () => {
         },
       ],
     });
-    const serialized = JSON.stringify(body).replace(key, "");
+    // The key is random. Nothing in the answer identifies the loan, the tool, or a member.
+    const serialized = JSON.stringify(body);
     for (const privateValue of [
       "Carter",
       "Lovelace",
@@ -219,6 +254,28 @@ describe("GET /automation/v1/overdue-loans", () => {
     ]) {
       expect(serialized).not.toContain(privateValue);
     }
+  });
+
+  it("creates one reminder for each loan and day, and gives the same key on a second call", async () => {
+    const t = setup();
+    configure();
+    const { loanId, sam } = await overdueLoan(t);
+
+    const first = (await getOverdue(t)).body.loans[0].key;
+    const second = (await getOverdue(t)).body.loans[0].key;
+
+    expect(second).toBe(first);
+    expect(await reminderRows(t)).toEqual([
+      expect.objectContaining({
+        key: first,
+        kind: "overdue_reminder",
+        template: "loan.overdue",
+        loanId,
+        recipientId: sam.userId,
+        reminderDate: "2026-06-17",
+        status: "queued",
+      }),
+    ]);
   });
 
   it("leaves out a loan that is not overdue, not approved, or already back", async () => {
@@ -242,12 +299,13 @@ describe("GET /automation/v1/overdue-loans", () => {
     vi.setSystemTime(JUNE_17);
 
     expect((await getOverdue(t)).body.loans).toEqual([]);
+    expect(await reminderRows(t)).toEqual([]);
   });
 
-  it("leaves out a loan that was reminded today and offers it again tomorrow", async () => {
+  it("leaves out a loan that was reminded today and offers it again tomorrow with a new key", async () => {
     const t = setup();
     configure();
-    const { key, loanId } = await overdueLoan(t);
+    const { key } = await listedReminder(t);
     await post(t, NOTIFICATIONS, { key, status: "claimed" });
     expect((await getOverdue(t)).body.loans).toEqual([]);
 
@@ -257,13 +315,14 @@ describe("GET /automation/v1/overdue-loans", () => {
     vi.setSystemTime(new Date("2026-06-18T09:00:00.000Z"));
     const tomorrow = (await getOverdue(t)).body.loans;
     expect(tomorrow).toHaveLength(1);
-    expect(tomorrow[0]).toMatchObject({ key: `${loanId}:2026-06-18`, loan: { daysOverdue: 4 } });
+    expect(tomorrow[0].key).not.toBe(key);
+    expect(tomorrow[0].loan.daysOverdue).toBe(4);
   });
 
-  it("offers a loan again on the same day if its reminder failed", async () => {
+  it("offers a loan again on the same day, with the same key, if its reminder failed", async () => {
     const t = setup();
     configure();
-    const { key } = await overdueLoan(t);
+    const { key } = await listedReminder(t);
     await post(t, NOTIFICATIONS, { key, status: "claimed" });
     await post(t, NOTIFICATIONS, { key, status: "failed", error: "SMTP timeout" });
 
@@ -276,12 +335,8 @@ describe("GET /automation/v1/overdue-loans", () => {
     const ada = await signIn(t, "ada");
     const sam = await signIn(t, "sam");
     await t.run(async (ctx) => {
-      const loan = {
-        toolId: await ctx.db.insert("tools", { ...DRILL, ownerId: ada.userId, availability: "on_loan" }),
-        lenderId: ada.userId,
-        borrowerId: sam.userId,
-        status: "approved" as const,
-      };
+      const toolId = await ctx.db.insert("tools", { ...DRILL, ownerId: ada.userId, availability: "on_loan" });
+      const loan = { toolId, lenderId: ada.userId, borrowerId: sam.userId, status: "approved" as const };
       await ctx.db.insert("loans", {
         ...loan,
         toolName: "Two days late",
@@ -303,7 +358,7 @@ describe("GET /automation/v1/overdue-loans", () => {
     expect(names).toEqual(["Ten days late", "Two days late"]);
   });
 
-  it("skips a loan whose borrower is gone or whose end date is not a date", async () => {
+  it("skips a loan whose borrower is gone or whose end date is not a date, and prepares nothing for it", async () => {
     const t = setup();
     configure();
     const { sam, ada, toolId } = await overdueLoan(t);
@@ -321,6 +376,7 @@ describe("GET /automation/v1/overdue-loans", () => {
     });
 
     expect((await getOverdue(t)).body.loans).toEqual([]);
+    expect(await reminderRows(t)).toEqual([]);
   });
 
   it("names no lender when the lender's row is gone", async () => {
@@ -349,11 +405,12 @@ describe("GET /automation/v1/overdue-loans", () => {
         });
         if (reminded) {
           await ctx.db.insert("notifications", {
-            key: `${loanId}:2026-06-17`,
+            key: `reminded-${index}`,
             kind: "overdue_reminder",
             template: "loan.overdue",
             loanId,
             recipientId: ids.borrowerId,
+            reminderDate: "2026-06-17",
             status: "sent",
             dispatchAttempts: 0,
             updatedAt: Date.now(),
@@ -384,13 +441,6 @@ describe("GET /automation/v1/overdue-loans", () => {
 
     // The one loan without a reminder sorts last by end date, past the scan limit.
     expect((await getOverdue(t)).body.loans).toEqual([]);
-  });
-
-  it("rejects a date argument that is not a date", async () => {
-    const t = setup();
-    await expect(t.query(internal.automation.inbound.listOverdue, { today: "today" })).rejects.toThrow(
-      /not a calendar date/,
-    );
   });
 });
 
@@ -507,6 +557,58 @@ describe("POST /automation/v1/notifications for a loan event", () => {
     expect(forBorrower[0]).toMatchObject({ status: "sent", toViewer: false });
   });
 
+  it("gives the same answer when n8n sends the same report again after a lost response", async () => {
+    const t = setup();
+    configure();
+    const { key } = await dispatchedEvent(t);
+    const sameRequest = { timestamp: Date.now() + 5000 };
+
+    const first = await post(t, NOTIFICATIONS, { key, status: "claimed" }, sameRequest);
+    const retry = await post(t, NOTIFICATIONS, { key, status: "claimed" }, sameRequest);
+
+    // The retry must not turn an accepted claim into a refusal, or the message is never sent.
+    expect(first.body).toEqual({ accepted: true, status: "claimed" });
+    expect(retry.body).toEqual({ accepted: true, status: "claimed" });
+  });
+
+  it("refuses a captured report that is sent again later", async () => {
+    const t = setup();
+    configure();
+    const { key } = await dispatchedEvent(t);
+    const claimedAt = Date.now() + 1000;
+    await post(t, NOTIFICATIONS, { key, status: "claimed" }, { timestamp: claimedAt });
+    await post(
+      t,
+      NOTIFICATIONS,
+      { key, status: "failed", error: "SMTP timeout" },
+      { timestamp: claimedAt + 2000 },
+    );
+
+    // Without the timestamp rule this replay would move `failed` back to `claimed` and nobody would send.
+    const replay = await post(t, NOTIFICATIONS, { key, status: "claimed" }, { timestamp: claimedAt });
+
+    expect(replay.body).toEqual({ accepted: false, status: "failed" });
+    expect(await notificationByKey(t, key)).toMatchObject({ status: "failed", lastError: "SMTP timeout" });
+  });
+
+  it("ignores a late retry from a run that a newer run replaced", async () => {
+    const t = setup();
+    configure();
+    const { key } = await dispatchedEvent(t);
+    const start = Date.now() + 1000;
+    // Run 1 claims, fails to send, and reports the failure. Its answer is lost.
+    await post(t, NOTIFICATIONS, { key, status: "claimed" }, { timestamp: start });
+    await post(t, NOTIFICATIONS, { key, status: "failed" }, { timestamp: start + 1000 });
+    // Run 2 claims and sends.
+    await post(t, NOTIFICATIONS, { key, status: "claimed" }, { timestamp: start + 2000 });
+    // The retry of run 1's failure report arrives now.
+    const lateRetry = await post(t, NOTIFICATIONS, { key, status: "failed" }, { timestamp: start + 1000 });
+    const sent = await post(t, NOTIFICATIONS, { key, status: "sent" }, { timestamp: start + 3000 });
+
+    expect(lateRetry.body).toEqual({ accepted: false, status: "claimed" });
+    expect(sent.body).toEqual({ accepted: true, status: "sent" });
+  });
+
   it("answers 404 for a key that Convex never issued", async () => {
     const t = setup();
     configure();
@@ -520,10 +622,10 @@ describe("POST /automation/v1/notifications for a loan event", () => {
 });
 
 describe("POST /automation/v1/notifications for an overdue reminder", () => {
-  it("creates the reminder on the first claim and addresses it to the borrower", async () => {
+  it("claims the reminder that Convex prepared and addresses it to the borrower", async () => {
     const t = setup();
     configure();
-    const { key, loanId, sam } = await overdueLoan(t);
+    const { key, loanId, sam } = await listedReminder(t);
 
     expect(await post(t, NOTIFICATIONS, { key, status: "claimed" })).toEqual({
       status: 200,
@@ -541,7 +643,7 @@ describe("POST /automation/v1/notifications for an overdue reminder", () => {
   it("sends one reminder a day for a loan, however often the workflow runs", async () => {
     const t = setup();
     configure();
-    const { key } = await overdueLoan(t);
+    const { key } = await listedReminder(t);
 
     const claims = [
       await post(t, NOTIFICATIONS, { key, status: "claimed" }),
@@ -551,20 +653,13 @@ describe("POST /automation/v1/notifications for an overdue reminder", () => {
     claims.push(await post(t, NOTIFICATIONS, { key, status: "claimed" }));
 
     expect(claims.map((claim) => claim.body.accepted)).toEqual([true, false, false]);
-    expect(
-      await t.run((ctx) =>
-        ctx.db
-          .query("notifications")
-          .withIndex("by_key", (q) => q.eq("key", key))
-          .take(5),
-      ),
-    ).toHaveLength(1);
+    expect((await getOverdue(t)).body.loans).toEqual([]);
   });
 
   it("shows the reminder on the loan, to the borrower as their own", async () => {
     const t = setup();
     configure();
-    const { key, ada, sam } = await overdueLoan(t);
+    const { key, ada, sam } = await listedReminder(t);
     await post(t, NOTIFICATIONS, { key, status: "claimed" });
     await post(t, NOTIFICATIONS, { key, status: "sent" });
 
@@ -575,10 +670,19 @@ describe("POST /automation/v1/notifications for an overdue reminder", () => {
     expect(forLender).toMatchObject({ template: "loan.overdue", status: "sent", toViewer: false });
   });
 
-  it("accepts yesterday's key just after midnight UTC", async () => {
+  it("does not show a reminder that Convex prepared and n8n never picked up", async () => {
     const t = setup();
     configure();
-    const { key } = await overdueLoan(t);
+    const { sam } = await listedReminder(t);
+
+    const templates = (await sam.as.query(api.loans.listMine, {}))[0].activity.map((entry) => entry.template);
+    expect(templates).not.toContain("loan.overdue");
+  });
+
+  it("accepts a claim just after midnight UTC for a reminder that was listed before it", async () => {
+    const t = setup();
+    configure();
+    const { key } = await listedReminder(t);
     vi.setSystemTime(new Date("2026-06-18T00:00:05.000Z"));
 
     expect((await post(t, NOTIFICATIONS, { key, status: "claimed" })).body).toEqual({
@@ -587,49 +691,55 @@ describe("POST /automation/v1/notifications for an overdue reminder", () => {
     });
   });
 
-  it("refuses a reminder that n8n has no reason to send", async () => {
+  it("refuses the claim if the tool came back after the list was made", async () => {
     const t = setup();
     configure();
-    const { ada, loanId, key } = await overdueLoan(t);
+    const { key, ada, loanId } = await listedReminder(t);
+    await ada.as.mutation(api.loans.markReturned, { loanId });
+
+    expect((await post(t, NOTIFICATIONS, { key, status: "claimed" })).body).toEqual({
+      accepted: false,
+      status: "queued",
+    });
+  });
+
+  it("refuses the claim if the loan no longer exists", async () => {
+    const t = setup();
+    configure();
+    const { key, loanId } = await listedReminder(t);
+    await t.run((ctx) => ctx.db.delete("loans", loanId));
+
+    expect((await post(t, NOTIFICATIONS, { key, status: "claimed" })).body.accepted).toBe(false);
+  });
+});
+
+describe("n8n cannot create a notification", () => {
+  it("answers 404 to every report for a key that Convex did not issue", async () => {
+    const t = setup();
+    configure();
+    const { loanId, ada } = await overdueLoan(t);
     const unknown = { status: 404, body: { error: "unknown_key" } };
 
-    // A result with no claim before it.
-    expect(await post(t, NOTIFICATIONS, { key, status: "sent" })).toEqual(unknown);
-    // A date that is not today or yesterday.
-    expect(await post(t, NOTIFICATIONS, { key: `${loanId}:2026-06-15`, status: "claimed" })).toEqual(unknown);
-    expect(await post(t, NOTIFICATIONS, { key: `${loanId}:2026-06-19`, status: "claimed" })).toEqual(unknown);
-    // Keys that do not name a loan.
-    for (const badKey of [
-      "not-a-loan:2026-06-17",
-      `${loanId}:tomorrow`,
-      `${loanId}:2026-06-17:extra`,
-      ":2026-06-17",
+    // A guessed key, and keys that name a real overdue loan in formats an attacker might try.
+    const keys = [
+      "5c1f0a52-0000-4000-8000-000000000000",
+      `${loanId}:2026-06-17`,
+      loanId,
       `${ada.userId}:2026-06-17`,
-    ]) {
-      expect(await post(t, NOTIFICATIONS, { key: badKey, status: "claimed" }), badKey).toEqual(unknown);
+    ];
+    for (const key of keys) {
+      for (const status of ["claimed", "sent", "failed"] as const) {
+        expect(await post(t, NOTIFICATIONS, { key, status }), `${key} ${status}`).toEqual(unknown);
+      }
     }
     expect(
       await t.run((ctx) =>
         ctx.db
           .query("notifications")
-          .withIndex("by_status", (q) => q.eq("status", "claimed"))
+          .withIndex("by_kind_and_status", (q) => q.eq("kind", "overdue_reminder"))
           .take(5),
       ),
     ).toEqual([]);
-  });
-
-  it("refuses a reminder for a loan that is back or not yet due", async () => {
-    const t = setup();
-    configure();
-    const { ada, loanId, key } = await overdueLoan(t);
-    const unknown = { status: 404, body: { error: "unknown_key" } };
-
-    vi.setSystemTime(new Date("2026-06-14T09:00:00.000Z"));
-    expect(await post(t, NOTIFICATIONS, { key: `${loanId}:2026-06-14`, status: "claimed" })).toEqual(unknown);
-
-    vi.setSystemTime(JUNE_17);
-    await ada.as.mutation(api.loans.markReturned, { loanId });
-    expect(await post(t, NOTIFICATIONS, { key, status: "claimed" })).toEqual(unknown);
   });
 });
 

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   isToolCategory,
+  looksLikeLink,
   isToolCondition,
   TOOL_CATEGORIES,
   TOOL_CATEGORY_LABELS,
@@ -19,5 +20,29 @@ describe("the tool catalog", () => {
     expect(isToolCategory("weapons")).toBe(false);
     expect(isToolCondition("good")).toBe(true);
     expect(isToolCondition("broken")).toBe(false);
+  });
+});
+
+describe("looksLikeLink", () => {
+  it.each([
+    "Cordless drill",
+    "3/8 inch socket set",
+    "18 V. drill",
+    "Model 2.5 saw",
+    "No. 4 plane",
+    "Black & Decker",
+    "St. Louis ladder",
+  ])("accepts the tool name %j", (name) => {
+    expect(looksLikeLink(name)).toBe(false);
+  });
+
+  it.each([
+    "Verify at https://evil.example",
+    "see evil.example now",
+    "www.evil",
+    "write to a@b",
+    "EVIL.COM drill",
+  ])("flags %j, which a mail program would turn into a link or an address", (name) => {
+    expect(looksLikeLink(name)).toBe(true);
   });
 });

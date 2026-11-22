@@ -5,7 +5,8 @@ import type { Id } from "@convex/_generated/dataModel";
 import { NOW, TODAY, toolView } from "@/test/fixtures";
 import { ListingsTable, LoansTable, MembersTable } from "./admin-tables";
 import type { AdminLoan, AdminMember } from "./admin-tables";
-import { attentionFrom, HealthPanel, isHealthy, STALLED_AFTER_MS } from "./health-panel";
+import { STALLED_AFTER_MS } from "@shared/notifications";
+import { attentionFrom, HealthPanel, isHealthy } from "./health-panel";
 import type { AutomationHealth, HealthNotice } from "./health-panel";
 
 const HEALTHY: AutomationHealth = { failed: [], undeliverable: [], dispatched: [], claimed: [], errors: [] };
@@ -13,6 +14,7 @@ const HEALTHY: AutomationHealth = { failed: [], undeliverable: [], dispatched: [
 const notice = (id: string, overrides: Partial<HealthNotice> = {}): HealthNotice => ({
   _id: id as Id<"notifications">,
   kind: "loan_event",
+  reminderDate: null,
   template: "loan.approved",
   status: "failed",
   toolName: "Cordless drill",
@@ -40,7 +42,6 @@ const member = (overrides: Partial<AdminMember> = {}): AdminMember => ({
   role: "user",
   trustedLender: false,
   listingCount: 4,
-  joinedAt: NOW,
   ...overrides,
 });
 
@@ -92,12 +93,43 @@ describe("HealthPanel", () => {
   });
 
   it("offers no button for a failed reminder, which the next run tries again by itself", () => {
-    renderPanel({
-      ...HEALTHY,
-      failed: [notice("n1", { kind: "overdue_reminder", template: "loan.overdue" })],
+    const reminder = notice("n1", {
+      kind: "overdue_reminder",
+      template: "loan.overdue",
+      reminderDate: TODAY,
     });
+    renderPanel({ ...HEALTHY, failed: [reminder] });
     expect(screen.getByRole("listitem")).toHaveTextContent("Overdue reminder not delivered");
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
+  });
+
+  it("drops a reminder of an earlier day, because today has its own", () => {
+    const old = {
+      kind: "overdue_reminder" as const,
+      template: "loan.overdue" as const,
+      reminderDate: "2026-06-09",
+    };
+    const health = {
+      ...HEALTHY,
+      failed: [notice("n1", old)],
+      claimed: [notice("n2", { ...old, status: "claimed", updatedAt: NOW - 86_400_000 })],
+    };
+
+    expect(isHealthy(health, NOW)).toBe(true);
+  });
+
+  it("lets the admin release a reminder of today that stalled", () => {
+    const stalled = notice("n1", {
+      kind: "overdue_reminder",
+      template: "loan.overdue",
+      reminderDate: TODAY,
+      status: "claimed",
+      lastError: null,
+      updatedAt: NOW - STALLED_AFTER_MS - 1,
+    });
+    renderPanel({ ...HEALTHY, claimed: [stalled] });
+
+    expect(screen.getByRole("button", { name: /^Try again: Overdue reminder/ })).toBeEnabled();
   });
 
   it("states one shared cause once instead of on every line", () => {

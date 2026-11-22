@@ -8,9 +8,10 @@ import {
   verify,
   webhookSigningString,
 } from "../lib/signature";
-import { JUNE_12_TO_14, listTool, runScheduled, setup, signIn } from "../test.setup";
+import { JUNE_12_TO_14, listTool, NOW, runScheduled, setup, signIn } from "../test.setup";
 import type { TestConvex } from "../test.setup";
-import { backoffMs, MAX_DISPATCH_ATTEMPTS } from "./dispatch";
+import { STUCK_QUEUED_AFTER_MS } from "../../shared/notifications";
+import { backoffMs, MAX_DISPATCH_ATTEMPTS, SWEEP_BATCH_SIZE } from "./dispatch";
 
 const WEBHOOK_URL = "https://n8n.lendloop.test/webhook/lendloop/loan-events";
 const SECRET = "w".repeat(MIN_SECRET_LENGTH);
@@ -404,5 +405,89 @@ describe("the state of a notification", () => {
       t.mutation(internal.automation.dispatch.recordFailure, { notificationId, error: "x", canRetry: true }),
     ).resolves.toBeNull();
     expect(await t.query(internal.automation.dispatch.getJob, { notificationId })).toEqual({ kind: "skip" });
+  });
+});
+
+describe("the sweep for loan events that lost their delivery run", () => {
+  /**
+   * What a platform failure leaves behind: the event is still `queued`, the
+   * run that should deliver it is gone, and time has passed.
+   */
+  const loseTheRunFor = async (t: TestConvex, ms: number): Promise<void> => {
+    await t.run(async (ctx) => {
+      const jobs = await ctx.db.system.query("_scheduled_functions").collect();
+      for (const job of jobs) await ctx.scheduler.cancel(job._id);
+    });
+    vi.setSystemTime(Date.now() + ms);
+  };
+
+  it("starts a new delivery for an event that waited longer than any backoff", async () => {
+    const t = setup();
+    configure();
+    const fetchMock = n8nAnswers(202);
+    const { notificationId } = await openRequest(t);
+    await loseTheRunFor(t, STUCK_QUEUED_AFTER_MS + 1000);
+    await runScheduled(t);
+    expect(fetchMock).not.toHaveBeenCalled();
+
+    expect(await t.mutation(internal.automation.dispatch.sweep, {})).toEqual({ restarted: 1 });
+    await runScheduled(t);
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect((await getNotification(t, notificationId))?.status).toBe("dispatched");
+  });
+
+  it("does not start the same event again on the next sweep", async () => {
+    const t = setup();
+    await openRequest(t);
+    await loseTheRunFor(t, STUCK_QUEUED_AFTER_MS + 1000);
+    await t.mutation(internal.automation.dispatch.sweep, {});
+
+    expect(await t.mutation(internal.automation.dispatch.sweep, {})).toEqual({ restarted: 0 });
+  });
+
+  it("leaves an event alone that still waits for its next attempt", async () => {
+    const t = setup();
+    await openRequest(t);
+    await loseTheRunFor(t, STUCK_QUEUED_AFTER_MS - 60_000);
+
+    expect(await t.mutation(internal.automation.dispatch.sweep, {})).toEqual({ restarted: 0 });
+  });
+
+  it("ignores a reminder that waits for n8n to pick it up", async () => {
+    const t = setup();
+    const { notificationId } = await openRequest(t);
+    await t.run((ctx) =>
+      ctx.db.patch("notifications", notificationId, { kind: "overdue_reminder", template: "loan.overdue" }),
+    );
+    await loseTheRunFor(t, STUCK_QUEUED_AFTER_MS + 1000);
+
+    expect(await t.mutation(internal.automation.dispatch.sweep, {})).toEqual({ restarted: 0 });
+  });
+
+  it("restarts a bounded number of events in one sweep, the oldest first", async () => {
+    const t = setup();
+    const { notificationId, loanId, ada } = await openRequest(t);
+    await t.run(async (ctx) => {
+      for (let index = 0; index < SWEEP_BATCH_SIZE + 5; index += 1) {
+        await ctx.db.insert("notifications", {
+          key: `stuck-${index}`,
+          kind: "loan_event",
+          template: "loan.requested",
+          loanId,
+          recipientId: ada.userId,
+          status: "queued",
+          dispatchAttempts: 0,
+          updatedAt: Date.now(),
+        });
+      }
+    });
+    await loseTheRunFor(t, STUCK_QUEUED_AFTER_MS + 1000);
+
+    expect(await t.mutation(internal.automation.dispatch.sweep, {})).toEqual({ restarted: SWEEP_BATCH_SIZE });
+    // The oldest event was in the first batch: its clock was reset.
+    expect((await getNotification(t, notificationId))?.updatedAt).toBeGreaterThan(
+      NOW.getTime() + STUCK_QUEUED_AFTER_MS,
+    );
   });
 });

@@ -81,6 +81,45 @@ describe("seed.overdueLoan", () => {
     expect((await t.run((ctx) => ctx.db.get("loans", loanId)))?.toolId).not.toBe(ownToolId);
   });
 
+  it("lends a demo tool only, and never the listing of a real member", async () => {
+    const t = setup();
+    await signIn(t, "sam");
+    // Ada's listing is older than every demo tool, so a search by age alone would pick it.
+    const ada = await signIn(t, "ada");
+    const adasToolId = await listTool(ada);
+
+    const loanId = await t.mutation(internal.seed.overdueLoan, sam);
+
+    const { loan, adasTool } = await t.run(async (ctx) => ({
+      loan: await ctx.db.get("loans", loanId),
+      adasTool: await ctx.db.get("tools", adasToolId),
+    }));
+    expect(loan?.lenderId).not.toBe(ada.userId);
+    expect(adasTool?.availability).toBe("available");
+  });
+
+  it("moves on to the next demo neighbor when the first one has no free tool", async () => {
+    const t = setup();
+    await signIn(t, "sam");
+    await t.mutation(internal.seed.demo, {});
+    const mara = await t.run(async (ctx) => {
+      const owner = await ctx.db
+        .query("users")
+        .withIndex("by_email", (q) => q.eq("email", "mara@example.com"))
+        .unique();
+      const tools = await ctx.db
+        .query("tools")
+        .withIndex("by_ownerId", (q) => q.eq("ownerId", owner!._id))
+        .take(20);
+      for (const tool of tools) await ctx.db.patch("tools", tool._id, { availability: "on_loan" });
+      return owner!;
+    });
+
+    const loanId = await t.mutation(internal.seed.overdueLoan, sam);
+
+    expect((await t.run((ctx) => ctx.db.get("loans", loanId)))?.lenderId).not.toBe(mara._id);
+  });
+
   it.each([0, -1, 1.5, 61])("rejects %d days", async (daysOverdue) => {
     const t = setup();
     await signIn(t, "sam");
@@ -103,6 +142,6 @@ describe("seed.overdueLoan", () => {
       for (const tool of tools) await ctx.db.patch("tools", tool._id, { availability: "on_loan" });
     });
 
-    await expect(t.mutation(internal.seed.overdueLoan, sam)).rejects.toThrow(/No tool is free/);
+    await expect(t.mutation(internal.seed.overdueLoan, sam)).rejects.toThrow(/No demo tool is free/);
   });
 });

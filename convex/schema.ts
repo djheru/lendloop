@@ -85,21 +85,30 @@ export default defineSchema({
    * automation activity that the app shows on each loan.
    */
   notifications: defineTable({
-    /** The idempotency key that Convex and n8n share. */
+    /** The idempotency key that Convex and n8n share. Random, so it says nothing to n8n. */
     key: v.string(),
     kind: notificationKindValidator,
     template: notificationTemplateValidator,
     loanId: v.id("loans"),
     recipientId: v.id("users"),
     status: notificationStatusValidator,
+    /** For a reminder: the calendar day it belongs to. One reminder for each loan and day. */
+    reminderDate: v.optional(v.string()),
     /** How many times Convex tried to deliver the webhook to n8n. */
     dispatchAttempts: v.number(),
     lastError: v.optional(v.string()),
+    /** The signed timestamp of the last report from n8n that changed this row. */
+    lastReportAt: v.optional(v.number()),
     updatedAt: v.number(),
   })
     .index("by_key", ["key"])
+    // Both indexes on `loanId` are needed, because they sort differently. `by_loanId` gives the
+    // activity of a loan in the order it happened. The second one finds the reminder of one day.
+    // eslint-disable-next-line @convex-dev/no-duplicate-indexes
     .index("by_loanId", ["loanId"])
-    .index("by_status", ["status"]),
+    .index("by_loanId_and_reminderDate", ["loanId", "reminderDate"])
+    .index("by_status", ["status"])
+    .index("by_kind_and_status", ["kind", "status"]),
 
   /** Failed n8n executions, reported by the n8n error workflow. */
   automationErrors: defineTable({

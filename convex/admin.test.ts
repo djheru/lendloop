@@ -1,12 +1,14 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { api } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
+import { STALLED_AFTER_MS } from "../shared/notifications";
 import {
   expectAppError,
   JUNE_12_TO_14,
   JUNE_20_TO_22,
   listTool,
   setup,
+  TODAY,
   signIn,
   signInAdmin,
 } from "./test.setup";
@@ -95,7 +97,6 @@ describe("admin.listMembers", () => {
       role: "user",
       trustedLender: false,
       listingCount: 1,
-      joinedAt: expect.any(Number),
     });
     expect(JSON.stringify(members)).not.toContain("example.com");
   });
@@ -278,61 +279,82 @@ describe("admin.automationHealth", () => {
 });
 
 describe("admin.retryNotification", () => {
+  const STALE_MS = STALLED_AFTER_MS + 1;
+
+  interface NoticeFields {
+    kind: "loan_event" | "overdue_reminder";
+    status: "failed" | "undeliverable" | "dispatched" | "claimed" | "sent" | "queued";
+    /** How long ago the row last changed. */
+    ageMs?: number;
+    reminderDate?: string;
+  }
+
   const insertNotification = (
     t: TestConvex,
     ids: { loanId: Id<"loans">; recipientId: Id<"users"> },
-    fields: {
-      kind: "loan_event" | "overdue_reminder";
-      status: "failed" | "undeliverable" | "dispatched" | "claimed" | "sent" | "queued";
-    },
+    { kind, status, ageMs = 0, reminderDate }: NoticeFields,
   ) =>
     t.run((ctx) =>
       ctx.db.insert("notifications", {
         ...ids,
-        ...fields,
-        key: `k-${fields.kind}-${fields.status}`,
-        template: fields.kind === "loan_event" ? "loan.approved" : "loan.overdue",
+        kind,
+        status,
+        key: `k-${kind}-${status}`,
+        template: kind === "loan_event" ? "loan.approved" : "loan.overdue",
+        ...(reminderDate === undefined ? {} : { reminderDate }),
         dispatchAttempts: 5,
         lastError: "HTTP 500",
-        updatedAt: Date.now(),
+        updatedAt: Date.now() - ageMs,
       }),
     );
 
-  it.each(["failed", "undeliverable", "dispatched", "claimed"] as const)(
-    "queues a loan event that is %s and schedules the webhook again",
+  it.each([
+    ["failed", 0],
+    ["undeliverable", 0],
+    ["dispatched", STALE_MS],
+    ["claimed", STALE_MS],
+  ] as const)("queues a loan event that is %s and schedules the webhook again", async (status, ageMs) => {
+    const t = setup();
+    const { root, sam, activeLoanId } = await neighborhood(t);
+    const ids = { loanId: activeLoanId, recipientId: sam.userId };
+    const notificationId = await insertNotification(t, ids, { kind: "loan_event", status, ageMs });
+
+    await root.as.mutation(api.admin.retryNotification, { notificationId });
+
+    const { notification, scheduled } = await t.run(async (ctx) => ({
+      notification: await ctx.db.get("notifications", notificationId),
+      scheduled: await ctx.db.system.query("_scheduled_functions").collect(),
+    }));
+    expect(notification).toMatchObject({ status: "queued", dispatchAttempts: 0 });
+    expect(notification?.lastError).toBeUndefined();
+    expect(
+      scheduled.some((job) => job.args[0]?.notificationId === notificationId && job.state.kind === "pending"),
+    ).toBe(true);
+  });
+
+  it.each(["dispatched", "claimed"] as const)(
+    "refuses a message that is %s and still on its way, whatever the admin's own clock says",
     async (status) => {
       const t = setup();
       const { root, sam, activeLoanId } = await neighborhood(t);
-      const notificationId = await insertNotification(
-        t,
-        { loanId: activeLoanId, recipientId: sam.userId },
-        { kind: "loan_event", status },
-      );
+      const ids = { loanId: activeLoanId, recipientId: sam.userId };
+      const notificationId = await insertNotification(t, ids, { kind: "loan_event", status, ageMs: 2000 });
 
-      await root.as.mutation(api.admin.retryNotification, { notificationId });
-
-      const { notification, scheduled } = await t.run(async (ctx) => ({
-        notification: await ctx.db.get("notifications", notificationId),
-        scheduled: await ctx.db.system.query("_scheduled_functions").collect(),
-      }));
-      expect(notification).toMatchObject({ status: "queued", dispatchAttempts: 0 });
-      expect(notification?.lastError).toBeUndefined();
-      expect(
-        scheduled.some(
-          (job) => job.args[0]?.notificationId === notificationId && job.state.kind === "pending",
-        ),
-      ).toBe(true);
+      await expectAppError(root.as.mutation(api.admin.retryNotification, { notificationId }), "CONFLICT");
+      expect((await t.run((ctx) => ctx.db.get("notifications", notificationId)))?.status).toBe(status);
     },
   );
 
-  it("releases a reminder, so the next reminder run can claim it", async () => {
+  it("releases a stalled reminder of today, so the next reminder run can claim it", async () => {
     const t = setup();
     const { root, sam, activeLoanId } = await neighborhood(t);
-    const notificationId = await insertNotification(
-      t,
-      { loanId: activeLoanId, recipientId: sam.userId },
-      { kind: "overdue_reminder", status: "claimed" },
-    );
+    const ids = { loanId: activeLoanId, recipientId: sam.userId };
+    const notificationId = await insertNotification(t, ids, {
+      kind: "overdue_reminder",
+      status: "claimed",
+      ageMs: STALE_MS,
+      reminderDate: TODAY,
+    });
 
     await root.as.mutation(api.admin.retryNotification, { notificationId });
 
@@ -342,14 +364,24 @@ describe("admin.retryNotification", () => {
     });
   });
 
+  it("refuses a reminder of an earlier day, because today has its own", async () => {
+    const t = setup();
+    const { root, sam, activeLoanId } = await neighborhood(t);
+    const ids = { loanId: activeLoanId, recipientId: sam.userId };
+    const notificationId = await insertNotification(t, ids, {
+      kind: "overdue_reminder",
+      status: "failed",
+      reminderDate: "2026-06-09",
+    });
+
+    await expectAppError(root.as.mutation(api.admin.retryNotification, { notificationId }), "CONFLICT");
+  });
+
   it.each(["sent", "queued"] as const)("refuses a message that is %s", async (status) => {
     const t = setup();
     const { root, sam, activeLoanId } = await neighborhood(t);
-    const notificationId = await insertNotification(
-      t,
-      { loanId: activeLoanId, recipientId: sam.userId },
-      { kind: "loan_event", status },
-    );
+    const ids = { loanId: activeLoanId, recipientId: sam.userId };
+    const notificationId = await insertNotification(t, ids, { kind: "loan_event", status });
 
     await expectAppError(root.as.mutation(api.admin.retryNotification, { notificationId }), "CONFLICT");
   });
@@ -357,11 +389,8 @@ describe("admin.retryNotification", () => {
   it("reports a message that no longer exists", async () => {
     const t = setup();
     const { root, sam, activeLoanId } = await neighborhood(t);
-    const notificationId = await insertNotification(
-      t,
-      { loanId: activeLoanId, recipientId: sam.userId },
-      { kind: "loan_event", status: "failed" },
-    );
+    const ids = { loanId: activeLoanId, recipientId: sam.userId };
+    const notificationId = await insertNotification(t, ids, { kind: "loan_event", status: "failed" });
     await t.run((ctx) => ctx.db.delete("notifications", notificationId));
 
     await expectAppError(root.as.mutation(api.admin.retryNotification, { notificationId }), "NOT_FOUND");
@@ -370,11 +399,8 @@ describe("admin.retryNotification", () => {
   it("is closed to a member", async () => {
     const t = setup();
     const { ada, sam, activeLoanId } = await neighborhood(t);
-    const notificationId = await insertNotification(
-      t,
-      { loanId: activeLoanId, recipientId: sam.userId },
-      { kind: "loan_event", status: "failed" },
-    );
+    const ids = { loanId: activeLoanId, recipientId: sam.userId };
+    const notificationId = await insertNotification(t, ids, { kind: "loan_event", status: "failed" });
 
     await expectAppError(ada.as.mutation(api.admin.retryNotification, { notificationId }), "FORBIDDEN");
     expect((await t.run((ctx) => ctx.db.get("notifications", notificationId)))?.status).toBe("failed");

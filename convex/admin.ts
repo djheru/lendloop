@@ -3,6 +3,8 @@ import { v } from "convex/values";
 import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 import type { QueryCtx } from "./_generated/server";
+import { toIsoDate } from "../shared/dates";
+import { STALLED_AFTER_MS } from "../shared/notifications";
 import { adminMutation, adminQuery } from "./functions";
 import { appError } from "./model/errors";
 import { deleteToolAndCloseLoans } from "./model/tools";
@@ -81,7 +83,6 @@ export const listMembers = adminQuery({
       role: userRoleValidator,
       trustedLender: v.boolean(),
       listingCount: v.number(),
-      joinedAt: v.number(),
     }),
   ),
   handler: async (ctx) => {
@@ -92,7 +93,6 @@ export const listMembers = adminQuery({
       role: member.role,
       trustedLender: member.trustedLender,
       listingCount: member.listingCount,
-      joinedAt: member._creationTime,
     }));
   },
 });
@@ -128,6 +128,8 @@ export const removeTool = adminMutation({
 const healthNotificationValidator = v.object({
   _id: v.id("notifications"),
   kind: notificationKindValidator,
+  /** For a reminder: the day it belongs to. The admin page drops reminders of earlier days. */
+  reminderDate: v.union(v.null(), v.string()),
   template: notificationTemplateValidator,
   status: notificationStatusValidator,
   toolName: v.string(),
@@ -140,6 +142,7 @@ const toHealthNotifications = async (ctx: QueryCtx, rows: Doc<"notifications">[]
   return rows.map((row, index) => ({
     _id: row._id,
     kind: row.kind,
+    reminderDate: row.reminderDate ?? null,
     template: row.template,
     status: row.status,
     toolName: loans[index]?.toolName ?? "A deleted loan",
@@ -211,11 +214,12 @@ export const automationHealth = adminQuery({
   },
 });
 
+/** These states end by themselves in seconds. An admin can step in only after they stall. */
+const IN_FLIGHT_STATUSES: ReadonlyArray<Doc<"notifications">["status"]> = ["dispatched", "claimed"];
 const RETRYABLE_STATUSES: ReadonlyArray<Doc<"notifications">["status"]> = [
   "failed",
   "undeliverable",
-  "dispatched",
-  "claimed",
+  ...IN_FLIGHT_STATUSES,
 ];
 
 /**
@@ -225,30 +229,50 @@ const RETRYABLE_STATUSES: ReadonlyArray<Doc<"notifications">["status"]> = [
  *
  * - A loan event goes back to `queued` and Convex sends the webhook again
  *   with the same key.
- * - A reminder becomes `failed`, which lets the next reminder run claim it.
+ * - A reminder of today becomes `failed`, which lets the next reminder run
+ *   claim it. A reminder of an earlier day is over: today has its own.
+ *
+ * The rules are checked here, on the server. The admin page hides the button
+ * for the same cases, and that is for clarity only.
  */
 export const retryNotification = adminMutation({
   args: { notificationId: v.id("notifications") },
   returns: v.null(),
   handler: async (ctx, { notificationId }) => {
+    const now = Date.now();
     const notification = await ctx.db.get("notifications", notificationId);
     if (notification === null) throw appError("NOT_FOUND", "This message no longer exists.");
     if (!RETRYABLE_STATUSES.includes(notification.status)) {
       throw appError("CONFLICT", "This message was sent or is already waiting to go out.");
     }
+    if (
+      IN_FLIGHT_STATUSES.includes(notification.status) &&
+      now - notification.updatedAt <= STALLED_AFTER_MS
+    ) {
+      throw appError(
+        "CONFLICT",
+        "This message is on its way. Try again in 10 minutes if it does not arrive.",
+      );
+    }
 
     if (notification.kind === "overdue_reminder") {
+      if (notification.reminderDate !== toIsoDate(now)) {
+        throw appError(
+          "CONFLICT",
+          "This reminder is from an earlier day. The next reminder run sends a new one.",
+        );
+      }
       await ctx.db.patch("notifications", notificationId, {
         status: "failed",
         lastError: "Released by an admin for another try.",
-        updatedAt: Date.now(),
+        updatedAt: now,
       });
     } else {
       await ctx.db.patch("notifications", notificationId, {
         status: "queued",
         dispatchAttempts: 0,
         lastError: undefined,
-        updatedAt: Date.now(),
+        updatedAt: now,
       });
       await ctx.scheduler.runAfter(0, internal.automation.dispatch.deliver, { notificationId });
     }

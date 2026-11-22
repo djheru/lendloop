@@ -3,6 +3,7 @@ import type { Infer } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
 import {
+  looksLikeLink,
   TOOL_DESCRIPTION_MAX_LENGTH,
   TOOL_NAME_MAX_LENGTH,
   TOOL_NAME_MIN_LENGTH,
@@ -36,6 +37,11 @@ export const normalizeToolInput = (input: ToolInput): ToolInput => {
       `Give the tool a name of ${TOOL_NAME_MIN_LENGTH} to ${TOOL_NAME_MAX_LENGTH} characters.`,
       "name",
     );
+  }
+
+  // The name goes into the subject of emails to other members.
+  if (looksLikeLink(name)) {
+    throw appError("INVALID_ARGUMENT", "A tool name cannot contain a link or an email address.", "name");
   }
 
   const description = input.description.trim();
@@ -136,7 +142,7 @@ export const toolViewValidator = v.object({
   onLoan: v.union(
     v.null(),
     v.object({
-      startDate: v.string(),
+      /** The day the tool is due back. Not the start date and not the borrower: nobody else needs them. */
       endDate: v.string(),
       /** True if the person who reads this is the borrower. */
       toViewer: v.boolean(),
@@ -173,7 +179,6 @@ export const toToolViews = async (
         tool.activeLoan === undefined
           ? null
           : {
-              startDate: tool.activeLoan.startDate,
               endDate: tool.activeLoan.endDate,
               toViewer: tool.activeLoan.borrowerId === viewer._id,
             },

@@ -28,8 +28,6 @@ export const loanView = (overrides: Partial<LoanView> = {}): LoanView => ({
   status: "requested",
   closedReason: null,
   requestedAt: NOW - 3_600_000,
-  decidedAt: null,
-  returnedAt: null,
   counterpart: { firstName: "Mara", trustedLender: false },
   activity: [],
   ...overrides,

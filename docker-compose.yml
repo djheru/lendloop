@@ -50,6 +50,8 @@ services:
       # n8n 2.x default, set here on purpose: workflows cannot read the container
       # environment ($env). The secrets are in encrypted n8n credentials.
       N8N_BLOCK_ENV_ACCESS_IN_NODE: "true"
+      # In MiB. A loan event is under 1 KiB. n8n refuses a larger request before any workflow runs.
+      N8N_PAYLOAD_SIZE_MAX: "1"
       N8N_DIAGNOSTICS_ENABLED: "false"
       N8N_VERSION_NOTIFICATIONS_ENABLED: "false"
     # env_file values cannot have a default in this file, so the default time

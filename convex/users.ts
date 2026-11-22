@@ -6,9 +6,22 @@ import { internalMutation } from "./_generated/server";
 import { identityMutation, publicQuery } from "./functions";
 import { getCurrentUser } from "./model/auth";
 import { appError } from "./model/errors";
+import { looksLikeLink } from "../shared/catalog";
 import { userRoleValidator } from "./validators";
 
 const NAME_MAX_LENGTH = 80;
+const FIRST_NAME_MAX_LENGTH = 40;
+
+/** Shown when Clerk has no usable name. It gives nothing away about the person. */
+export const FALLBACK_NAME = "Neighbor";
+
+/**
+ * A name is letters, with spaces, periods, apostrophes, and hyphens inside.
+ * First names travel into the emails that LendLoop sends to other members.
+ * A person sets their own name in Clerk, so anything that could read as a
+ * message or a link ("Account locked, see evil.example") is not a name here.
+ */
+const NAME_PATTERN = /^[\p{L}\p{M}][\p{L}\p{M} .'’-]*$/u;
 
 /** What the app knows about the signed-in member. No email: the UI has no use for it. */
 const currentUserValidator = v.object({
@@ -35,7 +48,14 @@ interface Profile {
   firstName: string;
 }
 
-const firstWord = (value: string): string => value.split(/\s+/)[0];
+const cleanName = (value: string | undefined, maxLength: number): string | null => {
+  const text = (value ?? "").trim().replace(/\s+/g, " ");
+  const isName =
+    text.length > 0 && text.length <= maxLength && NAME_PATTERN.test(text) && !looksLikeLink(text);
+  return isName ? text : null;
+};
+
+const firstWord = (value: string): string => value.split(" ")[0];
 
 /** Reads the profile claims of the Clerk token. See `scripts/setup-clerk.mts`. */
 const profileFromIdentity = (identity: UserIdentity): Profile => {
@@ -47,13 +67,19 @@ const profileFromIdentity = (identity: UserIdentity): Profile => {
       "email",
     );
   }
-  if (identity.emailVerified === false) {
+  // The claim must say `true`. A token without the claim does not pass.
+  if (identity.emailVerified !== true) {
     throw appError("FORBIDDEN", "Verify your email address, then sign in again.");
   }
 
-  const name = (identity.name?.trim() || firstWord(email.split("@")[0])).slice(0, NAME_MAX_LENGTH);
-  const firstName = (identity.givenName?.trim() || firstWord(name)).slice(0, NAME_MAX_LENGTH);
-  return { email, name, firstName };
+  // The fallback is a fixed word. It is never built from the email address,
+  // which other members must not see.
+  const name = cleanName(identity.name, NAME_MAX_LENGTH);
+  const firstName =
+    cleanName(identity.givenName, FIRST_NAME_MAX_LENGTH) ??
+    cleanName(name === null ? undefined : firstWord(name), FIRST_NAME_MAX_LENGTH) ??
+    FALLBACK_NAME;
+  return { email, name: name ?? firstName, firstName };
 };
 
 /**

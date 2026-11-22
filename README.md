@@ -465,16 +465,18 @@ posts the failed execution to Convex, and the admin page lists it.
 
 ### Reliability
 
-| Risk                                        | What happens                                                                                                                                                                                   |
-| ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| n8n is down when a loan changes             | Convex retries the webhook 5 times with backoff: 30 s, 2 min, 8 min, 32 min. Then the notification is `undeliverable` and the admin page shows it with the reason. An admin can send it again. |
-| Convex sends the same event twice           | n8n must claim each key before it sends. Convex accepts one claim. The second run sends nothing.                                                                                               |
-| n8n retries a write-back                    | Each report is idempotent. The same report twice changes nothing the second time.                                                                                                              |
-| The reminder workflow runs twice on one day | The reminder key is the loan and the date. The second claim is refused.                                                                                                                        |
-| The email server fails                      | The email node retries 3 times. Then n8n reports `failed`. A reminder is tried again on the next run. For a loan event, an admin can send it again.                                            |
-| A Convex call from n8n fails                | The HTTP node retries 3 times. Then the execution fails, the error workflow reports it, and the admin page shows it. In the reminder loop, one failing loan does not stop the others.          |
-| n8n stops between the claim and the result  | The notification stays `claimed`. After 10 minutes the admin page shows it. The message may have gone out, so a person decides whether to send again.                                          |
-| Convex is down too                          | The error workflow fails as well. Both executions stay in the n8n execution list with the status Error.                                                                                        |
+| Risk                                                      | What happens                                                                                                                                                                                   |
+| --------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| n8n is down when a loan changes                           | Convex retries the webhook 5 times with backoff: 30 s, 2 min, 8 min, 32 min. Then the notification is `undeliverable` and the admin page shows it with the reason. An admin can send it again. |
+| Convex sends the same event twice                         | n8n must claim each key before it sends. Convex accepts one claim. The second run sends nothing.                                                                                               |
+| n8n retries a write-back                                  | The same report gets the same answer again, so a retry after a lost response still leads to one send. A report that is older than the last one is refused.                                     |
+| The reminder workflow runs twice on one day               | Convex keeps one reminder for each loan and day, and it accepts one claim for it. The second run gets an empty list or a refused claim.                                                        |
+| The email server fails                                    | The email node retries 3 times. Then n8n reports `failed`. A reminder is tried again on the next run. For a loan event, an admin can send it again.                                            |
+| A Convex call from n8n fails                              | The HTTP node retries 3 times. Then the execution fails, the error workflow reports it, and the admin page shows it. In the reminder loop, one failing loan does not stop the others.          |
+| n8n stops between the claim and the result                | The notification stays `claimed`. After 10 minutes the admin page shows it. The message may have gone out, so a person decides whether to send again.                                          |
+| Convex loses the run that delivers a webhook              | Convex runs a scheduled action at most one time. A job every 15 minutes finds a loan event that has waited longer than any backoff and starts a new delivery.                                  |
+| The tool comes back while the reminder run is in progress | Convex refuses the claim for a loan that is no longer out. No reminder goes to a person who returned the tool a minute ago.                                                                    |
+| Convex is down too                                        | The error workflow fails as well. Both executions stay in the n8n execution list with the status Error.                                                                                        |
 
 The design gives at-most-once delivery for each message, with every miss
 visible. For a reminder to a neighbor, a duplicate is worse than a delay, and
@@ -490,27 +492,36 @@ the next day brings a new reminder anyway.
   field by accident. A test fails if a function has no such declaration.
 - The Clerk token for Convex carries five claims and lives for 5 minutes.
   Convex accepts tokens from one issuer and one audience only.
-- Convex refuses to create a member from a token with an unverified email
-  address.
+- Convex creates a member only from a token that states a verified email
+  address. A token without that claim is refused.
 - Expected failures reach the client as a code and a message. Unexpected
   errors reach the client with no detail.
 
 ### The integration
 
 - Every request between Convex and n8n has an HMAC-SHA256 signature and a
-  timestamp. The receiver rejects a request that is more than 5 minutes old,
-  which limits replay. The idempotency keys make a replay inside that window
-  harmless.
+  timestamp. The receiver rejects a request that is more than 5 minutes old.
+- Inside those 5 minutes, a captured report that someone sends again does
+  nothing: Convex orders the reports of one notification by their signed
+  timestamp and refuses one that is older than the last.
 - Each direction has its own secret. A leak of one secret does not let anyone
   forge messages in the other direction.
 - Both sides verify the signature over the raw bytes, before any parsing, and
   compare in constant time.
 - The signature of a call into Convex covers the method and the path. A
   signature for the read endpoint cannot authorize a write.
-- Convex decides what n8n can do. n8n cannot create a reminder for a loan that
-  is not overdue, and it cannot mark a message as sent that it did not claim.
+- n8n cannot create a notification. Convex creates each one, with a random
+  key, and n8n can only move it from claimed to sent or failed. n8n cannot
+  mark a message as sent that it did not claim, and it cannot claim a reminder
+  for a loan that is not out.
+- Names from members cannot carry a message into an email. Convex accepts a
+  person's name only if it is made of letters, and a tool name only if it
+  contains no link and no address. n8n cuts each field to one line.
 - The HTTP API validates each body with a strict schema. An unknown field is
-  an error. A body over 16 KiB is refused.
+  an error. A body over 16 KiB is refused, by its declared size before it is
+  read.
+- The end-to-end test setup refuses to create its admin test account on a
+  host that is not local.
 
 ### Secrets
 
@@ -545,21 +556,26 @@ Each audience gets the fields that its task needs.
 | Audience                         | Gets                                                                                                 | Does not get                                                                            |
 | -------------------------------- | ---------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
 | Visitor, public page             | Tool name and category                                                                               | Owner, description, condition, IDs, tools on loan                                       |
-| Member, the board                | Tool details, the owner's first name, the Trusted Lender mark, the return date of a tool on loan     | Family names, email addresses, who has a tool that is on loan                           |
+| Member, the board                | Tool details, the owner's first name, the Trusted Lender mark, the return date of a tool on loan     | Family names, email addresses, who has a tool that is on loan and since when            |
 | The two parties of a loan        | The other party's first name                                                                         | The other party's email address and family name                                         |
 | Admin                            | Full names, all loans and listings, automation failures                                              | Email addresses, message recipients                                                     |
 | n8n, loan event                  | The recipient's email address and first name, the tool name, the dates, the other party's first name | User IDs, the loan ID, family names, the description, the other party's contact details |
-| n8n, overdue list                | The same, for the borrower only                                                                      | The lender's contact details                                                            |
+| n8n, overdue list                | The same, for the borrower only, with a random key                                                   | The loan ID, the lender's contact details                                               |
 | Convex, from an n8n error report | Workflow name, node name, the error text with email addresses redacted                               | Execution data, recipients                                                              |
 
 More decisions:
 
+- **A display name never comes from an email address.** A member with no
+  name in Clerk is shown as "Neighbor". The part of an address before the at
+  sign is most of the address.
 - **Convex stores the email address for one purpose:** as the recipient of
   that person's own notifications. No query returns it to a browser, not even
   to its owner or to an admin.
 - **The outbox stores references, not messages.** A queued notification holds
   the IDs of the loan and the recipient. Convex builds the webhook body at
   send time, so no copy of an email address waits in a queue.
+- **A response has no field that no screen shows.** A review found four such
+  fields, for example the start date of another member's loan. They are gone.
 - **The Clerk token carries five claims:** the audience, the name, the given
   name, the email address, and whether the address is verified.
 - **Automation records expire.** A daily job deletes notification records
@@ -612,7 +628,7 @@ The short list. [`docs/production.md`](docs/production.md) has the reasons.
   server accepts a start date one day before the UTC date, so a borrower west
   of UTC can still choose their own today.
 - **The reminder run handles 100 overdue loans.** A second run on the same day
-  handles the next 100.
+  handles the next 100, up to 500 a day.
 - **A failed loan notification waits for an admin.** n8n retries the email
   three times. After that, nothing sends it again until an admin does.
 - **Member lists are bounded.** "My requests" shows the newest 30 open, 30

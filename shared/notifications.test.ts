@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { applyReport, firstReport, NOTIFICATION_STATUSES, REPORTABLE_STATUSES } from "./notifications";
+import {
+  applyReport,
+  NOTIFICATION_STATUSES,
+  REPORTABLE_STATUSES,
+  STALLED_AFTER_MS,
+  STUCK_QUEUED_AFTER_MS,
+} from "./notifications";
 import type { NotificationStatus, ReportableStatus } from "./notifications";
 
 /** The table in docs/automation-contract.md, row by row. */
@@ -45,13 +51,10 @@ describe("applyReport", () => {
   });
 });
 
-describe("firstReport", () => {
-  it("starts a notification with a claim", () => {
-    expect(firstReport("claimed")).toEqual({ status: "claimed", accepted: true });
-  });
-
-  it("knows nothing about a result for a key that has no row", () => {
-    expect(firstReport("sent")).toBeNull();
-    expect(firstReport("failed")).toBeNull();
+describe("the time limits", () => {
+  it("call a queued event stuck only after the longest wait between two delivery attempts", () => {
+    const LONGEST_BACKOFF_MS = 32 * 60_000;
+    expect(STUCK_QUEUED_AFTER_MS).toBeGreaterThan(LONGEST_BACKOFF_MS);
+    expect(STALLED_AFTER_MS).toBe(10 * 60_000);
   });
 });

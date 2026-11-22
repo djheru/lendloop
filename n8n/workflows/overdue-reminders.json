@@ -396,13 +396,13 @@
             {
               "id": "af7ecdde-b613-4464-a60d-cb70ec98b964",
               "name": "subject",
-              "value": "=Reminder: the {{ $('For each loan').item.json.loan.toolName.replace(/\\s+/g, ' ').trim() }} was due back on {{ DateTime.fromISO($('For each loan').item.json.loan.endDate).toFormat('d LLL yyyy') }}",
+              "value": "=Reminder: the {{ String($('For each loan').item.json.loan.toolName ?? \"\").replace(/\\s+/g, \" \").trim().slice(0, 120) || \"tool\" }} was due back on {{ DateTime.fromISO($('For each loan').item.json.loan.endDate).toFormat('d LLL yyyy') }}",
               "type": "string"
             },
             {
               "id": "fd879612-6b40-49f1-afe6-d746aa188254",
               "name": "text",
-              "value": "=Hi {{ $('For each loan').item.json.recipient.firstName || 'there' }},\n\nThe {{ $('For each loan').item.json.loan.toolName }} you borrowed from {{ $('For each loan').item.json.loan.counterpartFirstName || 'your neighbor' }} was due back on {{ DateTime.fromISO($('For each loan').item.json.loan.endDate).toFormat('d LLL yyyy') }}. It is now {{ $('For each loan').item.json.loan.daysOverdue }} {{ $('For each loan').item.json.loan.daysOverdue === 1 ? 'day' : 'days' }} overdue.\n\nPlease return it soon. See the loan in LendLoop: {{ $('Settings').first().json.appUrl }}\n\nLendLoop",
+              "value": "=Hi {{ String($('For each loan').item.json.recipient.firstName ?? \"\").replace(/\\s+/g, \" \").trim().slice(0, 120) || \"there\" }},\n\nThe {{ String($('For each loan').item.json.loan.toolName ?? \"\").replace(/\\s+/g, \" \").trim().slice(0, 120) || \"tool\" }} you borrowed from {{ String($('For each loan').item.json.loan.counterpartFirstName ?? \"\").replace(/\\s+/g, \" \").trim().slice(0, 120) || \"your neighbor\" }} was due back on {{ DateTime.fromISO($('For each loan').item.json.loan.endDate).toFormat('d LLL yyyy') }}. It is now {{ Number($('For each loan').item.json.loan.daysOverdue) }} {{ Number($('For each loan').item.json.loan.daysOverdue) === 1 ? 'day' : 'days' }} overdue.\n\nPlease return it soon. See the loan in LendLoop: {{ $('Settings').first().json.appUrl }}\n\nLendLoop",
               "type": "string"
             }
           ]
@@ -416,7 +416,8 @@
         192
       ],
       "id": "982e5c92-45d6-48e3-a421-f3e0b4932526",
-      "name": "Compose reminder email"
+      "name": "Compose reminder email",
+      "notes": "Each field is cut to one line of 120 characters at most, like in the loan emails. A name can never add a line or a long text to an email."
     },
     {
       "parameters": {

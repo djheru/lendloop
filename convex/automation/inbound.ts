@@ -1,21 +1,24 @@
 import { v } from "convex/values";
 import type { Infer } from "convex/values";
-import { internalMutation, internalQuery } from "../_generated/server";
-import { addDays, daysBetween, parseIsoDate, toIsoDate } from "../../shared/dates";
-import { applyReport, firstReport, REMINDER_TEMPLATE } from "../../shared/notifications";
-import { parseReminderKey, reminderKey } from "../model/notifications";
+import { internalMutation } from "../_generated/server";
+import { daysBetween, parseIsoDate, toIsoDate } from "../../shared/dates";
+import { applyReport, REMINDER_TEMPLATE } from "../../shared/notifications";
 import { notificationStatusValidator, reportableStatusValidator } from "../validators";
 
 /**
  * The database side of the HTTP API that n8n calls. The HTTP actions in
  * `./http.ts` verify the signature and validate the body, then call these
  * internal functions. Nothing here is reachable from the internet directly.
+ *
+ * One rule holds everywhere in this file: n8n never creates a notification.
+ * Convex creates every row, with a random key. n8n can only move a row that
+ * Convex gave it through `claimed` to `sent` or `failed`.
  */
 
 /** The most loans in one answer of the overdue endpoint. */
 export const MAX_OVERDUE_BATCH = 100;
 
-/** The most loans the overdue query reads to fill one answer. */
+/** The most loans one call reads to fill an answer. */
 export const MAX_OVERDUE_SCAN = 500;
 
 const ERROR_MAX_LENGTH = 300;
@@ -36,20 +39,21 @@ export type OverdueLoan = Infer<typeof overdueLoanValidator>;
 
 /**
  * The approved loans that are past their end date and still need a reminder
- * on `today`, most overdue first.
+ * today, most overdue first.
  *
- * `today` is an argument because a query must not read the clock. A loan with
- * a reminder for `today` that is `claimed` or `sent` is left out, so a second
- * run on the same day returns only what the first run did not finish.
+ * For each loan in the answer, a reminder row exists with a random key. A
+ * first call today creates the row as `queued`. A later call reuses it. A
+ * loan whose reminder for today is `claimed` or `sent` is left out, so a
+ * second run on the same day returns only what the first run did not finish.
+ * This is a mutation because it writes those rows. It is safe to call again.
  */
-export const listOverdue = internalQuery({
-  args: { today: v.string() },
-  returns: v.array(overdueLoanValidator),
-  handler: async (ctx, args) => {
-    const today = parseIsoDate(args.today);
-    if (today === null) throw new Error(`"${args.today}" is not a calendar date.`);
-
-    const overdue: OverdueLoan[] = [];
+export const prepareReminders = internalMutation({
+  args: {},
+  returns: v.object({ asOf: v.string(), loans: v.array(overdueLoanValidator) }),
+  handler: async (ctx) => {
+    const now = Date.now();
+    const today = toIsoDate(now);
+    const loans: OverdueLoan[] = [];
     let scanned = 0;
 
     const candidates = ctx.db
@@ -57,15 +61,14 @@ export const listOverdue = internalQuery({
       .withIndex("by_status_and_endDate", (q) => q.eq("status", "approved").lt("endDate", today));
 
     for await (const loan of candidates) {
-      if (overdue.length >= MAX_OVERDUE_BATCH || scanned >= MAX_OVERDUE_SCAN) break;
+      if (loans.length >= MAX_OVERDUE_BATCH || scanned >= MAX_OVERDUE_SCAN) break;
       scanned += 1;
 
-      const key = reminderKey(loan._id, today);
       const reminder = await ctx.db
         .query("notifications")
-        .withIndex("by_key", (q) => q.eq("key", key))
+        .withIndex("by_loanId_and_reminderDate", (q) => q.eq("loanId", loan._id).eq("reminderDate", today))
         .unique();
-      if (reminder !== null && reminder.status !== "failed") continue;
+      if (reminder !== null && (reminder.status === "claimed" || reminder.status === "sent")) continue;
 
       const [borrower, lender] = await Promise.all([
         ctx.db.get("users", loan.borrowerId),
@@ -74,7 +77,22 @@ export const listOverdue = internalQuery({
       const endDate = parseIsoDate(loan.endDate);
       if (borrower === null || endDate === null) continue;
 
-      overdue.push({
+      const key = reminder?.key ?? crypto.randomUUID();
+      if (reminder === null) {
+        await ctx.db.insert("notifications", {
+          key,
+          kind: "overdue_reminder",
+          template: REMINDER_TEMPLATE,
+          loanId: loan._id,
+          recipientId: loan.borrowerId,
+          reminderDate: today,
+          status: "queued",
+          dispatchAttempts: 0,
+          updatedAt: now,
+        });
+      }
+
+      loans.push({
         key,
         recipient: { email: borrower.email, firstName: borrower.firstName },
         loan: {
@@ -85,7 +103,7 @@ export const listOverdue = internalQuery({
         },
       });
     }
-    return overdue;
+    return { asOf: today, loans };
   },
 });
 
@@ -98,58 +116,55 @@ const reportResultValidator = v.union(
  * n8n reports the delivery state of one notification: `claimed` before it
  * sends, then `sent` or `failed`. `applyReport` is the state machine.
  *
- * The first `claimed` report for a reminder key creates the ledger row. The
- * key names a loan and a date, and both are checked here: n8n cannot create a
- * reminder for a loan that is not overdue.
+ * `reportedAt` is the timestamp that n8n signed. It orders the reports:
+ *
+ * - The same report again (n8n retries a call whose answer was lost) gets the
+ *   same answer again. A retry never turns an accepted claim into a refusal.
+ * - An older report is refused. That stops a captured request that someone
+ *   sends again later, and a late retry from a run that a newer run replaced.
  */
 export const report = internalMutation({
-  args: { key: v.string(), status: reportableStatusValidator, error: v.optional(v.string()) },
+  args: {
+    key: v.string(),
+    status: reportableStatusValidator,
+    error: v.optional(v.string()),
+    reportedAt: v.number(),
+  },
   returns: reportResultValidator,
-  handler: async (ctx, { key, status, error }) => {
-    const now = Date.now();
-    const existing = await ctx.db
+  handler: async (ctx, { key, status, error, reportedAt }) => {
+    const notification = await ctx.db
       .query("notifications")
       .withIndex("by_key", (q) => q.eq("key", key))
       .unique();
+    if (notification === null) return { found: false as const };
 
-    if (existing !== null) {
-      const outcome = applyReport(existing.status, status);
-      if (outcome.accepted) {
-        await ctx.db.patch("notifications", existing._id, {
-          status: outcome.status,
-          lastError:
-            outcome.status === "failed"
-              ? (error ?? "No detail given.").slice(0, ERROR_MAX_LENGTH)
-              : undefined,
-          updatedAt: now,
-        });
+    const lastReportAt = notification.lastReportAt ?? 0;
+    if (reportedAt === lastReportAt && status === notification.status) {
+      return { found: true as const, accepted: true, status: notification.status };
+    }
+    if (reportedAt <= lastReportAt) {
+      return { found: true as const, accepted: false, status: notification.status };
+    }
+
+    // A reminder is for a tool that is still out. If the lender marked the
+    // loan as returned after the list was made, n8n must not send it.
+    if (notification.kind === "overdue_reminder" && status === "claimed") {
+      const loan = await ctx.db.get("loans", notification.loanId);
+      if (loan === null || loan.status !== "approved") {
+        return { found: true as const, accepted: false, status: notification.status };
       }
-      return { found: true as const, ...outcome };
     }
 
-    const outcome = firstReport(status);
-    const parsed = parseReminderKey(key);
-    if (outcome === null || parsed === null) return { found: false as const };
-
-    const today = toIsoDate(now);
-    // A run that starts just before midnight UTC reports just after it.
-    const isCurrentDate = parsed.date === today || parsed.date === addDays(today, -1);
-    const loanId = ctx.db.normalizeId("loans", parsed.loanId);
-    const loan = loanId === null ? null : await ctx.db.get("loans", loanId);
-    if (!isCurrentDate || loan === null || loan.status !== "approved" || loan.endDate >= parsed.date) {
-      return { found: false as const };
+    const outcome = applyReport(notification.status, status);
+    if (outcome.accepted) {
+      await ctx.db.patch("notifications", notification._id, {
+        status: outcome.status,
+        lastError:
+          outcome.status === "failed" ? (error ?? "No detail given.").slice(0, ERROR_MAX_LENGTH) : undefined,
+        lastReportAt: reportedAt,
+        updatedAt: Date.now(),
+      });
     }
-
-    await ctx.db.insert("notifications", {
-      key,
-      kind: "overdue_reminder",
-      template: REMINDER_TEMPLATE,
-      loanId: loan._id,
-      recipientId: loan.borrowerId,
-      status: outcome.status,
-      dispatchAttempts: 0,
-      updatedAt: now,
-    });
     return { found: true as const, ...outcome };
   },
 });

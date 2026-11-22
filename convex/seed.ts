@@ -1,4 +1,5 @@
 import { v } from "convex/values";
+import type { Doc, Id } from "./_generated/dataModel";
 import type { MutationCtx } from "./_generated/server";
 import { internalMutation } from "./_generated/server";
 import type { ToolCategory, ToolCondition } from "../shared/catalog";
@@ -16,7 +17,7 @@ import { addDays, toIsoDate } from "../shared/dates";
  */
 
 const SEED_ISSUER = "https://seed.lendloop.invalid";
-const PUBLIC_SCAN_LIMIT = 100;
+const MAX_DEMO_TOOLS_PER_NEIGHBOR = 20;
 
 interface DemoTool {
   name: string;
@@ -134,14 +135,16 @@ const NEIGHBORS: DemoNeighbor[] = [
   },
 ];
 
-interface SeedCount {
+interface SeedResult {
   neighbors: number;
   tools: number;
+  /** The user rows of all demo neighbors, new and old. */
+  ownerIds: Id<"users">[];
 }
 
 /** Adds the demo neighbors that are missing. Running it again adds nothing. */
-const ensureNeighbors = async (ctx: MutationCtx): Promise<SeedCount> => {
-  const count: SeedCount = { neighbors: 0, tools: 0 };
+const ensureNeighbors = async (ctx: MutationCtx): Promise<SeedResult> => {
+  const result: SeedResult = { neighbors: 0, tools: 0, ownerIds: [] };
 
   for (const neighbor of NEIGHBORS) {
     const tokenIdentifier = `${SEED_ISSUER}|${neighbor.id}`;
@@ -149,7 +152,10 @@ const ensureNeighbors = async (ctx: MutationCtx): Promise<SeedCount> => {
       .query("users")
       .withIndex("by_tokenIdentifier", (q) => q.eq("tokenIdentifier", tokenIdentifier))
       .unique();
-    if (existing !== null) continue;
+    if (existing !== null) {
+      result.ownerIds.push(existing._id);
+      continue;
+    }
 
     const ownerId = await ctx.db.insert("users", {
       tokenIdentifier,
@@ -163,18 +169,38 @@ const ensureNeighbors = async (ctx: MutationCtx): Promise<SeedCount> => {
     for (const tool of neighbor.tools) {
       await ctx.db.insert("tools", { ...tool, ownerId, availability: "available" });
     }
-    count.neighbors += 1;
-    count.tools += neighbor.tools.length;
+    result.ownerIds.push(ownerId);
+    result.neighbors += 1;
+    result.tools += neighbor.tools.length;
   }
-  return count;
+  return result;
 };
 
 /** Three neighbors and their tools, so the board is not empty. */
 export const demo = internalMutation({
   args: {},
   returns: v.object({ neighbors: v.number(), tools: v.number() }),
-  handler: (ctx) => ensureNeighbors(ctx),
+  handler: async (ctx) => {
+    const { neighbors, tools } = await ensureNeighbors(ctx);
+    return { neighbors, tools };
+  },
 });
+
+/**
+ * A tool of a demo neighbor that is on the board. The helper below never
+ * touches the listing of a real member, on any deployment.
+ */
+const findFreeDemoTool = async (ctx: MutationCtx, ownerIds: Id<"users">[]): Promise<Doc<"tools"> | null> => {
+  for (const ownerId of ownerIds) {
+    const tools = await ctx.db
+      .query("tools")
+      .withIndex("by_ownerId", (q) => q.eq("ownerId", ownerId))
+      .take(MAX_DEMO_TOOLS_PER_NEIGHBOR);
+    const free = tools.find((tool) => tool.availability === "available");
+    if (free !== undefined) return free;
+  }
+  return null;
+};
 
 const DEFAULT_DAYS_OVERDUE = 2;
 const MAX_DAYS_OVERDUE = 60;
@@ -206,14 +232,10 @@ export const overdueLoan = internalMutation({
     }
     const borrower = borrowers[0];
 
-    await ensureNeighbors(ctx);
-    const available = await ctx.db
-      .query("tools")
-      .withIndex("by_availability", (q) => q.eq("availability", "available"))
-      .take(PUBLIC_SCAN_LIMIT);
-    const tool = available.find((candidate) => candidate.ownerId !== borrower._id);
-    if (tool === undefined)
-      throw new Error("No tool is free to lend. Mark a loan as returned and run this again.");
+    const { ownerIds } = await ensureNeighbors(ctx);
+    const tool = await findFreeDemoTool(ctx, ownerIds);
+    if (tool === null)
+      throw new Error("No demo tool is free to lend. Mark a demo loan as returned and run this again.");
 
     const endDate = addDays(toIsoDate(Date.now()), -daysOverdue);
     const startDate = addDays(endDate, -(DEMO_LOAN_DAYS - 1));

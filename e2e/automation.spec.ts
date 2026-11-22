@@ -114,6 +114,8 @@ test.describe.serial("automation with n8n", () => {
 
   test("a validly signed event that Convex never issued sends nothing and reaches the admin as a failed run", async () => {
     const ghostTool = toolNameFor("Ghost");
+    const adminConvex = await convexAs(admin.page);
+    const startedAt = Date.now();
     const response = await postLoanEvent(
       {
         key: randomUUID(),
@@ -132,9 +134,29 @@ test.describe.serial("automation with n8n", () => {
     // The signature is right, so n8n accepts the event. Convex owns the keys and refuses the claim.
     expect(response.status).toBe(202);
 
+    // Wait for a failed run that n8n reported after this test started. An
+    // older one from an earlier test must not satisfy the check.
+    await expect
+      .poll(
+        async () => {
+          const { errors } = await adminConvex.query(api.admin.automationHealth, {});
+          return errors.some(
+            (error) =>
+              error.reportedAt >= startedAt &&
+              error.workflowName === "LendLoop: loan notifications" &&
+              error.nodeName === "Report claimed to Convex",
+          );
+        },
+        { message: "the n8n error workflow reports the failed run to Convex", timeout: 45_000 },
+      )
+      .toBe(true);
+
     await admin.page.goto("/admin");
-    const failedRuns = admin.page.getByRole("listitem").filter({ hasText: "LendLoop: loan notifications" });
-    await expect(failedRuns.first()).toContainText("Report claimed to Convex", { timeout: 45_000 });
+    const newestRun = admin.page
+      .getByRole("listitem")
+      .filter({ hasText: "LendLoop: loan notifications" })
+      .first();
+    await expect(newestRun).toContainText("Report claimed to Convex");
     expect(await findEmails(BORROWER.email, ghostTool)).toEqual([]);
   });
 

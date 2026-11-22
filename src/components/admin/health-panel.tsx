@@ -3,15 +3,11 @@ import type { api } from "@convex/_generated/api";
 import { Button } from "@/components/ui/button";
 import { formatRelative } from "@/lib/dates";
 import { describeActivity } from "@/lib/loans";
+import { toIsoDate } from "@shared/dates";
+import { STALLED_AFTER_MS } from "@shared/notifications";
 
 export type AutomationHealth = FunctionReturnType<typeof api.admin.automationHealth>;
 export type HealthNotice = AutomationHealth["failed"][number];
-
-/**
- * A message is "on its way" for a few seconds. After this long without a
- * result, n8n stopped halfway and an admin must look.
- */
-export const STALLED_AFTER_MS = 600_000;
 
 interface Attention {
   failed: HealthNotice[];
@@ -20,12 +16,19 @@ interface Attention {
   errors: AutomationHealth["errors"];
 }
 
+/**
+ * A reminder belongs to one day. After that day it needs nobody: the next
+ * day has its own reminder. The reminder day is a UTC date, like on the server.
+ */
+const isCurrent = (notice: HealthNotice, now: number): boolean =>
+  notice.reminderDate === null || notice.reminderDate === toIsoDate(now);
+
 /** The part of the health data that needs a person, at the time `now`. */
 export const attentionFrom = (health: AutomationHealth, now: number): Attention => ({
-  failed: health.failed,
+  failed: health.failed.filter((notice) => isCurrent(notice, now)),
   undeliverable: health.undeliverable,
   stalled: [...health.dispatched, ...health.claimed].filter(
-    (notice) => now - notice.updatedAt > STALLED_AFTER_MS,
+    (notice) => isCurrent(notice, now) && now - notice.updatedAt > STALLED_AFTER_MS,
   ),
   errors: health.errors,
 });

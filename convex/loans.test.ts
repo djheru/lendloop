@@ -400,8 +400,6 @@ describe("loans.listMine and loans.listIncoming", () => {
         status: "requested",
         closedReason: null,
         requestedAt: expect.any(Number),
-        decidedAt: null,
-        returnedAt: null,
         counterpart: { firstName: "Ada", trustedLender: false },
         activity: [{ template: "loan.requested", status: "queued", toViewer: false, at: expect.any(Number) }],
       },
@@ -433,7 +431,7 @@ describe("loans.listMine and loans.listIncoming", () => {
     expect(serialized).not.toMatch(/Lovelace|Carter|example\.com/);
   });
 
-  it("group by status in life-cycle order and report the dates of each step", async () => {
+  it("group by status in life-cycle order and list what the automation did, newest first", async () => {
     const t = setup();
     const { ada, sam, loanId } = await openRequest(t);
     const ladderId = await listTool(ada, { name: "Step ladder" });
@@ -447,7 +445,6 @@ describe("loans.listMine and loans.listIncoming", () => {
       ["Step ladder", "requested"],
       ["Cordless drill", "returned"],
     ]);
-    expect(mine[1]).toMatchObject({ decidedAt: expect.any(Number), returnedAt: expect.any(Number) });
     expect(mine[1].activity.map((entry) => entry.template)).toEqual([
       "loan.returned",
       "loan.approved",

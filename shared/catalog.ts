@@ -45,6 +45,18 @@ export const TOOL_NAME_MIN_LENGTH = 2;
 export const TOOL_NAME_MAX_LENGTH = 60;
 export const TOOL_DESCRIPTION_MAX_LENGTH = 280;
 
+/**
+ * A tool name appears in the subject of emails that LendLoop sends. A name
+ * that a mail program would turn into a link or an address is a way to phish
+ * a neighbor under LendLoop's name, so the server refuses it.
+ *
+ * Matches a scheme (`https://`), `www.`, an at sign, and a host name such as
+ * `example.com`. It does not match `3/8 inch`, `18 V.`, or `Model 2.5`.
+ */
+const LINK_PATTERN = /:\/\/|www\.|@|[a-z0-9]\.[a-z]{2,}/i;
+
+export const looksLikeLink = (text: string): boolean => LINK_PATTERN.test(text);
+
 const includes = <T extends string>(list: readonly T[], value: string): value is T =>
   (list as readonly string[]).includes(value);
 

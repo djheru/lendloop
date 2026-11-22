@@ -60,13 +60,50 @@ describe("users.ensureCurrent", () => {
     expect(row?.email).toBe("ada.king@example.com");
   });
 
-  it("builds a name from the email address when Clerk has none", async () => {
+  it("uses a fixed name, and never the email address, when Clerk has no name", async () => {
     const t = setup();
     const { name: _name, givenName: _givenName, ...nameless } = IDENTITIES.sam;
     const user = await t
       .withIdentity({ ...nameless, email: "sam.carter@example.com" })
       .mutation(api.users.ensureCurrent, {});
-    expect(user).toMatchObject({ name: "sam.carter", firstName: "sam.carter" });
+
+    // The local part of an address is most of the address. Other members must not see it.
+    expect(user).toMatchObject({ name: "Neighbor", firstName: "Neighbor" });
+    expect(JSON.stringify(user)).not.toContain("sam.carter");
+  });
+
+  it.each([
+    ["a link", "Verify at evil.example"],
+    ["an address", "sam@evil.example"],
+    ["digits and symbols", "Sam <b>123</b>"],
+    ["a text that is too long for a first name", "A".repeat(41)],
+  ])(
+    "does not accept %s as a first name, because first names go into emails to other members",
+    async (_label, givenName) => {
+      const t = setup();
+      const user = await t
+        .withIdentity({ ...IDENTITIES.sam, givenName })
+        .mutation(api.users.ensureCurrent, {});
+      expect(user.firstName).toBe("Sam");
+    },
+  );
+
+  it("falls back to the fixed name when no part of the Clerk name is usable", async () => {
+    const t = setup();
+    const identity = {
+      ...IDENTITIES.sam,
+      name: "Account locked: see evil.example",
+      givenName: "https://evil.example",
+    };
+    const user = await t.withIdentity(identity).mutation(api.users.ensureCurrent, {});
+    expect(user).toMatchObject({ name: "Neighbor", firstName: "Neighbor" });
+  });
+
+  it("keeps real names with accents, hyphens, apostrophes, and several words", async () => {
+    const t = setup();
+    const identity = { ...IDENTITIES.sam, name: "  Zoë   O’Neil-Åberg ", givenName: "Zoë" };
+    const user = await t.withIdentity(identity).mutation(api.users.ensureCurrent, {});
+    expect(user).toMatchObject({ name: "Zoë O’Neil-Åberg", firstName: "Zoë" });
   });
 
   it("takes the first word of the name when Clerk has no given name", async () => {
@@ -89,6 +126,12 @@ describe("users.ensureCurrent", () => {
   it("rejects an email address that is not verified", async () => {
     const t = setup();
     const identity = { ...IDENTITIES.sam, emailVerified: false };
+    await expectAppError(t.withIdentity(identity).mutation(api.users.ensureCurrent, {}), "FORBIDDEN");
+  });
+
+  it("rejects a token that does not say whether the email address is verified", async () => {
+    const t = setup();
+    const { emailVerified: _emailVerified, ...identity } = IDENTITIES.sam;
     await expectAppError(t.withIdentity(identity).mutation(api.users.ensureCurrent, {}), "FORBIDDEN");
   });
 });

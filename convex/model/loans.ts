@@ -234,8 +234,6 @@ export const loanViewValidator = v.object({
   status: loanStatusValidator,
   closedReason: v.union(v.null(), v.literal("listing_removed")),
   requestedAt: v.number(),
-  decidedAt: v.union(v.null(), v.number()),
-  returnedAt: v.union(v.null(), v.number()),
   counterpart: v.object({ firstName: v.string(), trustedLender: v.boolean() }),
   activity: v.array(loanActivityValidator),
 });
@@ -265,8 +263,6 @@ const toLoanView = async (
     status: loan.status,
     closedReason: loan.closedReason ?? null,
     requestedAt: loan._creationTime,
-    decidedAt: loan.decidedAt ?? null,
-    returnedAt: loan.returnedAt ?? null,
     counterpart: counterpart
       ? { firstName: counterpart.firstName, trustedLender: counterpart.trustedLender }
       : FORMER_MEMBER,

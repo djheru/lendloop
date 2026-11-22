@@ -15,7 +15,7 @@
  */
 import { execFileSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, readFileSync, writeFileSync } from "node:fs";
 
 const N8N_ENV_FILE = "n8n/.env";
 const N8N_ENV_EXAMPLE = "n8n/.env.example";
@@ -117,6 +117,8 @@ const main = (): void => {
   } else {
     createN8nEnv();
   }
+  // Also for a file that a person copied from the example by hand.
+  chmodSync(N8N_ENV_FILE, PRIVATE_FILE_MODE);
 
   const url = webhookUrl();
   setConvexEnv(new Map([...readSharedSecrets(), ["N8N_WEBHOOK_URL", url]]));

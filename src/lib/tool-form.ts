@@ -1,4 +1,9 @@
-import { TOOL_DESCRIPTION_MAX_LENGTH, TOOL_NAME_MAX_LENGTH, TOOL_NAME_MIN_LENGTH } from "@shared/catalog";
+import {
+  looksLikeLink,
+  TOOL_DESCRIPTION_MAX_LENGTH,
+  TOOL_NAME_MAX_LENGTH,
+  TOOL_NAME_MIN_LENGTH,
+} from "@shared/catalog";
 import type { ToolCategory, ToolCondition } from "@shared/catalog";
 
 export interface ToolFormValues {
@@ -29,6 +34,7 @@ export const validateTool = (values: ToolFormValues): ToolFormErrors => {
   else if (nameLength < TOOL_NAME_MIN_LENGTH) errors.name = `Use ${TOOL_NAME_MIN_LENGTH} characters or more.`;
   else if (nameLength > TOOL_NAME_MAX_LENGTH)
     errors.name = `Use ${TOOL_NAME_MAX_LENGTH} characters or fewer.`;
+  else if (looksLikeLink(values.name)) errors.name = "A tool name cannot contain a link or an email address.";
 
   if (values.description.trim().length > TOOL_DESCRIPTION_MAX_LENGTH) {
     errors.description = `Use ${TOOL_DESCRIPTION_MAX_LENGTH} characters or fewer.`;

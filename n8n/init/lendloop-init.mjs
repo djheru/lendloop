@@ -48,6 +48,10 @@ const STATE_VARIABLES = [
 ];
 
 const env = (name) => (process.env[name] ?? "").trim();
+
+const LOCAL_HOSTS = ["localhost", "127.0.0.1", "[::1]", "host.docker.internal"];
+// A name without a dot is a container or service name on a private network.
+const isLocalHost = (hostname) => LOCAL_HOSTS.includes(hostname) || !hostname.includes(".");
 const token = (variable) => `\${${variable}}`;
 
 const fail = (message) => {
@@ -112,6 +116,11 @@ const checkEnv = () => {
     }
     if (!["http:", "https:"].includes(url.protocol))
       problems.push(`${name} must start with http:// or https://`);
+    // Signed requests and the list of recipients travel to this address. Plain
+    // http is for a machine-local address or a container name only.
+    if (url.protocol === "http:" && !isLocalHost(url.hostname)) {
+      problems.push(`${name} must use https:// for a host that is not local`);
+    }
     if (url.search !== "" || url.hash !== "")
       problems.push(`${name} must not have a query string or a fragment`);
   }
