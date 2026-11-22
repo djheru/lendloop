@@ -4,9 +4,19 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
+    "dev:backend": "convex dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "type-check": "tsc --noEmit && tsc --noEmit -p convex",
+    "test": "vitest run --coverage",
+    "test:watch": "vitest",
+    "test:e2e": "playwright test",
+    "setup:clerk": "node scripts/setup-clerk.mts",
+    "setup:automation": "node scripts/setup-automation.mts"
   },
   "dependencies": {
     "@clerk/nextjs": "^7.10.7",
@@ -41,5 +51,9 @@
     "tailwindcss": "4.3.3",
     "typescript": "^5",
     "vitest": "^5.1.1"
+  },
+  "description": "LendLoop: a neighborhood tool-lending board with automated workflows",
+  "engines": {
+    "node": ">=22.12"
   }
 }

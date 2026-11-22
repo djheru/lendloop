@@ -7,10 +7,10 @@ implement the other side. Change this file first, then change both sides.
 
 ## Roles
 
-| System | Owns |
-| --- | --- |
+| System | Owns                                                    |
+| ------ | ------------------------------------------------------- |
 | Convex | All state. Loans, the notification ledger, idempotency. |
-| n8n | Delivery to a person, schedules, retries of delivery. |
+| n8n    | Delivery to a person, schedules, retries of delivery.   |
 
 n8n holds no durable state. Convex decides whether a message may be sent.
 n8n asks first (`claimed`), sends, and then reports the result.
@@ -20,10 +20,10 @@ n8n asks first (`claimed`), sends, and then reports the result.
 Two different secrets, one for each direction. A leak of one secret does not
 let an attacker forge messages in the other direction.
 
-| Name | Signed by | Verified by |
-| --- | --- | --- |
-| `LENDLOOP_WEBHOOK_SECRET` | Convex | n8n |
-| `LENDLOOP_API_SECRET` | n8n | Convex |
+| Name                      | Signed by | Verified by |
+| ------------------------- | --------- | ----------- |
+| `LENDLOOP_WEBHOOK_SECRET` | Convex    | n8n         |
+| `LENDLOOP_API_SECRET`     | n8n       | Convex      |
 
 Both systems read the secrets from environment variables. No secret is in the
 source code or in an exported workflow file.
@@ -32,9 +32,9 @@ source code or in an exported workflow file.
 
 Every request in both directions carries these headers:
 
-| Header | Value |
-| --- | --- |
-| `x-lendloop-timestamp` | Unix time in milliseconds, as a decimal string |
+| Header                 | Value                                           |
+| ---------------------- | ----------------------------------------------- |
+| `x-lendloop-timestamp` | Unix time in milliseconds, as a decimal string  |
 | `x-lendloop-signature` | `v1=` followed by the lowercase hex HMAC-SHA256 |
 
 The receiver must:
@@ -90,32 +90,32 @@ x-lendloop-signature: v1=5f1c...
 }
 ```
 
-| Field | Meaning |
-| --- | --- |
-| `key` | Idempotency key of this notification. Opaque to n8n. |
-| `type` | One of `loan.requested`, `loan.approved`, `loan.declined`, `loan.cancelled`, `loan.returned`. |
-| `recipient` | The one person who receives this message. |
-| `loan.counterpartFirstName` | First name of the other party. The lender for a borrower, the borrower for a lender. |
+| Field                       | Meaning                                                                                       |
+| --------------------------- | --------------------------------------------------------------------------------------------- |
+| `key`                       | Idempotency key of this notification. Opaque to n8n.                                          |
+| `type`                      | One of `loan.requested`, `loan.approved`, `loan.declined`, `loan.cancelled`, `loan.returned`. |
+| `recipient`                 | The one person who receives this message.                                                     |
+| `loan.counterpartFirstName` | First name of the other party. The lender for a borrower, the borrower for a lender.          |
 
 Who receives which event:
 
-| `type` | Recipient | Message |
-| --- | --- | --- |
-| `loan.requested` | Lender | The counterpart asked to borrow the tool for the dates. |
-| `loan.approved` | Borrower | The lender approved the request. |
-| `loan.declined` | Borrower | The lender declined the request. |
-| `loan.cancelled` | Lender | The borrower cancelled the request. |
-| `loan.returned` | Borrower | The lender marked the tool as returned. |
+| `type`           | Recipient | Message                                                 |
+| ---------------- | --------- | ------------------------------------------------------- |
+| `loan.requested` | Lender    | The counterpart asked to borrow the tool for the dates. |
+| `loan.approved`  | Borrower  | The lender approved the request.                        |
+| `loan.declined`  | Borrower  | The lender declined the request.                        |
+| `loan.cancelled` | Lender    | The borrower cancelled the request.                     |
+| `loan.returned`  | Borrower  | The lender marked the tool as returned.                 |
 
 The payload has no user IDs, no loan ID, no family names, no tool description,
 and no contact details of the counterpart.
 
 n8n must answer:
 
-| Status | When |
-| --- | --- |
-| `2xx` | The signature is valid and n8n accepted the event. |
-| `401` | The signature or the timestamp is not valid. |
+| Status | When                                               |
+| ------ | -------------------------------------------------- |
+| `2xx`  | The signature is valid and n8n accepted the event. |
+| `401`  | The signature or the timestamp is not valid.       |
 
 Convex treats every other outcome as a failure. It retries with exponential
 backoff, at most 5 attempts. After the last attempt the notification becomes
@@ -129,12 +129,12 @@ development or `https://<deployment>.convex.site` in the cloud.
 
 Common responses:
 
-| Status | Body | Meaning |
-| --- | --- | --- |
-| `400` | `{"error":"invalid_request","issues":[...]}` | The body failed validation. |
-| `401` | `{"error":"invalid_signature"}` | Missing, stale, or wrong signature. |
-| `404` | `{"error":"unknown_key"}` | No notification has this key. |
-| `413` | `{"error":"payload_too_large"}` | The body is larger than 16 KiB. |
+| Status | Body                                         | Meaning                             |
+| ------ | -------------------------------------------- | ----------------------------------- |
+| `400`  | `{"error":"invalid_request","issues":[...]}` | The body failed validation.         |
+| `401`  | `{"error":"invalid_signature"}`              | Missing, stale, or wrong signature. |
+| `404`  | `{"error":"unknown_key"}`                    | No notification has this key.       |
+| `413`  | `{"error":"payload_too_large"}`              | The body is larger than 16 KiB.     |
 
 ### `GET /automation/v1/overdue-loans`
 
@@ -177,11 +177,11 @@ and for overdue reminders.
 { "key": "kd7c...:2026-11-22", "status": "failed", "error": "SMTP timeout" }
 ```
 
-| Field | Rule |
-| --- | --- |
-| `key` | Required. The `key` from the webhook or from the overdue list. |
-| `status` | Required. `claimed`, `sent`, or `failed`. |
-| `error` | Optional. Short text, at most 300 characters. Convex stores it for admins. |
+| Field    | Rule                                                                       |
+| -------- | -------------------------------------------------------------------------- |
+| `key`    | Required. The `key` from the webhook or from the overdue list.             |
+| `status` | Required. `claimed`, `sent`, or `failed`.                                  |
+| `error`  | Optional. Short text, at most 300 characters. Convex stores it for admins. |
 
 Response, status `200`:
 
@@ -192,17 +192,17 @@ Response, status `200`:
 `accepted` tells n8n whether this call changed the state. `status` is the state
 after the call.
 
-| Current state | Report | Result | `accepted` |
-| --- | --- | --- | --- |
-| none (reminder key) | `claimed` | Creates the reminder as `claimed` | `true` |
-| `queued`, `dispatched`, `failed` | `claimed` | `claimed` | `true` |
-| `claimed` | `claimed` | No change | `false` |
-| `claimed` | `sent` | `sent` | `true` |
-| `claimed` | `failed` | `failed` | `true` |
-| `sent` | anything | No change | `false` |
-| `sent` | `sent` | No change | `false` |
-| `failed` | `failed` | No change | `false` |
-| `queued`, `dispatched` | `sent` or `failed` | No change | `false` |
+| Current state                    | Report             | Result                            | `accepted` |
+| -------------------------------- | ------------------ | --------------------------------- | ---------- |
+| none (reminder key)              | `claimed`          | Creates the reminder as `claimed` | `true`     |
+| `queued`, `dispatched`, `failed` | `claimed`          | `claimed`                         | `true`     |
+| `claimed`                        | `claimed`          | No change                         | `false`    |
+| `claimed`                        | `sent`             | `sent`                            | `true`     |
+| `claimed`                        | `failed`           | `failed`                          | `true`     |
+| `sent`                           | anything           | No change                         | `false`    |
+| `sent`                           | `sent`             | No change                         | `false`    |
+| `failed`                         | `failed`           | No change                         | `false`    |
+| `queued`, `dispatched`           | `sent` or `failed` | No change                         | `false`    |
 
 Rules for n8n:
 
@@ -228,12 +228,12 @@ The n8n error workflow reports a failed execution.
 }
 ```
 
-| Field | Rule |
-| --- | --- |
-| `executionId` | Required. Convex uses it to drop duplicates. |
-| `workflowName` | Required. At most 120 characters. |
-| `nodeName` | Optional. At most 120 characters. |
-| `message` | Required. Convex keeps the first 500 characters. |
+| Field          | Rule                                             |
+| -------------- | ------------------------------------------------ |
+| `executionId`  | Required. Convex uses it to drop duplicates.     |
+| `workflowName` | Required. At most 120 characters.                |
+| `nodeName`     | Optional. At most 120 characters.                |
+| `message`      | Required. Convex keeps the first 500 characters. |
 
 Response, status `200`: `{"recorded": true}`, or `{"recorded": false}` for a
 duplicate `executionId`.
