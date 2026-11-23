@@ -1,7 +1,7 @@
 {
   "version": "1.0.0",
-  "gitCommitHash": "7b49d19645ee3a1f83b5a190c3f7cd61c7225380",
-  "generatedAt": "2026-11-23T03:38:53.947Z",
+  "gitCommitHash": "466be52510afd7196e5b4eab3c3eb179da27c491",
+  "generatedAt": "2026-11-23T05:01:24.370Z",
   "files": {
     ".env.example": {
       "filePath": ".env.example",
@@ -35,12 +35,12 @@
     },
     ".prettierignore": {
       "filePath": ".prettierignore",
-      "contentHash": "0af8c16b10bc4ee5515b4f037085056fce3c5a418bac27bf608c0d07ba110f03",
+      "contentHash": "5710d01702a03216964e21a9dffdb2fdfbc2dd3aa99765bd342925cb04123327",
       "functions": [],
       "classes": [],
       "imports": [],
       "exports": [],
-      "totalLines": 10,
+      "totalLines": 11,
       "hasStructuralAnalysis": false
     },
     ".prettierrc.json": {
@@ -55,32 +55,32 @@
     },
     "AGENTS.md": {
       "filePath": "AGENTS.md",
-      "contentHash": "eaa553ba185b63f150ffa34a84f725ce0d2abcd723f04bbd27b237dd335dcd2a",
+      "contentHash": "9b3734d4b3ea784bbb8326575d7379f491772d59a105fa4af748b0180e2e6fc6",
       "functions": [],
       "classes": [],
       "imports": [],
       "exports": [],
-      "totalLines": 24,
+      "totalLines": 43,
       "hasStructuralAnalysis": true
     },
     "CLAUDE.md": {
       "filePath": "CLAUDE.md",
-      "contentHash": "5d04fb717c7b325bc82576f9f55a9d404cb243736c0d1a846a8767cac1019284",
+      "contentHash": "9f1716d292e4e88de67f00338257cb5b9e3acb5532dff1b7caa45c322bd9db1b",
       "functions": [],
       "classes": [],
       "imports": [],
       "exports": [],
-      "totalLines": 14,
+      "totalLines": 33,
       "hasStructuralAnalysis": true
     },
     "README.md": {
       "filePath": "README.md",
-      "contentHash": "ac0e9e349a03a3c7b1f01792423fa5fe0782bc6acfdb186cf3786622f08152af",
+      "contentHash": "0da125ed7c16cf9e4144a00f39162d6f22d89b9b53bae6b05edce9a55fcd12f1",
       "functions": [],
       "classes": [],
       "imports": [],
       "exports": [],
-      "totalLines": 664,
+      "totalLines": 756,
       "hasStructuralAnalysis": true
     },
     "convex/access.test.ts": {
@@ -3335,7 +3335,7 @@
     },
     "eslint.config.mjs": {
       "filePath": "eslint.config.mjs",
-      "contentHash": "d8ac423c4fa4f1e052a77ce4cce060cd41ebb98dac02ebb9efe4231903293a4f",
+      "contentHash": "a1a135a57fcb224f9997a178d6acc82a71a6641a9d207df30742fdc27a3dbb6f",
       "functions": [
         {
           "name": "rawBuilderRestriction",
@@ -3375,7 +3375,7 @@
         }
       ],
       "exports": [],
-      "totalLines": 92,
+      "totalLines": 93,
       "hasStructuralAnalysis": true
     },
     "n8n/.env.example": {
@@ -3659,12 +3659,12 @@
     },
     "package.json": {
       "filePath": "package.json",
-      "contentHash": "2de9764962eea7c4d95bf2be326ebdfe2b2026fd4ae7faa026d162e78822cb05",
+      "contentHash": "893e67d46e233add2b587cf53c57fd07cd3de5b53dde4586c08b2525a8b9fb9c",
       "functions": [],
       "classes": [],
       "imports": [],
       "exports": [],
-      "totalLines": 60,
+      "totalLines": 61,
       "hasStructuralAnalysis": true
     },
     "playwright.config.ts": {
