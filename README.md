@@ -23,6 +23,7 @@ overdue reminders from automated workflows.
 - [Environment variables](#environment-variables)
 - [Tests](#tests)
 - [Architecture](#architecture)
+- [Explore the code as a map](#explore-the-code-as-a-map)
 - [Access control](#access-control)
 - [Automation with n8n](#automation-with-n8n)
 - [Security decisions](#security-decisions)
@@ -346,6 +347,7 @@ n8n/                  Workflow JSON, init scripts, operator notes
 e2e/                  Playwright tests
 scripts/              Setup scripts for Clerk and for the automation
 docs/                 The contract, design notes, production notes
+.ua/                  A knowledge graph of this repository, made by a plugin
 ```
 
 ### Data model
@@ -386,6 +388,95 @@ a clear message.
 "Overdue" is not a stored state. A loan is overdue if it is `approved` and its
 end date is before today.
 
+## Explore the code as a map
+
+The folder [`.ua/`](.ua) holds a knowledge graph of this repository. The
+[Understand-Anything](https://github.com/Egonex-AI/Understand-Anything) plugin
+made it from the code, the documents, and the n8n workflows. A local web page
+shows the graph. Each file is a node with a summary. Each link is a relation:
+an import, a call, a test, or a document that describes the file.
+
+![The graph viewer with the file dispatch.ts selected. The panel on the right shows the summary, the tags, and the functions of the file.](docs/images/knowledge-graph.png)
+
+The graph also holds two kinds of link that no `import` statement shows:
+
+- A screen calls a Convex function through the generated `api` object, for
+  example `useMutation(api.loans.request)`.
+- Convex and n8n call each other over signed HTTP.
+
+### Open the viewer
+
+The viewer runs on your machine and reads `.ua/knowledge-graph.json`. It calls
+no language model and needs no API key. Run one of these commands in the
+repository root.
+
+| You have                                                                                     | Command                                                                                                          |
+| -------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| Claude Code with the [plugin](https://github.com/Egonex-AI/Understand-Anything#-quick-start) | `/understand-dashboard`                                                                                          |
+| Node.js only                                                                                 | `npx https://github.com/Egonex-AI/Understand-Anything/releases/download/v2.9.8/understand-anything-viewer.tgz .` |
+
+The second command downloads the viewer from the release page of the plugin
+and runs it.
+
+The terminal prints an address of this form:
+`http://127.0.0.1:5173/?token=...`. Open the full address. Without the token,
+the page shows no data.
+
+### Find your way
+
+| To do this                            | Do this                                                                                                                             |
+| ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| Learn the system in order             | Select **Start Tour** in the right panel. Each step explains one part, names its files, and names the test that proves the claim.   |
+| Follow one loan event to n8n and back | Read the tour steps about the outbox, the dispatcher, the n8n workflow, and the callback routes.                                    |
+| See what a layer holds                | Select a layer card, for example **Convex Automation Bridge**. Press `Esc` to go back.                                              |
+| Read about one file                   | Select its node. The right panel shows the summary, the functions in the file, and each connection. **Open code** shows the source. |
+| Find a file or a topic                | Type in the search box. It matches names, summaries, and tags.                                                                      |
+| Find how two files connect            | Select **Path** in the top bar. It finds a path between two nodes.                                                                  |
+| Show fewer nodes                      | Use the type buttons, for example **Code** and **Docs**, or select **Filter**.                                                      |
+| Change the view                       | **Learn** shows the layers. **Overview** shows the whole graph. **Deep Dive** shows statistics by node type and by complexity.      |
+| See the keyboard shortcuts            | Press `?`.                                                                                                                          |
+
+### Keep the graph current
+
+The graph describes one commit, and `.ua/meta.json` records which one. If
+files changed after that commit, the viewer shows a warning at the top.
+
+An update needs a language model. It runs on a developer machine, in Claude
+Code with the plugin, and not in CI.
+
+The plugin's auto-update is on in [`.ua/config.json`](.ua/config.json). The
+update starts by itself at two moments:
+
+- after a commit that Claude Code makes
+- at the start of a Claude Code session, if the graph is behind the last
+  commit
+
+A commit from a terminal starts nothing. The update then runs at the start of
+the next session. To update at once, run `/understand`.
+
+The plugin first compares each changed file with a stored fingerprint. A
+commit that adds or removes no function, class, import, or export costs no
+model call. For other commits, the plugin analyzes only the changed files.
+
+After each update, do these steps. Claude Code does them by itself, because
+[`CLAUDE.md`](CLAUDE.md) tells it to.
+
+1. Run `npm run graph:finish`. It adds the links from each screen to the
+   Convex functions it calls. The plugin cannot find those links, because
+   `convex/_generated/` is not part of the analysis. It also records the
+   analyzed commit in the graph file, where the viewer reads it.
+2. Commit the changes in `.ua/` as a separate commit.
+
+Three things to know:
+
+- A language model wrote the summaries. If a summary and the code disagree,
+  the code is correct.
+- [`.ua/.understandignore`](.ua/.understandignore) lists what the analysis
+  leaves out: generated Convex code, the lockfile, images, and every secret
+  file.
+- The first full analysis used about 2.6 million model tokens. An update costs
+  less, because it analyzes only the changed files.
+
 ## Access control
 
 The rules:
@@ -400,10 +491,11 @@ How the code enforces them:
 
 1. **Every public Convex function is built with a builder that names its
    caller.** [`convex/functions.ts`](convex/functions.ts) exports
-   `publicQuery`, `userQuery`, `userMutation`, `adminQuery`, and
-   `adminMutation`. The check runs before the handler. ESLint forbids the raw
-   `query` and `mutation` builders in every other file, so a function cannot
-   exist without a check.
+   `publicQuery`, `identityMutation`, `userQuery`, `userMutation`,
+   `adminQuery`, and `adminMutation`. `publicQuery` makes no check, and its
+   name says so. Each other builder runs its check before the handler. ESLint
+   forbids the raw `query`, `mutation`, and `action` builders in every other
+   file, so a function cannot exist without a stated caller.
 2. **The caller's identity comes from the verified token only.** No function
    takes a user ID to say who is calling.
 3. **A role check is not an ownership check.** Each handler also loads the

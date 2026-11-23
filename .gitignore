@@ -54,3 +54,9 @@ next-env.d.ts
 /playwright/.clerk/
 /blob-report/
 .clerk/
+
+# The knowledge graph in .ua/ is committed. These paths are its local scratch files.
+/.ua/intermediate/
+/.ua/tmp/
+/.ua/.trash-*/
+/.ua/diff-overlay.json

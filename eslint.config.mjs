@@ -4,7 +4,8 @@ import nextVitals from "eslint-config-next/core-web-vitals";
 import nextTs from "eslint-config-next/typescript";
 
 const RAW_BUILDER_MESSAGE =
-  "Use a builder from convex/functions.ts (publicQuery, userQuery, userMutation, adminQuery, adminMutation). " +
+  "Use a builder from convex/functions.ts (publicQuery, identityMutation, userQuery, userMutation, " +
+  "adminQuery, adminMutation). " +
   "The builder name states who can call the function and runs the access check.";
 
 const rawBuilderRestriction = (name) => ({
@@ -25,6 +26,7 @@ const eslintConfig = defineConfig([
     "test-results/**",
     "next-env.d.ts",
     "convex/_generated/**",
+    ".ua/**",
   ]),
   {
     rules: {

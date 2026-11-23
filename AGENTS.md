@@ -21,3 +21,22 @@ Convex agent skills for common tasks can be installed by running
 `npx convex ai-files install`.
 
 <!-- convex-ai-end -->
+
+<!-- knowledge-graph-start -->
+
+## Knowledge graph
+
+`.ua/` holds a knowledge graph of this repository, made by the
+Understand-Anything plugin. The graph is committed. After each update of the
+graph (`/understand`, or the plugin's auto-update after a commit), do these
+steps:
+
+1. Run `npm run graph:finish`. It adds the links from each caller to the
+   Convex functions it uses through the generated `api` and `internal`
+   objects, which the plugin cannot find. It also copies the analyzed commit
+   from `.ua/meta.json` into `.ua/knowledge-graph.json`, where the viewer
+   reads it.
+2. Commit the changes in `.ua/` as a separate commit. Do not mix them with
+   source changes.
+
+<!-- knowledge-graph-end -->
