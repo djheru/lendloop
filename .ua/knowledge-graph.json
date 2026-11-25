@@ -25,7 +25,7 @@
     ],
     "description": "LendLoop is a neighborhood tool-lending board where neighbors list tools, request loans from each other, and get notifications and overdue reminders from automated workflows.",
     "analyzedAt": "2026-11-23T05:01:13.292Z",
-    "gitCommitHash": "466be52510afd7196e5b4eab3c3eb179da27c491"
+    "gitCommitHash": "60e2ea8c50d1d73545496375ec96d5524a3e1906"
   },
   "nodes": [
     {
