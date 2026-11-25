@@ -79,6 +79,15 @@
     outline-color: var(--color-signal);
   }
 
+  /*
+   * Tailwind 4 keeps the arrow cursor on a button. The hand cursor shows
+   * that a control does something. A disabled control keeps its own cursor.
+   */
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+
   ::selection {
     background: var(--color-signal);
     color: var(--color-ink);
