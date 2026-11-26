@@ -6,6 +6,9 @@ LendLoop is a tool-lending board for a neighborhood. Neighbors list the tools
 they can lend, ask to borrow from each other, and get notifications and
 overdue reminders from automated workflows.
 
+A demonstration runs at <https://www.lendloop.app>. It sends no email. See
+[Deployment](#deployment).
+
 ![The public page: a green pegboard with the tagline and the tools that are free to borrow](docs/images/home.png)
 
 | Part                   | Technology                                                    |
@@ -15,6 +18,25 @@ overdue reminders from automated workflows.
 | Data and backend logic | Convex                                                        |
 | Workflow automation    | n8n, self-hosted with Docker                                  |
 | Tests                  | Vitest with `convex-test` and Testing Library, Playwright     |
+
+## What to look at first
+
+- **The backend enforces every access rule, and a test proves it for each
+  function.** Six builders name who can call a function. A test finds every
+  function that a browser can reach and calls it as a visitor, a member, and
+  an admin. See [Access control](#access-control).
+- **The n8n integration sends each message one time at most and shows every
+  miss.** Convex writes an outbox row in the same transaction as the change,
+  n8n must claim a message before it sends it, and each direction has its own
+  HMAC secret. See [Automation with n8n](#automation-with-n8n).
+- **Each audience gets only the fields that its task needs.** The public page
+  gets a name and a category. No query returns a member's stored email
+  address to a browser. See [Security and privacy](#security-and-privacy).
+- **The tests are the proof.** Unit tests keep coverage at 100%, and the
+  end-to-end tests use the real stack with nothing mocked. See
+  [Tests](#tests).
+- **The limits are written down.** [Known limits](#known-limits) and the
+  [production notes](docs/production.md) say what this project does not do.
 
 ## Contents
 
@@ -26,13 +48,16 @@ overdue reminders from automated workflows.
 - [Explore the code as a map](#explore-the-code-as-a-map)
 - [Access control](#access-control)
 - [Automation with n8n](#automation-with-n8n)
-- [Security decisions](#security-decisions)
-- [Data minimization decisions](#data-minimization-decisions)
+- [Security and privacy](#security-and-privacy)
 - [Design](#design)
-- [Running this in production](#running-this-in-production)
+- [Deployment](#deployment)
 - [Known limits](#known-limits)
+- [License](#license)
 
 ## Where each requirement is
+
+LendLoop was built from a written brief. This table maps each item of the
+brief to the code that does it.
 
 | Requirement                                               | Where                                                                                                                              |
 | --------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
@@ -121,11 +146,11 @@ three workflows, and publishes them.
 npm run dev
 ```
 
-| Address                 | What                                                                                             |
-| ----------------------- | ------------------------------------------------------------------------------------------------ |
-| <http://localhost:3000> | LendLoop                                                                                         |
-| <http://localhost:8025> | Mailpit: every email that n8n sends. No email leaves your machine.                               |
-| <http://localhost:5678> | n8n. The first visit asks you to create the owner account. The workflows run before you do that. |
+| Address                 | What                                                                                                  |
+| ----------------------- | ----------------------------------------------------------------------------------------------------- |
+| <http://localhost:3000> | LendLoop                                                                                              |
+| <http://localhost:8025> | Mailpit: every email that n8n sends. No email leaves your machine.                                    |
+| <http://localhost:5678> | n8n. The first visit asks you to create the owner account. Do that now. The workflows run without it. |
 
 ### Useful next steps
 
@@ -138,75 +163,26 @@ npx convex run seed:demo
 Make yourself an admin. Sign in to the app first, then run:
 
 ```bash
-npx convex run users:setRole '{"email":"you@example.com","role":"admin"}'
+npx convex run users:setRole '{"email":"user@example.com","role":"admin"}'
 ```
 
-See an overdue reminder. The app refuses a loan with dates in the past, so
-this command creates one for you. Then run the reminder workflow and look in
-Mailpit and on **My requests**.
-
-```bash
-npx convex run seed:overdueLoan '{"borrowerEmail":"you@example.com"}'
-docker compose exec -e N8N_RUNNERS_BROKER_PORT=5681 n8n \
-  n8n execute --id=lendloop-overdue > /dev/null && echo "run ok"
-```
-
-The n8n operator notes are in [`n8n/README.md`](n8n/README.md): how to edit a
-workflow, export it again without secrets, and read executions.
-
-### If your setup is different
-
-- **Convex cloud deployment.** n8n in Docker reaches Convex with no change.
-  Convex in the cloud cannot reach `localhost:5678`. Give n8n a public URL
-  with a tunnel, then run
-  `npm run setup:automation -- --webhook-url=https://<your-tunnel>/webhook/lendloop/loan-events`.
-- **Linux.** The local Convex backend listens on `127.0.0.1`. A container on
-  Linux cannot reach that address through `host.docker.internal`. Use a Convex
-  cloud deployment, or run the n8n container with host networking. This setup
-  was verified on macOS with Docker Desktop only.
+The notes in [`n8n/README.md`](n8n/README.md) show how to see an overdue
+reminder, how to edit a workflow and export it without secrets, and what to
+change for a Convex cloud deployment or for Linux.
 
 ## Environment variables
 
 No secret is in the repository. `.env.local` and `n8n/.env` are in
-`.gitignore`. The two example files document every variable.
+`.gitignore`. The setup steps create both files.
 
-### `.env.local`: read by Next.js
+| Place                 | Read by                            | Holds                                                 |
+| --------------------- | ---------------------------------- | ----------------------------------------------------- |
+| `.env.local`          | Next.js and the command-line tools | The Convex address and the Clerk keys                 |
+| The Convex deployment | Convex functions                   | The token issuer, the n8n address, two shared secrets |
+| `n8n/.env`            | Docker Compose                     | The same two secrets, the SMTP server, the time zone  |
 
-| Variable                                                                                             | Secret  | Set by               | Purpose                                                                          |
-| ---------------------------------------------------------------------------------------------------- | ------- | -------------------- | -------------------------------------------------------------------------------- |
-| `CONVEX_DEPLOYMENT`                                                                                  | No      | `npx convex dev`     | Which deployment the Convex CLI uses                                             |
-| `NEXT_PUBLIC_CONVEX_URL`                                                                             | No      | `npx convex dev`     | Convex address for the browser                                                   |
-| `NEXT_PUBLIC_CONVEX_SITE_URL`                                                                        | No      | `npx convex dev`     | Address of the Convex HTTP actions                                               |
-| `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`                                                                  | No      | You or the Clerk CLI | Identifies the Clerk application                                                 |
-| `CLERK_SECRET_KEY`                                                                                   | **Yes** | You or the Clerk CLI | Server-side Clerk calls. Also used by the setup script and the end-to-end tests. |
-| `NEXT_PUBLIC_CLERK_SIGN_IN_URL`, `NEXT_PUBLIC_CLERK_SIGN_UP_URL`                                     | No      | `.env.example`       | Paths of the sign-in pages                                                       |
-| `NEXT_PUBLIC_CLERK_SIGN_IN_FALLBACK_REDIRECT_URL`, `NEXT_PUBLIC_CLERK_SIGN_UP_FALLBACK_REDIRECT_URL` | No      | `.env.example`       | Where a person goes after sign-in                                                |
-
-### Convex deployment: read by Convex functions
-
-Convex functions do not read `.env.local`. The setup scripts set these with
-`npx convex env set`. List the names with `npx convex env list`.
-
-| Variable                  | Secret  | Set by                     | Purpose                                  |
-| ------------------------- | ------- | -------------------------- | ---------------------------------------- |
-| `CLERK_JWT_ISSUER_DOMAIN` | No      | `npm run setup:clerk`      | The only token issuer that Convex trusts |
-| `N8N_WEBHOOK_URL`         | No      | `npm run setup:automation` | Where Convex sends loan events           |
-| `LENDLOOP_WEBHOOK_SECRET` | **Yes** | `npm run setup:automation` | Convex signs webhooks to n8n with it     |
-| `LENDLOOP_API_SECRET`     | **Yes** | `npm run setup:automation` | Convex verifies calls from n8n with it   |
-
-### `n8n/.env`: read by Docker Compose
-
-| Variable                                                                                 | Secret  | Purpose                                                             |
-| ---------------------------------------------------------------------------------------- | ------- | ------------------------------------------------------------------- |
-| `N8N_ENCRYPTION_KEY`                                                                     | **Yes** | Encrypts the credentials in the n8n database                        |
-| `LENDLOOP_WEBHOOK_SECRET`                                                                | **Yes** | n8n verifies webhooks from Convex with it. Same value as in Convex. |
-| `LENDLOOP_API_SECRET`                                                                    | **Yes** | n8n signs its calls into Convex with it. Same value as in Convex.   |
-| `LENDLOOP_API_BASE_URL`                                                                  | No      | Convex HTTP actions address, as the n8n container reaches it        |
-| `LENDLOOP_APP_URL`                                                                       | No      | The link in the emails                                              |
-| `LENDLOOP_EMAIL_FROM`                                                                    | No      | The sender of the emails                                            |
-| `LENDLOOP_SMTP_HOST`, `LENDLOOP_SMTP_PORT`, `LENDLOOP_SMTP_SECURE`, `LENDLOOP_SMTP_USER` | No      | The SMTP server. The defaults point at Mailpit.                     |
-| `LENDLOOP_SMTP_PASSWORD`                                                                 | **Yes** | SMTP password. Empty for Mailpit.                                   |
-| `GENERIC_TIMEZONE`                                                                       | No      | Time zone of the daily reminder run at 09:00                        |
+[`docs/environment.md`](docs/environment.md) lists every variable: which one
+is a secret, which command sets it, and what it is for.
 
 ## Tests
 
@@ -223,11 +199,11 @@ npm run format:check  # Prettier
 
 `npm test` needs nothing running. It has three parts, one for each runtime:
 
-| Part     | Runs                                                          | With                                                           |
-| -------- | ------------------------------------------------------------- | -------------------------------------------------------------- |
-| `convex` | Every Convex function, HTTP action, and scheduled job         | `convex-test`, an in-memory Convex backend in the edge runtime |
-| `shared` | Pure logic: dates, loan rules, the notification state machine | Node.js                                                        |
-| `ui`     | Every React component in `src/components`                     | jsdom and Testing Library                                      |
+| Part     | Runs                                                                                                    | With                                                           |
+| -------- | ------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| `convex` | Every Convex function, HTTP action, and scheduled job                                                   | `convex-test`, an in-memory Convex backend in the edge runtime |
+| `shared` | Pure logic: dates, loan rules, the notification state machine, the target check of the end-to-end setup | Node.js                                                        |
+| `ui`     | Every React component in `src/components`                                                               | jsdom and Testing Library                                      |
 
 Coverage is 100% of statements, branches, functions, and lines for
 `convex/`, `shared/`, `src/lib/`, and `src/components/`. The build fails below
@@ -259,6 +235,14 @@ npm run test:e2e
   `npx convex dev` and `npm run dev` if they are not running.
 - The setup creates three Clerk test users with `+clerk_test` addresses and
   signs them in with one-time tokens. No password is stored.
+- One test account is an admin during a run. The setup gives it the role,
+  and the teardown takes the role away. A run that you stop by hand skips the
+  teardown, and the account then stays an admin until the next run ends.
+- The tests refuse a target that is not your machine. Before anything starts,
+  `playwright.config.ts` checks the app address, the Convex address, and the
+  Clerk key. Before the first write, the tests ask the Convex CLI which
+  deployment it selects. [`e2e/support/target.ts`](e2e/support/target.ts) has
+  both rules and the override.
 - The automation tests need step 5. They are skipped, with a message, if n8n
   and Mailpit do not answer.
 - The tests use your development data. They create tools with a unique code in
@@ -273,19 +257,27 @@ npm run test:e2e
 
 ### What was verified, and how
 
-| Check                                                                         | Result                                                                                                          |
-| ----------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| `npm test`                                                                    | All unit tests pass with 100% coverage                                                                          |
-| `npm run test:e2e` with the Docker stack running                              | All end-to-end tests pass, the automation tests included                                                        |
-| `npm run lint`, `npm run type-check`, `npm run format:check`, `npm run build` | Clean                                                                                                           |
-| A new clone in an empty directory                                             | `npm ci`, lint, type-check, and `npm test` pass. Setup steps 1, 2, 4, and the script of step 5 work as written. |
-| GitHub Actions on Linux                                                       | Format, lint, type-check, and `npm test` pass on every push                                                     |
-| Secrets                                                                       | None of the real secret values is in any tracked file or in any commit                                          |
+| Check                                                 | Result                                                                                                          | Last run   |
+| ----------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- | ---------- |
+| `npm test`                                            | 656 unit tests pass with 100% coverage                                                                          | 2026-11-25 |
+| `npm run lint`, `type-check`, `format:check`, `build` | Pass. The build prints one warning, which is in [Known limits](#known-issues-in-dependencies).                  | 2026-11-25 |
+| `npm run test:e2e` with the Docker stack running      | All 31 tests pass, the automation tests included                                                                | 2026-11-22 |
+| A new clone in an empty directory                     | `npm ci`, lint, type-check, and `npm test` pass. Setup steps 1, 2, 4, and the script of step 5 work as written. | 2026-11-22 |
+| GitHub Actions on Linux                               | Format, lint, type-check, and `npm test`                                                                        | Every push |
+| Secrets                                               | No secret value and no key pattern is in a tracked file or in a commit                                          | 2026-11-25 |
 
-Three independent reviews read the code after the tests were green: one of
-the Convex backend, one security audit of the integration, and one of the
-frontend. They found no way around the access rules. Their other findings are
-fixed, and each fix has a test. The limits that remain are in
+The full end-to-end run is older than the changes of 2026-11-25: the rate
+limits, the target checks, and the teardown. Unit tests cover the rate limits
+and the target checks, and the teardown ran alone against the local stack on
+2026-11-25.
+
+AI review agents (Claude Code subagents) read the code after the tests were
+green: three reviews on 2026-11-22, and on 2026-11-25 two security audits, a
+check of each claim in this file, and a review of the fixes. No round found a
+way around the access rules. The audits found that a member could send email
+without limit, that the name rules accepted a sentence, and that the test
+setup checked the app address only. The last review found three gaps in the
+fixes. All of that is fixed, with tests. What remains is in
 [Known limits](#known-limits) and in the [production notes](docs/production.md).
 
 ## Architecture
@@ -392,90 +384,18 @@ end date is before today.
 
 The folder [`.ua/`](.ua) holds a knowledge graph of this repository. The
 [Understand-Anything](https://github.com/Egonex-AI/Understand-Anything) plugin
-made it from the code, the documents, and the n8n workflows. A local web page
-shows the graph. Each file is a node with a summary. Each link is a relation:
-an import, a call, a test, or a document that describes the file.
+for Claude Code made it from the code, the documents, and the n8n workflows.
+A local viewer shows each file as a node with a summary, shows each import,
+call, test, and document as a link, and has a guided tour of the system.
 
 ![The graph viewer with the file dispatch.ts selected. The panel on the right shows the summary, the tags, and the functions of the file.](docs/images/knowledge-graph.png)
 
-The graph also holds two kinds of link that no `import` statement shows:
+To open the viewer, run `/understand-dashboard` in Claude Code with the
+plugin. [`docs/knowledge-graph.md`](docs/knowledge-graph.md) has the setup, a
+guide to the viewer, and the steps that keep the graph current.
 
-- A screen calls a Convex function through the generated `api` object, for
-  example `useMutation(api.loans.request)`.
-- Convex and n8n call each other over signed HTTP.
-
-### Open the viewer
-
-The viewer runs on your machine and reads `.ua/knowledge-graph.json`. It calls
-no language model and needs no API key. Run one of these commands in the
-repository root.
-
-| You have                                                                                     | Command                                                                                                          |
-| -------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| Claude Code with the [plugin](https://github.com/Egonex-AI/Understand-Anything#-quick-start) | `/understand-dashboard`                                                                                          |
-| Node.js only                                                                                 | `npx https://github.com/Egonex-AI/Understand-Anything/releases/download/v2.9.8/understand-anything-viewer.tgz .` |
-
-The second command downloads the viewer from the release page of the plugin
-and runs it.
-
-The terminal prints an address of this form:
-`http://127.0.0.1:5173/?token=...`. Open the full address. Without the token,
-the page shows no data.
-
-### Find your way
-
-| To do this                            | Do this                                                                                                                             |
-| ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| Learn the system in order             | Select **Start Tour** in the right panel. Each step explains one part, names its files, and names the test that proves the claim.   |
-| Follow one loan event to n8n and back | Read the tour steps about the outbox, the dispatcher, the n8n workflow, and the callback routes.                                    |
-| See what a layer holds                | Select a layer card, for example **Convex Automation Bridge**. Press `Esc` to go back.                                              |
-| Read about one file                   | Select its node. The right panel shows the summary, the functions in the file, and each connection. **Open code** shows the source. |
-| Find a file or a topic                | Type in the search box. It matches names, summaries, and tags.                                                                      |
-| Find how two files connect            | Select **Path** in the top bar. It finds a path between two nodes.                                                                  |
-| Show fewer nodes                      | Use the type buttons, for example **Code** and **Docs**, or select **Filter**.                                                      |
-| Change the view                       | **Learn** shows the layers. **Overview** shows the whole graph. **Deep Dive** shows statistics by node type and by complexity.      |
-| See the keyboard shortcuts            | Press `?`.                                                                                                                          |
-
-### Keep the graph current
-
-The graph describes one commit, and `.ua/meta.json` records which one. If
-files changed after that commit, the viewer shows a warning at the top.
-
-An update needs a language model. It runs on a developer machine, in Claude
-Code with the plugin, and not in CI.
-
-The plugin's auto-update is on in [`.ua/config.json`](.ua/config.json). The
-update starts by itself at two moments:
-
-- after a commit that Claude Code makes
-- at the start of a Claude Code session, if the graph is behind the last
-  commit
-
-A commit from a terminal starts nothing. The update then runs at the start of
-the next session. To update at once, run `/understand`.
-
-The plugin first compares each changed file with a stored fingerprint. A
-commit that adds or removes no function, class, import, or export costs no
-model call. For other commits, the plugin analyzes only the changed files.
-
-After each update, do these steps. Claude Code does them by itself, because
-[`CLAUDE.md`](CLAUDE.md) tells it to.
-
-1. Run `npm run graph:finish`. It adds the links from each screen to the
-   Convex functions it calls. The plugin cannot find those links, because
-   `convex/_generated/` is not part of the analysis. It also records the
-   analyzed commit in the graph file, where the viewer reads it.
-2. Commit the changes in `.ua/` as a separate commit.
-
-Three things to know:
-
-- A language model wrote the summaries. If a summary and the code disagree,
-  the code is correct.
-- [`.ua/.understandignore`](.ua/.understandignore) lists what the analysis
-  leaves out: generated Convex code, the lockfile, images, and every secret
-  file.
-- The first full analysis used about 2.6 million model tokens. An update costs
-  less, because it analyzes only the changed files.
+A language model wrote the summaries. If a summary and the code disagree, the
+code is correct.
 
 ## Access control
 
@@ -494,8 +414,10 @@ How the code enforces them:
    `publicQuery`, `identityMutation`, `userQuery`, `userMutation`,
    `adminQuery`, and `adminMutation`. `publicQuery` makes no check, and its
    name says so. Each other builder runs its check before the handler. ESLint
-   forbids the raw `query`, `mutation`, and `action` builders in every other
-   file, so a function cannot exist without a stated caller.
+   refuses the raw `query`, `mutation`, and `action` builders in every other
+   file. A lint rule can be turned off, so a test is the guarantee:
+   [`convex/access.test.ts`](convex/access.test.ts) fails if a function that
+   a browser can call has no access rule in the test.
 2. **The caller's identity comes from the verified token only.** No function
    takes a user ID to say who is calling.
 3. **A role check is not an ownership check.** Each handler also loads the
@@ -574,91 +496,55 @@ posts the failed execution to Convex, and the admin page lists it.
 
 ### Reliability
 
-| Risk                                                      | What happens                                                                                                                                                                                   |
-| --------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| n8n is down when a loan changes                           | Convex retries the webhook 5 times with backoff: 30 s, 2 min, 8 min, 32 min. Then the notification is `undeliverable` and the admin page shows it with the reason. An admin can send it again. |
-| Convex sends the same event twice                         | n8n must claim each key before it sends. Convex accepts one claim. The second run sends nothing.                                                                                               |
-| n8n retries a write-back                                  | The same report gets the same answer again, so a retry after a lost response still leads to one send. A report that is older than the last one is refused.                                     |
-| The reminder workflow runs twice on one day               | Convex keeps one reminder for each loan and day, and it accepts one claim for it. The second run gets an empty list or a refused claim.                                                        |
-| The email server fails                                    | The email node retries 3 times. Then n8n reports `failed`. A reminder is tried again on the next run. For a loan event, an admin can send it again.                                            |
-| A Convex call from n8n fails                              | The HTTP node retries 3 times. Then the execution fails, the error workflow reports it, and the admin page shows it. In the reminder loop, one failing loan does not stop the others.          |
-| n8n stops between the claim and the result                | The notification stays `claimed`. After 10 minutes the admin page shows it. The message may have gone out, so a person decides whether to send again.                                          |
-| Convex loses the run that delivers a webhook              | Convex runs a scheduled action at most one time. A job every 15 minutes finds a loan event that has waited longer than any backoff and starts a new delivery.                                  |
-| The tool comes back while the reminder run is in progress | Convex refuses the claim for a loan that is no longer out. No reminder goes to a person who returned the tool a minute ago.                                                                    |
-| Convex is down too                                        | The error workflow fails as well. Both executions stay in the n8n execution list with the status Error.                                                                                        |
-
 The design gives at-most-once delivery for each message, with every miss
 visible. For a reminder to a neighbor, a duplicate is worse than a delay, and
 the next day brings a new reminder anyway.
 
-## Security decisions
+- **n8n is down.** Convex tries the webhook 5 times in about 43 minutes. Then the
+  admin page shows the notification as undeliverable, with the reason, and an
+  admin can send it again.
+- **An event arrives twice, or a workflow runs twice.** n8n must claim each
+  message before it sends it, and Convex accepts one claim.
+- **n8n stops between the claim and the send.** The admin page shows the
+  message after 10 minutes. It may have gone out, so a person decides.
+- **The tool comes back during the reminder run.** Convex refuses the claim
+  for a loan that is no longer out.
 
-### Authentication and authorization
+The contract lists all ten [failure modes](docs/automation-contract.md#failure-modes).
 
-- Convex functions enforce every rule. See [Access control](#access-control).
-- Every public function declares the exact shape that it returns. Convex
-  rejects a response with an extra field, so a later change cannot leak a
-  field by accident. A test fails if a function has no such declaration.
-- The Clerk token for Convex carries five claims and lives for 5 minutes.
-  Convex accepts tokens from one issuer and one audience only.
-- Convex creates a member only from a token that states a verified email
-  address. A token without that claim is refused.
-- Expected failures reach the client as a code and a message. Unexpected
-  errors reach the client with no detail.
+## Security and privacy
 
-### The integration
+The main decisions are here. [`docs/security.md`](docs/security.md) has the
+full list and says where each rule stops.
 
-- Every request between Convex and n8n has an HMAC-SHA256 signature and a
-  timestamp. The receiver rejects a request that is more than 5 minutes old.
-- Inside those 5 minutes, a captured report that someone sends again does
-  nothing: Convex orders the reports of one notification by their signed
-  timestamp and refuses one that is older than the last.
-- Each direction has its own secret. A leak of one secret does not let anyone
-  forge messages in the other direction.
-- Both sides verify the signature over the raw bytes, before any parsing, and
-  compare in constant time.
-- The signature of a call into Convex covers the method and the path. A
-  signature for the read endpoint cannot authorize a write.
-- n8n cannot create a notification. Convex creates each one, with a random
-  key, and n8n can only move it from claimed to sent or failed. n8n cannot
-  mark a message as sent that it did not claim, and it cannot claim a reminder
-  for a loan that is not out.
-- Names from members cannot carry a message into an email. Convex accepts a
-  person's name only if it is made of letters, and a tool name only if it
-  contains no link and no address. n8n cuts each field to one line.
-- The HTTP API validates each body with a strict schema. An unknown field is
-  an error. A body over 16 KiB is refused, by its declared size before it is
-  read.
-- The end-to-end test setup refuses to create its admin test account on a
-  host that is not local.
+- **Convex enforces every rule.** The UI and the page gate in Next.js are
+  conveniences. See [Access control](#access-control).
+- **Every public function declares the exact shape that it returns.** Convex
+  rejects a response with an extra field, so a later change cannot leak one.
+- **A member exists only for a verified email address.** The Clerk token for
+  Convex carries five claims and lives for 5 minutes.
+- **Convex and n8n sign every request**, with HMAC-SHA256, a timestamp, and
+  one secret for each direction. A signature for a read cannot authorize a
+  write.
+- **n8n has no power over state.** It cannot create a notification, and it
+  cannot mark a message as sent that it did not claim.
+- **Text from members is limited before it goes into an email.** A first name
+  is letters, three words at most. A name with a link or an address is
+  refused, also when the host name is not in Latin letters. A tool name is
+  still free text.
+- **Abuse has two bounds.** Caps keep every query bounded: 50 listings and 20
+  open requests. A rate limit stops a loop of ask and cancel, or of list and
+  delete: 10 in one go, 20 more over a day. It counts accounts, not people.
+- **No secret is in the repository or in a workflow file.** The setup scripts
+  generate the secrets and never print them. n8n keeps them in encrypted
+  credentials.
+- **Every response has headers** against framing, content type guessing, and
+  referrer leaks. A content security policy for scripts is not done.
+- **The end-to-end tests refuse a target that is not on the same machine.**
+  Their setup makes a test account an admin, and the teardown takes the role
+  away. An override exists for a deployment that holds no real data.
 
-### Secrets
-
-- Convex reads secrets from deployment variables. n8n reads them from
-  encrypted credentials. Workflows cannot read environment variables: the n8n
-  setting that blocks this stays on.
-- No Code node in n8n sees a secret. The n8n Crypto node computes each HMAC
-  from a credential.
-- The exported workflow files refer to credentials by ID. The export script
-  stops if a file contains a secret value.
-- Both sides refuse a secret shorter than 32 characters. Convex closes the
-  HTTP API with status 503 if the secret is missing.
-- The setup scripts generate the secrets, never print them, and pass them to
-  the Convex CLI on standard input, not on the command line.
-
-### Limits
-
-- A member can list 50 tools and have 20 open requests. A tool can have 20
-  open requests. These caps bound abuse and keep every query bounded.
-- All list queries use an index and return a bounded number of rows.
-
-### Not done here
-
-Rate limits for each member, a content security policy, and
-an audit trail of admin actions are in the
-[production notes](docs/production.md).
-
-## Data minimization decisions
+### Who gets which data
 
 Each audience gets the fields that its task needs.
 
@@ -670,30 +556,10 @@ Each audience gets the fields that its task needs.
 | Admin                            | Full names, all loans and listings, automation failures                                              | Email addresses, message recipients                                                     |
 | n8n, loan event                  | The recipient's email address and first name, the tool name, the dates, the other party's first name | User IDs, the loan ID, family names, the description, the other party's contact details |
 | n8n, overdue list                | The same, for the borrower only, with a random key                                                   | The loan ID, the lender's contact details                                               |
-| Convex, from an n8n error report | Workflow name, node name, the error text with email addresses redacted                               | Execution data, recipients                                                              |
+| Convex, from an n8n error report | Workflow name, node name, and the error text. n8n replaces each email address in the text first.     | Execution data, recipients                                                              |
 
-More decisions:
-
-- **A display name never comes from an email address.** A member with no
-  name in Clerk is shown as "Neighbor". The part of an address before the at
-  sign is most of the address.
-- **Convex stores the email address for one purpose:** as the recipient of
-  that person's own notifications. No query returns it to a browser, not even
-  to its owner or to an admin.
-- **The outbox stores references, not messages.** A queued notification holds
-  the IDs of the loan and the recipient. Convex builds the webhook body at
-  send time, so no copy of an email address waits in a queue.
-- **A response has no field that no screen shows.** A review found four such
-  fields, for example the start date of another member's loan. They are gone.
-- **The Clerk token carries five claims:** the audience, the name, the given
-  name, the email address, and whether the address is verified.
-- **Automation records expire.** A daily job deletes notification records
-  after 90 days and error records after 30 days. n8n deletes its execution
-  data after 14 days.
-- **A deleted listing is deleted.** Loan history keeps the tool name and
-  nothing else of the listing.
-- **Emails are plain text** with one sentence, the dates, and a link to the
-  app. They contain no tracking.
+No query returns a member's stored email address to a browser, not even to
+its owner or to an admin. A display name never comes from an email address.
 
 ## Design
 
@@ -711,22 +577,35 @@ loan leaves its outline, with the date it is due back.
 The design notes, with the palette, the typefaces, and the accessibility
 decisions, are in [`docs/design.md`](docs/design.md).
 
-## Running this in production
+## Deployment
 
-The short list. [`docs/production.md`](docs/production.md) has the reasons.
+A demonstration runs at <https://www.lendloop.app>.
 
-1. Use a Convex production deployment and a Clerk production instance.
-2. Sync users from Clerk with a webhook, so that a profile change or an
+| Part          | Where                       | State                                                                                                                     |
+| ------------- | --------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| Next.js app   | Vercel                      | Each push to `main` deploys. The build pushes the Convex functions first.                                                 |
+| Convex        | A production deployment     | Live                                                                                                                      |
+| Sign-in       | A Clerk production instance | Live. Anyone can sign up.                                                                                                 |
+| n8n and email | Not deployed                | No email is sent. Convex marks each loan event as undeliverable, with the reason, and the admin page shows the newest 20. |
+
+The demonstration is open. A stranger can sign up and list a tool, and the
+name of that tool then shows on the public page.
+
+Before real neighbors use it, the first changes are:
+
+1. Deploy n8n with HTTPS, or use n8n Cloud, and send email through a provider
+   with SPF, DKIM, and bounce handling.
+2. Limit who can sign up.
+3. Sync users from Clerk with a webhook, so that a profile change or an
    account deletion reaches Convex without a sign-in.
-3. Run n8n in queue mode with Postgres, external task runners, HTTPS, and
-   single sign-on for the editor. Or use n8n Cloud.
-4. Send email through a provider with SPF, DKIM, and bounce handling.
-5. Keep secrets in a secret manager and rotate them with an overlap window.
-6. Add a rate limit for each member to the mutations.
-7. Send alerts for undeliverable notifications and failed workflow runs.
-8. Give each neighborhood a time zone.
-9. Add account deletion and data export for members.
-10. Run the end-to-end tests in CI against a preview deployment.
+4. Keep secrets in a secret manager and rotate them with an overlap window.
+5. Send alerts for undeliverable notifications and failed workflow runs.
+6. Add account deletion and data export for members.
+7. Run the end-to-end tests in CI against a preview deployment, and make the
+   production deployment wait for CI.
+
+[`docs/production.md`](docs/production.md) has the full list with the reason
+for each item.
 
 ## Known limits
 
@@ -738,18 +617,29 @@ The short list. [`docs/production.md`](docs/production.md) has the reasons.
   of UTC can still choose their own today.
 - **The reminder run handles 100 overdue loans.** A second run on the same day
   handles the next 100, up to 500 a day.
-- **A failed loan notification waits for an admin.** n8n retries the email
+- **A failed loan notification waits for an admin.** n8n tries the email
   three times. After that, nothing sends it again until an admin does.
 - **Member lists are bounded.** "My requests" shows the newest 30 open, 30
   active, and 35 finished loans.
 - **Local n8n on Linux needs a different network setup.** See
-  [If your setup is different](#if-your-setup-is-different).
+  [`n8n/README.md`](n8n/README.md#if-your-setup-is-different).
+- **The rate limit counts accounts, not people.** Sign-up is open, and each
+  new account has its own allowance.
+- **Names are filtered, not reviewed.** The filter removes links and
+  sentences. A tool name is still free text that other members see.
+- **A member can learn when an approved loan starts, if it has not started.**
+  The server accepts a request for earlier dates and refuses a request for
+  dates inside the loan. The board shows the return date only.
 
 ### Known issues in dependencies
 
-| Issue                                                                                                                                                              | Status                    | Effect here                                                                                                                                 |
-| ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| n8n Schedule Trigger can fire twice in the hour that repeats when daylight saving time ends ([n8n #42070](https://github.com/n8n-io/n8n/issues/42070), 2 comments) | Closed as not planned     | None. The reminder runs at 09:00, outside that hour, and a second run sends nothing because Convex accepts one claim for each loan and day. |
-| n8n 2.48 logs that the internal task runner mode is deprecated                                                                                                     | Open upstream             | None in development. Production uses external runners. See the production notes.                                                            |
-| `npm audit` reports a moderate advisory in `minimatch` ([GHSA-g3hv-75wg-m249](https://github.com/advisories/GHSA-g3hv-75wg-m249))                                  | No fix available upstream | None in production. It comes in through the lint tooling only. `npm audit --omit=dev` reports nothing.                                      |
-| Next.js warns that it has no fallback font metrics for Big Shoulders                                                                                               | Cosmetic                  | The headline can shift by a few pixels when the web font loads.                                                                             |
+| Issue                                                                                                                                                  | Status                    | Effect here                                                                                                                                 |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| n8n Schedule Trigger can fire twice in the hour that repeats when daylight saving time ends ([n8n #42070](https://github.com/n8n-io/n8n/issues/42070)) | Closed as not planned     | None. The reminder runs at 09:00, outside that hour, and a second run sends nothing because Convex accepts one claim for each loan and day. |
+| n8n 2.48 logs that the internal task runner mode is deprecated                                                                                         | Open upstream             | None in development. Production uses external runners. See the production notes.                                                            |
+| `npm audit` reports a moderate advisory in `minimatch` ([GHSA-g3hv-75wg-m249](https://github.com/advisories/GHSA-g3hv-75wg-m249))                      | No fix available upstream | None in production. It comes in through the lint tooling only. `npm audit --omit=dev` reports nothing.                                      |
+| Next.js warns that it has no fallback font metrics for Big Shoulders                                                                                   | Cosmetic                  | The headline can shift by a few pixels when the web font loads.                                                                             |
+
+## License
+
+[MIT](LICENSE)

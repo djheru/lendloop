@@ -307,3 +307,30 @@ duplicate `executionId`.
 
 Do not put recipient data in `message`. The n8n error workflow replaces every
 email address in the error text with `[redacted]`.
+
+## Failure modes
+
+The design gives at-most-once delivery for each message, with every miss
+visible. For a reminder to a neighbor, a duplicate is worse than a delay, and
+the next day brings a new reminder anyway.
+
+| Risk                                                      | What happens                                                                                                                                                                                                        |
+| --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| n8n is down when a loan changes                           | Convex tries the webhook 5 times and waits longer after each failure: 30 s, 2 min, 8 min, 32 min. Then the notification is `undeliverable` and the admin page shows it with the reason. An admin can send it again. |
+| Convex sends the same event twice                         | n8n must claim each key before it sends. Convex accepts one claim. The second run sends nothing.                                                                                                                    |
+| n8n retries a write-back                                  | The same report gets the same answer again, so a retry after a lost response still leads to one send. A report that is older than the last one is refused.                                                          |
+| The reminder workflow runs twice on one day               | Convex keeps one reminder for each loan and day, and it accepts one claim for it. The second run gets an empty list or a refused claim.                                                                             |
+| The email server fails                                    | The email node tries 3 times. Then n8n reports `failed`. A reminder is tried again on the next run. For a loan event, an admin can send it again.                                                                   |
+| A Convex call from n8n fails                              | The HTTP node tries 3 times. Then the execution fails, the error workflow reports it, and the admin page shows it. In the reminder loop, one failing loan does not stop the others.                                 |
+| n8n stops between the claim and the result                | The notification stays `claimed`. After 10 minutes the admin page shows it. The message may have gone out, so a person decides whether to send again.                                                               |
+| Convex loses the run that delivers a webhook              | Convex runs a scheduled action at most one time. A job every 15 minutes finds a loan event that has waited longer than any backoff and starts a new delivery.                                                       |
+| The tool comes back while the reminder run is in progress | Convex refuses the claim for a loan that is no longer out. No reminder goes to a person who returned the tool a minute ago.                                                                                         |
+| Convex is down too                                        | The error workflow fails as well. Both executions stay in the n8n execution list with the status Error.                                                                                                             |
+
+Two edges of the claim rule:
+
+- Convex reads two reports with the same key, the same status, and the same
+  millisecond timestamp as one report and its retry. Two runs that claim one
+  message in the same millisecond are both accepted.
+- The read endpoint has no single-use value. A captured, signed request for
+  the overdue list works again for 5 minutes. HTTPS is what stops the capture.

@@ -90,6 +90,40 @@ The first visit to <http://localhost:5678> shows **Set up owner account**. The
 workflows run before you do that. The account you create owns the imported
 workflows and credentials.
 
+Create the owner account before any other machine can reach n8n. Until the
+account exists, the first person who opens the address can create it and then
+owns the instance. Docker Compose binds the port to `127.0.0.1` for that
+reason. If you use a tunnel, forward only the path `/webhook/lendloop/`.
+
+## See an overdue reminder
+
+The app refuses a loan with dates in the past, so this command creates one
+for you. Then run the reminder workflow and look in Mailpit and on
+**My requests**.
+
+```bash
+npx convex run seed:overdueLoan '{"borrowerEmail":"user@example.com"}'
+docker compose exec -e N8N_RUNNERS_BROKER_PORT=5681 n8n \
+  n8n execute --id=lendloop-overdue > /dev/null && echo "run ok"
+```
+
+## If your setup is different
+
+- **Convex cloud deployment.** n8n in Docker reaches Convex with no change.
+  Convex in the cloud cannot reach `localhost:5678`, so n8n needs a public
+  address from a tunnel. Do these steps in this order:
+  1. Create the n8n owner account at <http://localhost:5678>. Until it
+     exists, the first person who opens the public address can create it and
+     then owns your n8n.
+  2. Start the tunnel. Forward only the path `/webhook/lendloop/` if your
+     tunnel can do that.
+  3. Run
+     `npm run setup:automation -- --webhook-url=https://<your-tunnel>/webhook/lendloop/loan-events`.
+- **Linux.** The local Convex backend listens on `127.0.0.1`. A container on
+  Linux cannot reach that address through `host.docker.internal`. Use a Convex
+  cloud deployment, or run the n8n container with host networking. This setup
+  was verified on macOS with Docker Desktop only.
+
 ## Known n8n behavior
 
 - A daily Schedule Trigger can fire two times in the hour that repeats when daylight saving time ends ([n8n issue 42070](https://github.com/n8n-io/n8n/issues/42070), closed as not planned). 09:00 is outside that hour. A second run is also harmless, because Convex accepts the `claimed` report for a reminder only one time.

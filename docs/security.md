@@ -1,0 +1,153 @@
+# Security and data decisions
+
+This file lists each security decision and each data decision, and says where
+each rule stops. The README has the short version.
+
+## Security decisions
+
+### Authentication and authorization
+
+- Convex functions enforce every rule. See [Access control](../README.md#access-control).
+- Every public function declares the exact shape that it returns. Convex
+  rejects a response with an extra field, so a later change cannot leak a
+  field by accident. A test fails if a function has no such declaration.
+- The Clerk token for Convex carries five claims and lives for 5 minutes.
+  Convex accepts tokens from one issuer and one audience only.
+- Convex creates a member only from a token that states a verified email
+  address. A token without that claim is refused.
+- Expected failures reach the client as a code and a message. Unexpected
+  errors reach the client with no detail.
+- If `CLERK_AUTHORIZED_PARTIES` is set, Clerk refuses a session token that
+  another origin asked for. The variable holds the list of origins. This
+  guards the page gate in Next.js. The Convex checks do not depend on it. To
+  set the variable on a deployment is a step in the
+  [production notes](production.md).
+
+### The integration
+
+- Every request between Convex and n8n has an HMAC-SHA256 signature and a
+  timestamp. The receiver rejects a request that is more than 5 minutes old.
+- Inside those 5 minutes, a captured report that someone sends again changes
+  nothing: Convex orders the reports of one notification by their signed
+  timestamp and refuses one that is older than the last. The read endpoint
+  has no such order, so a captured request for the overdue list works again
+  until it is 5 minutes old. HTTPS is what stops the capture.
+- Each direction has its own secret. A leak of one secret does not let anyone
+  forge messages in the other direction.
+- Both sides compute the signature over the raw bytes of the body and compare
+  in constant time. Convex does this before it parses the body. n8n parses
+  JSON before a workflow starts, so the workflow checks the raw bytes that n8n
+  kept.
+- The signature of a call into Convex covers the method and the path. A
+  signature for the read endpoint cannot authorize a write.
+- n8n cannot create a notification. Convex creates each one, with a random
+  key, and n8n can only move it from claimed to sent or failed. n8n cannot
+  mark a message as sent that it did not claim, and it cannot claim a reminder
+  for a loan that is not out.
+- The HTTP API validates each body with a strict schema. An unknown field is
+  an error. A body over 16 KiB is refused: by its declared size before Convex
+  reads it, and by its real size after.
+
+### Text from members
+
+First names and tool names go into the emails that LendLoop sends to other
+members, so the server limits what they can carry.
+
+- A first name is made of letters and has three words at most. A hyphen
+  does not join two words into one.
+- A name or a tool name with a link or an email address is refused. The rule
+  also reads a host name that is not in Latin letters, with the marks that
+  many scripts put on a letter.
+- n8n cuts each field to one line.
+
+These rules remove links, and they remove a sentence from a first name. They
+do not remove a message: a tool name is free text, and a phrase of three
+words can pass as a first name.
+
+### Limits
+
+- A member can list 50 tools and have 20 open requests. A tool can have 20
+  open requests. These caps keep every query bounded.
+- A rate limit counts what the caps cannot. A member can send 10 requests in
+  one go and gets 20 more over a day, and the same for new listings. A member
+  who asks and cancels in a loop cannot fill a lender's inbox. The count
+  belongs to one account, so it does not stop a person with many accounts.
+- Every list query returns a bounded number of rows. Most have a fixed
+  limit. For the two paged queries, the server refuses a request for more
+  than 100 rows, and it refuses a result of more than 200 rows.
+- The second check exists because a caller can also name the end of a page.
+  Convex then reads up to that point, whatever the page size says, and the
+  live-update client needs this to split a page. The check comes after the
+  read. Convex's own limit on what one query reads bounds that work.
+
+### Secrets
+
+- Convex reads secrets from deployment variables. n8n reads them from
+  encrypted credentials. Workflows cannot read environment variables: the n8n
+  setting that blocks this stays on.
+- No Code node in n8n sees a secret. The n8n Crypto node computes each HMAC
+  from a credential.
+- The exported workflow files refer to credentials by ID. The export script
+  stops if a file contains a secret value.
+- Both sides refuse a secret shorter than 32 characters. Convex closes the
+  HTTP API with status 503 if the secret is missing.
+- The setup scripts generate the secrets, never print them, and pass them to
+  the Convex CLI on standard input, not on the command line.
+
+### The browser and the test setup
+
+- Every response has headers that forbid a frame on another site, stop the
+  browser from guessing a content type, and keep the full address out of the
+  referrer that other sites see. The live site also sends HSTS, which
+  Vercel adds (checked on 2026-11-25).
+- The end-to-end tests make a test account an admin, and their teardown
+  takes the role away. Two checks keep that off a real deployment. Before
+  anything starts, the tests refuse an app or a Convex deployment that is not
+  on the same machine, and a Clerk production key. Before the first write,
+  they ask the Convex CLI which deployment it selects, and refuse one that
+  the app does not use. An override exists for a deployment that holds no
+  real data. It does not change the rule for the Clerk key.
+
+### Not done here
+
+A content security policy for scripts, a limit on who can sign up, and an
+audit trail of admin actions are in the
+[production notes](production.md).
+
+## Data minimization decisions
+
+Each audience gets the fields that its task needs.
+
+| Audience                         | Gets                                                                                                 | Does not get                                                                            |
+| -------------------------------- | ---------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| Visitor, public page             | Tool name and category                                                                               | Owner, description, condition, IDs, tools on loan                                       |
+| Member, the board                | Tool details, the owner's first name, the Trusted Lender mark, the return date of a tool on loan     | Family names, email addresses, who has a tool that is on loan and since when            |
+| The two parties of a loan        | The other party's first name                                                                         | The other party's email address and family name                                         |
+| Admin                            | Full names, all loans and listings, automation failures                                              | Email addresses, message recipients                                                     |
+| n8n, loan event                  | The recipient's email address and first name, the tool name, the dates, the other party's first name | User IDs, the loan ID, family names, the description, the other party's contact details |
+| n8n, overdue list                | The same, for the borrower only, with a random key                                                   | The loan ID, the lender's contact details                                               |
+| Convex, from an n8n error report | Workflow name, node name, and the error text. n8n replaces each email address in the text first.     | Execution data, recipients                                                              |
+
+More decisions:
+
+- **A display name never comes from an email address.** A member with no
+  name in Clerk is shown as "Neighbor". The part of an address before the at
+  sign is most of the address.
+- **Convex stores the email address for one purpose:** as the recipient of
+  that person's own notifications. No query returns it to a browser, not even
+  to its owner or to an admin.
+- **The outbox stores references, not messages.** A queued notification holds
+  the IDs of the loan and the recipient. Convex builds the webhook body at
+  send time, so no copy of an email address waits in a queue.
+- **The goal is a response with no field that no screen shows.** A review
+  found four such fields, for example the start date of another member's
+  loan. They are gone.
+- **The Clerk token carries five claims:** the audience, the name, the given
+  name, the email address, and whether the address is verified.
+- **Automation records expire.** A daily job deletes notification records
+  after 90 days and error records after 30 days. n8n deletes its execution
+  data after 14 days, which is its default.
+- **A deleted listing is deleted.** Loan history keeps the tool name and
+  nothing else of the listing.
+- **Emails are plain text** with one sentence, the dates, and a link to the
+  app. They contain no tracking.
