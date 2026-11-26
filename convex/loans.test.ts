@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { api } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import { MAX_OPEN_REQUESTS_PER_BORROWER } from "./model/loans";
+import { RATE_LIMITS } from "./model/rateLimits";
 import { MAX_PENDING_REQUESTS_PER_TOOL } from "./model/tools";
 import {
   DRILL,
@@ -154,6 +155,93 @@ describe("loans.request", () => {
     }));
 
     await expectAppError(sam.as.mutation(api.loans.request, { toolId, ...JUNE_12_TO_14 }), "LIMIT_REACHED");
+  });
+});
+
+describe("the rate limit on loans.request", () => {
+  const MINUTE_MS = 60_000;
+  const BURST = RATE_LIMITS.requestLoan.capacity;
+
+  /** Ada lists a drill. Sam and Bo can ask for it. */
+  const drillAndTwoBorrowers = async (t: TestConvex) => {
+    const ada = await signIn(t, "ada");
+    const sam = await signIn(t, "sam");
+    const bo = await signIn(t, "bo");
+    const toolId = await listTool(ada);
+    return { ada, sam, bo, toolId };
+  };
+
+  const ask = (member: Member, toolId: Id<"tools">) =>
+    member.as.mutation(api.loans.request, { toolId, ...JUNE_12_TO_14 });
+
+  /** Each round leaves no open request, so the caps on open requests never apply. */
+  const askAndCancel = async (member: Member, toolId: Id<"tools">, rounds: number) => {
+    for (let round = 0; round < rounds; round += 1) {
+      const loanId = await ask(member, toolId);
+      await member.as.mutation(api.loans.cancel, { loanId });
+    }
+  };
+
+  const emailsQueuedFor = (t: TestConvex, lenderId: Id<"users">) =>
+    t.run(async (ctx) => {
+      const rows = await ctx.db.query("notifications").take(200);
+      return rows.filter((row) => row.recipientId === lenderId).length;
+    });
+
+  it("stops a member who asks and cancels in a loop, so the lender gets no more email", async () => {
+    const t = setup();
+    const { ada, sam, toolId } = await drillAndTwoBorrowers(t);
+    await askAndCancel(sam, toolId, BURST);
+    const queuedBefore = await emailsQueuedFor(t, ada.userId);
+
+    await expectAppError(ask(sam, toolId), "RATE_LIMITED");
+
+    // One request and one cancellation for each round, and nothing for the refused request.
+    expect(queuedBefore).toBe(BURST * 2);
+    expect(await emailsQueuedFor(t, ada.userId)).toBe(queuedBefore);
+  });
+
+  it("tells the member how long to wait and accepts a request after that time", async () => {
+    const t = setup();
+    const { sam, toolId } = await drillAndTwoBorrowers(t);
+    await askAndCancel(sam, toolId, BURST);
+
+    // 20 requests come back over a day: one each 72 minutes.
+    await expect(ask(sam, toolId)).rejects.toMatchObject({
+      data: { code: "RATE_LIMITED", message: expect.stringContaining("Try again in 72 minutes.") },
+    });
+
+    vi.setSystemTime(Date.now() + 71.5 * MINUTE_MS);
+    await expect(ask(sam, toolId)).rejects.toMatchObject({
+      data: { code: "RATE_LIMITED", message: expect.stringContaining("Try again in 1 minute.") },
+    });
+
+    vi.setSystemTime(Date.now() + MINUTE_MS);
+    const loanId = await ask(sam, toolId);
+    expect((await getLoan(t, loanId))?.status).toBe("requested");
+  });
+
+  it("does not count a request that the server refused for another reason", async () => {
+    const t = setup();
+    const { sam, toolId } = await drillAndTwoBorrowers(t);
+    const pastDates = { toolId, startDate: "2026-06-01", endDate: "2026-06-02" };
+    for (let attempt = 0; attempt <= BURST; attempt += 1) {
+      await expectAppError(sam.as.mutation(api.loans.request, pastDates), "INVALID_ARGUMENT");
+    }
+
+    // The whole allowance is still there.
+    await askAndCancel(sam, toolId, BURST);
+    await expectAppError(ask(sam, toolId), "RATE_LIMITED");
+  });
+
+  it("counts each member alone", async () => {
+    const t = setup();
+    const { sam, bo, toolId } = await drillAndTwoBorrowers(t);
+    await askAndCancel(sam, toolId, BURST);
+    await expectAppError(ask(sam, toolId), "RATE_LIMITED");
+
+    const loanId = await ask(bo, toolId);
+    expect((await getLoan(t, loanId))?.borrowerId).toBe(bo.userId);
   });
 });
 

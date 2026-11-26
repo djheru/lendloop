@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { api } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import { STALLED_AFTER_MS } from "../shared/notifications";
+import { MAX_PAGE_ROWS, MAX_PAGE_SIZE } from "./model/pagination";
 import {
   expectAppError,
   JUNE_12_TO_14,
@@ -34,6 +35,38 @@ const neighborhood = async (t: TestConvex) => {
 };
 
 describe("admin.listLoans", () => {
+  it("refuses a result that holds more rows than any page of the app", async () => {
+    const t = setup();
+    const root = await signInAdmin(t);
+    const ada = await signIn(t, "ada");
+    const toolId = await listTool(ada);
+    await t.run(async (ctx) => {
+      for (let index = 0; index <= MAX_PAGE_ROWS; index += 1) {
+        await ctx.db.insert("loans", {
+          toolId,
+          toolName: "Filler",
+          lenderId: ada.userId,
+          borrowerId: root.userId,
+          ...JUNE_20_TO_22,
+          status: "cancelled",
+        });
+      }
+    });
+    // In the test backend, this value means "to the end of the table".
+    const toTheEnd = { numItems: 1, cursor: null, endCursor: "_end_cursor" };
+    await expectAppError(root.as.query(api.admin.listLoans, { paginationOpts: toTheEnd }), "LIMIT_REACHED");
+  });
+
+  it("refuses a page that is larger than the limit", async () => {
+    const t = setup();
+    const root = await signInAdmin(t);
+    await expectAppError(
+      root.as.query(api.admin.listLoans, { paginationOpts: { numItems: MAX_PAGE_SIZE + 1, cursor: null } }),
+      "INVALID_ARGUMENT",
+      "paginationOpts.numItems",
+    );
+  });
+
   it("shows every loan with both names, newest first", async () => {
     const t = setup();
     const { root, activeLoanId, openLoanId } = await neighborhood(t);

@@ -16,9 +16,10 @@ import { loanStatusValidator } from "../validators";
 import { isAdmin } from "./auth";
 import { appError } from "./errors";
 import { enqueueLoanEvent, loadLoanActivity, loanActivityValidator } from "./notifications";
+import { consumeRateLimit } from "./rateLimits";
 import { MAX_PENDING_REQUESTS_PER_TOOL } from "./tools";
 
-/** A cap on open requests for each borrower. It bounds abuse and the checks below. */
+/** A cap on open requests for each borrower. It bounds the checks below. */
 export const MAX_OPEN_REQUESTS_PER_BORROWER = 20;
 
 /** How many loans of each status one list query returns, newest first. */
@@ -130,6 +131,10 @@ export const createRequest = async (
   if (toolRequests.length >= MAX_PENDING_REQUESTS_PER_TOOL) {
     throw appError("LIMIT_REACHED", "This tool has too many open requests. Try again later.");
   }
+
+  // The caps above count open requests only. This one counts every request,
+  // so a member who asks and cancels in a loop cannot fill the lender's inbox.
+  await consumeRateLimit(ctx, "requestLoan", borrower._id);
 
   const loanId = await ctx.db.insert("loans", {
     toolId: tool._id,

@@ -2,6 +2,8 @@ import { paginationOptsValidator, paginationResultValidator } from "convex/serve
 import { v } from "convex/values";
 import { publicQuery, userMutation, userQuery } from "./functions";
 import { appError } from "./model/errors";
+import { requireBoundedPage, requireBoundedResult } from "./model/pagination";
+import { consumeRateLimit } from "./model/rateLimits";
 import {
   deleteToolAndCloseLoans,
   MAX_LISTINGS_PER_USER,
@@ -45,14 +47,16 @@ export const browse = userQuery({
   args: { paginationOpts: paginationOptsValidator, category: v.optional(toolCategoryValidator) },
   returns: paginationResultValidator(toolViewValidator),
   handler: async (ctx, { paginationOpts, category }) => {
-    const result =
+    requireBoundedPage(paginationOpts);
+    const result = requireBoundedResult(
       category === undefined
         ? await ctx.db.query("tools").order("desc").paginate(paginationOpts)
         : await ctx.db
             .query("tools")
             .withIndex("by_category", (q) => q.eq("category", category))
             .order("desc")
-            .paginate(paginationOpts);
+            .paginate(paginationOpts),
+    );
     return { ...result, page: await toToolViews(ctx, result.page, ctx.user) };
   },
 });
@@ -80,6 +84,9 @@ export const create = userMutation({
     if (ctx.user.listingCount >= MAX_LISTINGS_PER_USER) {
       throw appError("LIMIT_REACHED", `You can list ${MAX_LISTINGS_PER_USER} tools at most.`);
     }
+    // The cap above counts current listings. This one counts every new
+    // listing, so a member cannot list and delete in a loop.
+    await consumeRateLimit(ctx, "createTool", ctx.user._id);
     const toolId = await ctx.db.insert("tools", {
       ...input,
       ownerId: ctx.user._id,

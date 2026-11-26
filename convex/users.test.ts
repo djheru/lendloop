@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { api, internal } from "./_generated/api";
-import { expectAppError, IDENTITIES, setup, signIn } from "./test.setup";
+import { RATE_LIMITS } from "./model/rateLimits";
+import { expectAppError, IDENTITIES, listTool, setup, signIn } from "./test.setup";
+import type { Member } from "./test.setup";
 
 afterEach(() => {
   vi.useRealTimers();
@@ -74,6 +76,10 @@ describe("users.ensureCurrent", () => {
 
   it.each([
     ["a link", "Verify at evil.example"],
+    ["a link in another script", "Verify at помощь.рф"],
+    ["a sentence", "Your account is locked. Reply now"],
+    ["a sentence with hyphens for spaces", "Your-account-is-locked. Reply-now"],
+    ["a link in a script that puts marks on letters", "देखें उदाहरण.भारत"],
     ["an address", "sam@evil.example"],
     ["digits and symbols", "Sam <b>123</b>"],
     ["a text that is too long for a first name", "A".repeat(41)],
@@ -105,6 +111,17 @@ describe("users.ensureCurrent", () => {
     const user = await t.withIdentity(identity).mutation(api.users.ensureCurrent, {});
     expect(user).toMatchObject({ name: "Zoë O’Neil-Åberg", firstName: "Zoë" });
   });
+
+  it.each(["Ana María José", "Jean-Luc Marie", "Zoë O’Neil", "J. R."])(
+    "keeps the first name %j, which has three words at most",
+    async (givenName) => {
+      const t = setup();
+      const user = await t
+        .withIdentity({ ...IDENTITIES.sam, givenName })
+        .mutation(api.users.ensureCurrent, {});
+      expect(user.firstName).toBe(givenName);
+    },
+  );
 
   it("takes the first word of the name when Clerk has no given name", async () => {
     const t = setup();
@@ -181,5 +198,49 @@ describe("users.setRole", () => {
 
   it("is not part of the public API", () => {
     expect(Object.keys(api.users)).not.toContain("setRole");
+  });
+});
+
+describe("users.resetRateLimits", () => {
+  const useUpListings = async (member: Member) => {
+    for (let round = 0; round < RATE_LIMITS.createTool.capacity; round += 1) {
+      const toolId = await listTool(member);
+      await member.as.mutation(api.tools.remove, { toolId });
+    }
+  };
+
+  it("gives a member the full allowance back", async () => {
+    const t = setup();
+    const ada = await signIn(t, "ada");
+    await useUpListings(ada);
+    await expectAppError(listTool(ada), "RATE_LIMITED");
+
+    await t.mutation(internal.users.resetRateLimits, { email: " ADA@example.com " });
+
+    await useUpListings(ada);
+    await expectAppError(listTool(ada), "RATE_LIMITED");
+  });
+
+  it("leaves the other members as they are", async () => {
+    const t = setup();
+    const ada = await signIn(t, "ada");
+    const sam = await signIn(t, "sam");
+    await useUpListings(ada);
+
+    await t.mutation(internal.users.resetRateLimits, { email: "sam@example.com" });
+
+    await expectAppError(listTool(ada), "RATE_LIMITED");
+    expect(await listTool(sam)).toBeTruthy();
+  });
+
+  it("fails for an email address that never signed in", async () => {
+    const t = setup();
+    await expect(t.mutation(internal.users.resetRateLimits, { email: "nobody@example.com" })).rejects.toThrow(
+      /found 0/,
+    );
+  });
+
+  it("is not part of the public API", () => {
+    expect(Object.keys(api.users)).not.toContain("resetRateLimits");
   });
 });

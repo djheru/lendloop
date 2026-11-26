@@ -7,6 +7,7 @@ import { toIsoDate } from "../shared/dates";
 import { STALLED_AFTER_MS } from "../shared/notifications";
 import { adminMutation, adminQuery } from "./functions";
 import { appError } from "./model/errors";
+import { requireBoundedPage, requireBoundedResult } from "./model/pagination";
 import { deleteToolAndCloseLoans } from "./model/tools";
 import {
   loanStatusValidator,
@@ -51,7 +52,8 @@ export const listLoans = adminQuery({
   args: { paginationOpts: paginationOptsValidator },
   returns: paginationResultValidator(adminLoanValidator),
   handler: async (ctx, { paginationOpts }) => {
-    const result = await ctx.db.query("loans").order("desc").paginate(paginationOpts);
+    requireBoundedPage(paginationOpts);
+    const result = requireBoundedResult(await ctx.db.query("loans").order("desc").paginate(paginationOpts));
     const nameOf = await loadNames(
       ctx,
       result.page.flatMap((loan) => [loan.lenderId, loan.borrowerId]),

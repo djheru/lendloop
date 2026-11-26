@@ -13,7 +13,7 @@ import { toolAvailabilityValidator, toolCategoryValidator, toolConditionValidato
 import { appError } from "./errors";
 import { enqueueLoanEvent } from "./notifications";
 
-/** A cap on listings for each member. It bounds abuse and every owner query. */
+/** A cap on listings for each member. It bounds every owner query. */
 export const MAX_LISTINGS_PER_USER = 50;
 
 /** A cap on open requests for each tool. It bounds the loops below. */

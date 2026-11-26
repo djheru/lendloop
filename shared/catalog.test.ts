@@ -32,6 +32,9 @@ describe("looksLikeLink", () => {
     "No. 4 plane",
     "Black & Decker",
     "St. Louis ladder",
+    "Makita 18V 5.0Ah",
+    "Échelle 3,6 m",
+    "Стремянка 2.5 м",
   ])("accepts the tool name %j", (name) => {
     expect(looksLikeLink(name)).toBe(false);
   });
@@ -42,6 +45,20 @@ describe("looksLikeLink", () => {
     "www.evil",
     "write to a@b",
     "EVIL.COM drill",
+    // A host name in another script, a mixed one, and its ASCII form.
+    "Verify at помощь.рф",
+    "Drill, pay first at пример.com",
+    "see xn--e1afmkfd.xn--p1ai",
+    "例え.テスト",
+    // Scripts that put a mark on a letter, before the dot or after it.
+    "हिन्दी.com",
+    "उदाहरण.भारत",
+    "example.कॉम",
+    "cafe\u0301.com",
+    // The full stops that a mail program reads as a dot.
+    "evil\u3002example",
+    "evil\uFF0Eexample",
+    "evil\uFF61example",
   ])("flags %j, which a mail program would turn into a link or an address", (name) => {
     expect(looksLikeLink(name)).toBe(true);
   });

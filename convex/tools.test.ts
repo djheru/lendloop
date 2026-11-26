@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { api } from "./_generated/api";
+import { MAX_PAGE_ROWS, MAX_PAGE_SIZE } from "./model/pagination";
+import { RATE_LIMITS } from "./model/rateLimits";
 import { MAX_LISTINGS_PER_USER } from "./model/tools";
 import { DRILL, expectAppError, JUNE_12_TO_14, listTool, setup, signIn, signInAdmin } from "./test.setup";
 import { PUBLIC_TOOL_LIMIT } from "./tools";
@@ -112,6 +114,75 @@ describe("tools.browse", () => {
     expect([one.page[0].name, two.page[0].name]).toEqual(["Second", "First"]);
   });
 
+  it.each([0, -1, 2.5, MAX_PAGE_SIZE + 1])(
+    "refuses a page of %d rows, because the caller chooses the page size",
+    async (numItems) => {
+      const t = setup();
+      const ada = await signIn(t, "ada");
+      await expectAppError(
+        ada.as.query(api.tools.browse, { paginationOpts: { numItems, cursor: null } }),
+        "INVALID_ARGUMENT",
+        "paginationOpts.numItems",
+      );
+    },
+  );
+
+  describe("with an end cursor, which sets the size of a page whatever numItems says", () => {
+    /** Puts rows on the board and returns the cursor after each full page. */
+    const boardWithCursors = async (rows: number) => {
+      const t = setup();
+      const ada = await signIn(t, "ada");
+      await t.run(async (ctx) => {
+        for (let index = 0; index < rows; index += 1) {
+          await ctx.db.insert("tools", {
+            ...DRILL,
+            name: `Tool ${index}`,
+            ownerId: ada.userId,
+            availability: "available",
+          });
+        }
+      });
+      const cursors: string[] = [];
+      let cursor: string | null = null;
+      for (let read = 0; read < rows; read += MAX_PAGE_SIZE) {
+        const result: { continueCursor: string } = await ada.as.query(api.tools.browse, {
+          paginationOpts: { numItems: MAX_PAGE_SIZE, cursor },
+        });
+        cursor = result.continueCursor;
+        cursors.push(cursor);
+      }
+      return { ada, cursors };
+    };
+
+    it("refuses a page that holds more rows than any page of the app", async () => {
+      const { ada, cursors } = await boardWithCursors(MAX_PAGE_ROWS + 1);
+      await expectAppError(
+        ada.as.query(api.tools.browse, {
+          paginationOpts: { numItems: 1, cursor: null, endCursor: cursors[cursors.length - 1] },
+        }),
+        "LIMIT_REACHED",
+      );
+    });
+
+    it("accepts a page that the Convex client makes when it splits a page", async () => {
+      const { ada, cursors } = await boardWithCursors(MAX_PAGE_ROWS + 1);
+      const result = await ada.as.query(api.tools.browse, {
+        paginationOpts: { numItems: 1, cursor: null, endCursor: cursors[1] },
+      });
+      expect(result.page).toHaveLength(MAX_PAGE_ROWS);
+    });
+  });
+
+  it("accepts the largest page", async () => {
+    const t = setup();
+    const ada = await signIn(t, "ada");
+    await listTool(ada);
+    const result = await ada.as.query(api.tools.browse, {
+      paginationOpts: { numItems: MAX_PAGE_SIZE, cursor: null },
+    });
+    expect(result.page).toHaveLength(1);
+  });
+
   it("shows the loan dates of a tool on loan and marks the borrower's own loan", async () => {
     const t = setup();
     const ada = await signIn(t, "ada");
@@ -212,6 +283,30 @@ describe("tools.create", () => {
     const ada = await signIn(t, "ada");
     await t.run((ctx) => ctx.db.patch("users", ada.userId, { listingCount: MAX_LISTINGS_PER_USER }));
     await expectAppError(listTool(ada), "LIMIT_REACHED");
+  });
+
+  it("stops a member who lists and deletes in a loop", async () => {
+    const t = setup();
+    const ada = await signIn(t, "ada");
+    // Each round leaves no listing, so the cap on listings never applies.
+    for (let round = 0; round < RATE_LIMITS.createTool.capacity; round += 1) {
+      const toolId = await listTool(ada);
+      await ada.as.mutation(api.tools.remove, { toolId });
+    }
+
+    await expect(listTool(ada)).rejects.toMatchObject({
+      data: { code: "RATE_LIMITED", message: expect.stringContaining("You listed many tools") },
+    });
+    expect((await t.run((ctx) => ctx.db.get("users", ada.userId)))?.listingCount).toBe(0);
+  });
+
+  it("does not count a listing that the server refused for another reason", async () => {
+    const t = setup();
+    const ada = await signIn(t, "ada");
+    for (let attempt = 0; attempt <= RATE_LIMITS.createTool.capacity; attempt += 1) {
+      await expectAppError(listTool(ada, { name: "x" }), "INVALID_ARGUMENT", "name");
+    }
+    expect(await listTool(ada)).toBeTruthy();
   });
 });
 

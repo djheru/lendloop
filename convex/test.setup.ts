@@ -1,4 +1,5 @@
 /// <reference types="vite/client" />
+import rateLimiter from "@convex-dev/rate-limiter/test";
 import { convexTest } from "convex-test";
 import { ConvexError } from "convex/values";
 import { expect, vi } from "vitest";
@@ -17,12 +18,16 @@ import schema from "./schema";
  * Every Convex module, without the test files. `convex-test` needs the map.
  * Vite 8 does not match the extglob pattern from the Convex docs, so the
  * exclusions are separate negated patterns.
+ *
+ * `convex.config.ts` mounts a component, which only the Convex bundler can
+ * evaluate. It holds no function, so the tests lose nothing without it.
  */
 export const modules = import.meta.glob([
   "./**/*.{ts,js}",
   "!./**/*.test.ts",
   "!./**/*.d.ts",
   "!./test.setup.ts",
+  "!./convex.config.ts",
 ]);
 
 /** Tests run at a fixed instant, so every date rule has one right answer. */
@@ -36,7 +41,10 @@ export const TODAY = "2026-06-10";
 export const setup = (startAt: Date = NOW) => {
   vi.useFakeTimers();
   vi.setSystemTime(startAt);
-  return convexTest(schema, modules);
+  const t = convexTest(schema, modules);
+  // The app mounts this component in convex/convex.config.ts. A test backend needs it too.
+  rateLimiter.register(t);
+  return t;
 };
 
 export type TestConvex = ReturnType<typeof setup>;

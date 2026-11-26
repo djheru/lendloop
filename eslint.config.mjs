@@ -71,6 +71,12 @@ const eslintConfig = defineConfig([
             rawBuilderRestriction("./_generated/server"),
             rawBuilderRestriction("../_generated/server"),
             rawBuilderRestriction("../../_generated/server"),
+            // The same three builders under the names that the Convex package gives them.
+            {
+              name: "convex/server",
+              importNames: ["queryGeneric", "mutationGeneric", "actionGeneric"],
+              message: RAW_BUILDER_MESSAGE,
+            },
           ],
         },
       ],

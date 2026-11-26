@@ -51,9 +51,15 @@ export const TOOL_DESCRIPTION_MAX_LENGTH = 280;
  * a neighbor under LendLoop's name, so the server refuses it.
  *
  * Matches a scheme (`https://`), `www.`, an at sign, and a host name such as
- * `example.com`. It does not match `3/8 inch`, `18 V.`, or `Model 2.5`.
+ * `example.com`. A host name can use the letters of any script, with the
+ * marks that many scripts put on a letter. A mail program also reads three
+ * full stops of East Asian text as a dot: U+3002, U+FF0E, and U+FF61. The
+ * pattern does not match `3/8 inch`, `18 V.`, or `Model 2.5`.
+ *
+ * This rule removes links and addresses. It cannot remove a message: a name
+ * is free text, and `Pay first` is as valid a tool name as `Cordless drill`.
  */
-const LINK_PATTERN = /:\/\/|www\.|@|[a-z0-9]\.[a-z]{2,}/i;
+const LINK_PATTERN = /:\/\/|www\.|@|[\p{L}\p{M}\p{N}][.。．｡][\p{L}\p{M}]{2,}/iu;
 
 export const looksLikeLink = (text: string): boolean => LINK_PATTERN.test(text);
 
