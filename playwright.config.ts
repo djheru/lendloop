@@ -1,5 +1,6 @@
 import { existsSync } from "node:fs";
 import { defineConfig, devices } from "@playwright/test";
+import { assertSafeTarget, targetFromEnv } from "./e2e/support/target";
 
 /**
  * End-to-end tests run against the real stack: Next.js, Clerk, and Convex.
@@ -10,8 +11,14 @@ if (existsSync(".env.local")) process.loadEnvFile(".env.local");
 // `@clerk/testing` reads the publishable key under this name.
 process.env.CLERK_PUBLISHABLE_KEY ??= process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY;
 
-const APP_URL = process.env.E2E_APP_URL ?? "http://localhost:3000";
-const CONVEX_URL = process.env.NEXT_PUBLIC_CONVEX_URL ?? "http://127.0.0.1:3210";
+// The tests make a test account an admin. This check stops everything for a
+// target that is not a developer's machine: no server starts, and the setup
+// and the teardown do not run. See e2e/support/target.ts.
+const target = targetFromEnv(process.env);
+assertSafeTarget(target);
+
+const APP_URL = target.appUrl;
+const CONVEX_URL = target.convexUrl;
 const SERVER_START_TIMEOUT_MS = 180_000;
 
 export default defineConfig({
@@ -30,8 +37,16 @@ export default defineConfig({
     screenshot: "only-on-failure",
   },
   projects: [
-    { name: "setup", testMatch: /global\.setup\.ts/ },
-    { name: "chromium", use: { ...devices["Desktop Chrome"] }, dependencies: ["setup"] },
+    // The teardown runs after every project that depends on the setup, also when a test failed.
+    { name: "setup", testMatch: /global\.setup\.ts/, teardown: "teardown" },
+    { name: "teardown", testMatch: /global\.teardown\.ts/ },
+    {
+      name: "chromium",
+      // Only the specs. Vitest runs the `*.test.ts` files in `e2e/support`.
+      testMatch: /.*\.spec\.ts/,
+      use: { ...devices["Desktop Chrome"] },
+      dependencies: ["setup"],
+    },
   ],
   // Both servers are reused if they already run, which is the normal case in development.
   webServer: [

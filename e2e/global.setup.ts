@@ -1,20 +1,22 @@
-import { execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { mkdirSync } from "node:fs";
 import path from "node:path";
 import { createClerkClient } from "@clerk/backend";
 import { clerk, clerkSetup } from "@clerk/testing/playwright";
 import { expect, test as setup } from "@playwright/test";
+import { runInternal } from "./support/operator";
 import { ADMIN, PERSONAS } from "./support/personas";
 import type { Persona } from "./support/personas";
 
 /**
- * Runs one time before the tests:
+ * Runs one time before the tests. `playwright.config.ts` has already refused
+ * a target that is not a developer's machine. See support/target.ts.
  *
  * 1. Gets a Clerk testing token, so Clerk's bot protection lets the tests in.
  * 2. Creates the three test accounts in Clerk if they do not exist.
  * 3. Signs each account in and saves its browser state.
- * 4. Gives the admin account the admin role in Convex.
+ * 4. Gives each account a full rate limit allowance, and gives the admin
+ *    account the admin role in Convex. global.teardown.ts takes the role away.
  */
 setup.describe.configure({ mode: "serial" });
 
@@ -38,25 +40,7 @@ const ensureAccount = async (persona: Persona): Promise<void> => {
   });
 };
 
-/**
- * The setup creates accounts with `+clerk_test` addresses and makes one of
- * them an admin. A Clerk development instance lets anyone sign in to such an
- * address with a fixed code. That is fine on a developer's machine and a
- * backdoor on a deployment that the internet can reach.
- */
-const assertLocalTarget = (baseURL: string | undefined): void => {
-  const hostname = new URL(baseURL ?? "http://localhost").hostname;
-  const isLocal = ["localhost", "127.0.0.1", "[::1]"].includes(hostname);
-  if (!isLocal && process.env.E2E_ALLOW_REMOTE !== "true") {
-    throw new Error(
-      `The end-to-end tests create an admin test account. Refusing to run against ${hostname}. ` +
-        "Set E2E_ALLOW_REMOTE=true only for a deployment that the internet cannot reach.",
-    );
-  }
-};
-
-setup("connect to Clerk and create the test accounts", async ({ baseURL }) => {
-  assertLocalTarget(baseURL);
+setup("connect to Clerk and create the test accounts", async () => {
   await clerkSetup();
   await Promise.all(PERSONAS.map(ensureAccount));
 });
@@ -77,13 +61,10 @@ for (const persona of PERSONAS) {
   });
 }
 
-setup("give the admin account the admin role", () => {
-  // Roles change only through this internal function. See convex/users.ts.
-  execFileSync(
-    "npx",
-    ["convex", "run", "users:setRole", JSON.stringify({ email: ADMIN.email, role: "admin" })],
-    {
-      stdio: "pipe",
-    },
-  );
+setup("prepare the accounts in Convex", () => {
+  // `runInternal` first checks which deployment the Convex CLI would change.
+  // The three accounts are the same in every run. Without this, a few runs
+  // in one day use up the allowance of requests and listings.
+  for (const persona of PERSONAS) runInternal("users:resetRateLimits", { email: persona.email });
+  runInternal("users:setRole", { email: ADMIN.email, role: "admin" });
 });
