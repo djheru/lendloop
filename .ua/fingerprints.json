@@ -1,16 +1,16 @@
 {
   "version": "1.0.0",
-  "gitCommitHash": "60e2ea8c50d1d73545496375ec96d5524a3e1906",
-  "generatedAt": "2026-11-26T01:38:06.117Z",
+  "gitCommitHash": "12a718d8da8ae42d9c15f6ad9f10f98537f63681",
+  "generatedAt": "2026-11-26T03:59:45.555Z",
   "files": {
     ".env.example": {
       "filePath": ".env.example",
-      "contentHash": "4b749bcea9a619db58a23fd81b25c5f5531ce4c3138c4fa24bfe4530aad55d94",
+      "contentHash": "be211d46c2408abfe791e3dfe557a2eb3e89c3ec12cb832b97aaa6a2e4a1e263",
       "functions": [],
       "classes": [],
       "imports": [],
       "exports": [],
-      "totalLines": 26,
+      "totalLines": 31,
       "hasStructuralAnalysis": true
     },
     ".github/workflows/ci.yml": {
@@ -73,14 +73,24 @@
       "totalLines": 33,
       "hasStructuralAnalysis": true
     },
-    "README.md": {
-      "filePath": "README.md",
-      "contentHash": "0da125ed7c16cf9e4144a00f39162d6f22d89b9b53bae6b05edce9a55fcd12f1",
+    "LICENSE": {
+      "filePath": "LICENSE",
+      "contentHash": "5af935d939e30090279d1ed45f344b66731136337b5ab239a574f97e88ae4c2d",
       "functions": [],
       "classes": [],
       "imports": [],
       "exports": [],
-      "totalLines": 756,
+      "totalLines": 22,
+      "hasStructuralAnalysis": false
+    },
+    "README.md": {
+      "filePath": "README.md",
+      "contentHash": "9641519eb3b37763eca5da65e046bcb2cc278127ee837a603ce5b83ebd7972ad",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 646,
       "hasStructuralAnalysis": true
     },
     "convex/access.test.ts": {
@@ -229,7 +239,7 @@
     },
     "convex/admin.test.ts": {
       "filePath": "convex/admin.test.ts",
-      "contentHash": "28f2547e57edec620f1672499d5a02e11930557b113f6984706807e6feab27a2",
+      "contentHash": "eebe17d270ca8f7e6bbac331c36c9505b99b438946ef407bcb82a075d485a811",
       "functions": [
         {
           "name": "neighborhood",
@@ -271,6 +281,13 @@
           ]
         },
         {
+          "source": "./model/pagination",
+          "specifiers": [
+            "MAX_PAGE_ROWS",
+            "MAX_PAGE_SIZE"
+          ]
+        },
+        {
           "source": "./test.setup",
           "specifiers": [
             "expectAppError",
@@ -291,12 +308,12 @@
         }
       ],
       "exports": [],
-      "totalLines": 409,
+      "totalLines": 442,
       "hasStructuralAnalysis": true
     },
     "convex/admin.ts": {
       "filePath": "convex/admin.ts",
-      "contentHash": "6c4488bb25514bd150903710c575d14d15cb63aa05edf6227cc3c9e051ac947b",
+      "contentHash": "55867fbb9d7f051beaa91ad7159e2d8acf627ebc466f3e472f3cdfc782499f19",
       "functions": [
         {
           "name": "loadNames",
@@ -387,6 +404,13 @@
           ]
         },
         {
+          "source": "./model/pagination",
+          "specifiers": [
+            "requireBoundedPage",
+            "requireBoundedResult"
+          ]
+        },
+        {
           "source": "./model/tools",
           "specifiers": [
             "deleteToolAndCloseLoans"
@@ -411,7 +435,7 @@
         "automationHealth",
         "retryNotification"
       ],
-      "totalLines": 283,
+      "totalLines": 285,
       "hasStructuralAnalysis": true
     },
     "convex/auth.config.ts": {
@@ -1053,10 +1077,16 @@
     },
     "convex/convex.config.ts": {
       "filePath": "convex/convex.config.ts",
-      "contentHash": "96e25d1758f1366fc6d76eb0738a0ad1f0ec83633895d81e7fde7e23b09eddec",
+      "contentHash": "0997200b496049206f2babe43bfa09ea7e120488d169a377fe0b576ea7b49506",
       "functions": [],
       "classes": [],
       "imports": [
+        {
+          "source": "@convex-dev/rate-limiter/convex.config",
+          "specifiers": [
+            "rateLimiter"
+          ]
+        },
         {
           "source": "convex/server",
           "specifiers": [
@@ -1071,7 +1101,7 @@
         }
       ],
       "exports": [],
-      "totalLines": 14,
+      "totalLines": 18,
       "hasStructuralAnalysis": true
     },
     "convex/crons.ts": {
@@ -1310,7 +1340,7 @@
     },
     "convex/loans.test.ts": {
       "filePath": "convex/loans.test.ts",
-      "contentHash": "664dfdb3ce3d39b5dce45cb1fbb8c827c1a909047216e8881501aec507aa9d5b",
+      "contentHash": "7829ca8605a50abe6d17b3c8e520239737f1a7d3c6e320f59314003a97bea9c4",
       "functions": [
         {
           "name": "openRequest",
@@ -1389,6 +1419,12 @@
           ]
         },
         {
+          "source": "./model/rateLimits",
+          "specifiers": [
+            "RATE_LIMITS"
+          ]
+        },
+        {
           "source": "./model/tools",
           "specifiers": [
             "MAX_PENDING_REQUESTS_PER_TOOL"
@@ -1416,7 +1452,7 @@
         }
       ],
       "exports": [],
-      "totalLines": 499,
+      "totalLines": 587,
       "hasStructuralAnalysis": true
     },
     "convex/loans.ts": {
@@ -1593,7 +1629,7 @@
     },
     "convex/model/loans.ts": {
       "filePath": "convex/model/loans.ts",
-      "contentHash": "0fd64af882c59a08a25c08889dd8738fc73f56029b0bfb55f7ce790e88dd5290",
+      "contentHash": "4a3f1ef42f21f8bae23ff0a2d46e09d7b6623fab5f52554b2169a03145feb110",
       "functions": [
         {
           "name": "partyOf",
@@ -1645,7 +1681,7 @@
           ],
           "returnType": "Promise<Id<\"loans\">>",
           "exported": true,
-          "lineCount": 65
+          "lineCount": 69
         },
         {
           "name": "declineRequest",
@@ -1803,6 +1839,12 @@
           ]
         },
         {
+          "source": "./rateLimits",
+          "specifiers": [
+            "consumeRateLimit"
+          ]
+        },
+        {
           "source": "./tools",
           "specifiers": [
             "MAX_PENDING_REQUESTS_PER_TOOL"
@@ -1822,7 +1864,7 @@
         "loanViewValidator",
         "listLoansFor"
       ],
-      "totalLines": 303,
+      "totalLines": 308,
       "hasStructuralAnalysis": true
     },
     "convex/model/notifications.ts": {
@@ -1908,9 +1950,142 @@
       "totalLines": 79,
       "hasStructuralAnalysis": true
     },
+    "convex/model/pagination.ts": {
+      "filePath": "convex/model/pagination.ts",
+      "contentHash": "1e1da8dd5b066e398e9df44794401a78688dc20c4556c8caa0aacf9bb4e201b5",
+      "functions": [
+        {
+          "name": "requireBoundedPage",
+          "params": [
+            "{ numItems }"
+          ],
+          "returnType": "void",
+          "exported": true,
+          "lineCount": 9
+        },
+        {
+          "name": "requireBoundedResult",
+          "params": [
+            "result"
+          ],
+          "returnType": "PaginationResult<Row>",
+          "exported": true,
+          "lineCount": 6
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "convex/server",
+          "specifiers": [
+            "PaginationOptions",
+            "PaginationResult"
+          ]
+        },
+        {
+          "source": "./errors",
+          "specifiers": [
+            "appError"
+          ]
+        }
+      ],
+      "exports": [
+        "MAX_PAGE_SIZE",
+        "MAX_PAGE_ROWS",
+        "requireBoundedPage",
+        "requireBoundedResult"
+      ],
+      "totalLines": 44,
+      "hasStructuralAnalysis": true
+    },
+    "convex/model/rateLimits.ts": {
+      "filePath": "convex/model/rateLimits.ts",
+      "contentHash": "057ff86b33a4faa8da91509134157e7de7ff48321c55bd1f01190675555d6341",
+      "functions": [
+        {
+          "name": "waitText",
+          "params": [
+            "milliseconds"
+          ],
+          "returnType": "string",
+          "exported": false,
+          "lineCount": 4
+        },
+        {
+          "name": "consumeRateLimit",
+          "params": [
+            "ctx",
+            "name",
+            "userId"
+          ],
+          "returnType": "Promise<void>",
+          "exported": true,
+          "lineCount": 10
+        },
+        {
+          "name": "resetRateLimits",
+          "params": [
+            "ctx",
+            "userId"
+          ],
+          "returnType": "Promise<void>",
+          "exported": true,
+          "lineCount": 3
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "@convex-dev/rate-limiter",
+          "specifiers": [
+            "DAY",
+            "MINUTE",
+            "RateLimiter"
+          ]
+        },
+        {
+          "source": "@convex-dev/rate-limiter",
+          "specifiers": [
+            "RateLimitConfig"
+          ]
+        },
+        {
+          "source": "../_generated/api",
+          "specifiers": [
+            "components"
+          ]
+        },
+        {
+          "source": "../_generated/dataModel",
+          "specifiers": [
+            "Id"
+          ]
+        },
+        {
+          "source": "../_generated/server",
+          "specifiers": [
+            "MutationCtx"
+          ]
+        },
+        {
+          "source": "./errors",
+          "specifiers": [
+            "appError"
+          ]
+        }
+      ],
+      "exports": [
+        "RATE_LIMITS",
+        "RATE_LIMIT_NAMES",
+        "consumeRateLimit",
+        "resetRateLimits"
+      ],
+      "totalLines": 63,
+      "hasStructuralAnalysis": true
+    },
     "convex/model/tools.ts": {
       "filePath": "convex/model/tools.ts",
-      "contentHash": "0cb2ca33f0fcfeb564896faf1a53657d246fbb47b3a4ee789a82ab4f2bd326ea",
+      "contentHash": "6d07ef9ae6d7bac1a2bacbbcd33036f0fc27ce7237568a6ddccfd83b244f76b8",
       "functions": [
         {
           "name": "collapseWhitespace",
@@ -2191,7 +2366,7 @@
     },
     "convex/test.setup.ts": {
       "filePath": "convex/test.setup.ts",
-      "contentHash": "6fd4beba39ef6a3b4bd929126206dd35927bb8e7b839fc9c7083eee900bf0f0b",
+      "contentHash": "930822e9dd85edb97391349a38c01a4c2b731564581de5b4425b2f1586962a44",
       "functions": [
         {
           "name": "setup",
@@ -2199,7 +2374,7 @@
             "startAt"
           ],
           "exported": true,
-          "lineCount": 5
+          "lineCount": 8
         },
         {
           "name": "identityOf",
@@ -2261,6 +2436,12 @@
       ],
       "classes": [],
       "imports": [
+        {
+          "source": "@convex-dev/rate-limiter/test",
+          "specifiers": [
+            "rateLimiter"
+          ]
+        },
         {
           "source": "convex-test",
           "specifiers": [
@@ -2327,12 +2508,12 @@
         "expectAppError",
         "runScheduled"
       ],
-      "totalLines": 115,
+      "totalLines": 123,
       "hasStructuralAnalysis": true
     },
     "convex/tools.test.ts": {
       "filePath": "convex/tools.test.ts",
-      "contentHash": "59f114a28fdfd32edacb3d0fff1a48364619dcbc11e9273118f74500c4618f75",
+      "contentHash": "a437fec961c97e7988155d24bbd667a8dfa5114acdace709521df1c47033d337",
       "functions": [],
       "classes": [],
       "imports": [
@@ -2350,6 +2531,19 @@
           "source": "./_generated/api",
           "specifiers": [
             "api"
+          ]
+        },
+        {
+          "source": "./model/pagination",
+          "specifiers": [
+            "MAX_PAGE_ROWS",
+            "MAX_PAGE_SIZE"
+          ]
+        },
+        {
+          "source": "./model/rateLimits",
+          "specifiers": [
+            "RATE_LIMITS"
           ]
         },
         {
@@ -2378,12 +2572,12 @@
         }
       ],
       "exports": [],
-      "totalLines": 345,
+      "totalLines": 440,
       "hasStructuralAnalysis": true
     },
     "convex/tools.ts": {
       "filePath": "convex/tools.ts",
-      "contentHash": "2b3b605fed0fac8fd52b207e6419876d839e4ddf2b3898f46fd2ac786994b619",
+      "contentHash": "b08253533cc274a656375082026c3481400c108ae2f81d7bf5cb519839047684",
       "functions": [],
       "classes": [],
       "imports": [
@@ -2415,6 +2609,19 @@
           ]
         },
         {
+          "source": "./model/pagination",
+          "specifiers": [
+            "requireBoundedPage",
+            "requireBoundedResult"
+          ]
+        },
+        {
+          "source": "./model/rateLimits",
+          "specifiers": [
+            "consumeRateLimit"
+          ]
+        },
+        {
           "source": "./model/tools",
           "specifiers": [
             "deleteToolAndCloseLoans",
@@ -2442,7 +2649,7 @@
         "update",
         "remove"
       ],
-      "totalLines": 114,
+      "totalLines": 121,
       "hasStructuralAnalysis": true
     },
     "convex/tsconfig.json": {
@@ -2457,7 +2664,7 @@
     },
     "convex/users.test.ts": {
       "filePath": "convex/users.test.ts",
-      "contentHash": "f173db21d2d101436075d140bb9944933f5765df84afd11e65e9f1390753eda4",
+      "contentHash": "b6534288c89e2402d6aa47ec712498043504e77e2546911b3a3f2970cd2794dd",
       "functions": [],
       "classes": [],
       "imports": [
@@ -2479,23 +2686,45 @@
           ]
         },
         {
+          "source": "./model/rateLimits",
+          "specifiers": [
+            "RATE_LIMITS"
+          ]
+        },
+        {
           "source": "./test.setup",
           "specifiers": [
             "expectAppError",
             "IDENTITIES",
+            "listTool",
             "setup",
             "signIn"
+          ]
+        },
+        {
+          "source": "./test.setup",
+          "specifiers": [
+            "Member"
           ]
         }
       ],
       "exports": [],
-      "totalLines": 186,
+      "totalLines": 247,
       "hasStructuralAnalysis": true
     },
     "convex/users.ts": {
       "filePath": "convex/users.ts",
-      "contentHash": "6b92a9e738d321d2e6108122ebf857629af4f85c3b7c3f6c94b59d5c4ffc0e98",
+      "contentHash": "747055c34a15075b479ff182af18a925b925469f4b05abfa291b233e81798097",
       "functions": [
+        {
+          "name": "wordCount",
+          "params": [
+            "text"
+          ],
+          "returnType": "number",
+          "exported": false,
+          "lineCount": 1
+        },
         {
           "name": "toCurrentUser",
           "params": [
@@ -2509,11 +2738,12 @@
           "name": "cleanName",
           "params": [
             "value",
-            "maxLength"
+            "maxLength",
+            "maxWords"
           ],
           "returnType": "string | null",
           "exported": false,
-          "lineCount": 6
+          "lineCount": 14
         },
         {
           "name": "firstWord",
@@ -2532,6 +2762,16 @@
           "returnType": "Profile",
           "exported": false,
           "lineCount": 23
+        },
+        {
+          "name": "requireOneByEmail",
+          "params": [
+            "ctx",
+            "rawEmail"
+          ],
+          "returnType": "Promise<Doc<\"users\">>",
+          "exported": false,
+          "lineCount": 13
         }
       ],
       "classes": [],
@@ -2567,6 +2807,12 @@
           ]
         },
         {
+          "source": "./_generated/server",
+          "specifiers": [
+            "QueryCtx"
+          ]
+        },
+        {
           "source": "./functions",
           "specifiers": [
             "identityMutation",
@@ -2586,6 +2832,12 @@
           ]
         },
         {
+          "source": "./model/rateLimits",
+          "specifiers": [
+            "resetMemberRateLimits"
+          ]
+        },
+        {
           "source": "../shared/catalog",
           "specifiers": [
             "looksLikeLink"
@@ -2602,9 +2854,10 @@
         "FALLBACK_NAME",
         "ensureCurrent",
         "current",
-        "setRole"
+        "setRole",
+        "resetRateLimits"
       ],
-      "totalLines": 160,
+      "totalLines": 206,
       "hasStructuralAnalysis": true
     },
     "convex/validators.ts": {
@@ -2670,12 +2923,12 @@
     },
     "docs/automation-contract.md": {
       "filePath": "docs/automation-contract.md",
-      "contentHash": "71865cfcadf47a26400185071e1edf232e54622d0c0796880a6d9200551afd27",
+      "contentHash": "2afff5ab86e012ef31a0fec8b99c95e304644be3d7c984f0e6ffc0ced8c35c88",
       "functions": [],
       "classes": [],
       "imports": [],
       "exports": [],
-      "totalLines": 310,
+      "totalLines": 337,
       "hasStructuralAnalysis": true
     },
     "docs/design.md": {
@@ -2688,14 +2941,44 @@
       "totalLines": 134,
       "hasStructuralAnalysis": true
     },
-    "docs/production.md": {
-      "filePath": "docs/production.md",
-      "contentHash": "78f6efcd472a26287e1c0e4fb8861fd6bdd6908a8f6cc60f554c942054074a20",
+    "docs/environment.md": {
+      "filePath": "docs/environment.md",
+      "contentHash": "1b59e17070ce78a58082f5542109a906e33fe20a48e30e159f9aae4d3d654c3a",
       "functions": [],
       "classes": [],
       "imports": [],
       "exports": [],
-      "totalLines": 88,
+      "totalLines": 102,
+      "hasStructuralAnalysis": true
+    },
+    "docs/knowledge-graph.md": {
+      "filePath": "docs/knowledge-graph.md",
+      "contentHash": "75495d24871d6df7a7b3296b86d872360d789f8d523ee06150f34187685ea430",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 86,
+      "hasStructuralAnalysis": true
+    },
+    "docs/production.md": {
+      "filePath": "docs/production.md",
+      "contentHash": "b8dc7a1a5be80acd8eb232c749fa657bb5a7e36a9ee673faebc61e3c53fdb510",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 109,
+      "hasStructuralAnalysis": true
+    },
+    "docs/security.md": {
+      "filePath": "docs/security.md",
+      "contentHash": "1ba76650afbfe9953e2d9ff6e51da3cdfb658bc17cc5392cfce1792b9b751cdd",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 154,
       "hasStructuralAnalysis": true
     },
     "e2e/automation.spec.ts": {
@@ -2773,7 +3056,7 @@
     },
     "e2e/global.setup.ts": {
       "filePath": "e2e/global.setup.ts",
-      "contentHash": "438d0c8b517230dd05a9759fe6f6192eb5ba7784bc61ce2763f585bc2df2a929",
+      "contentHash": "8210ab42f579a6a11325a5a1026355b1a3936ac9b8ab0c9c9149d818e33ad3c7",
       "functions": [
         {
           "name": "requireEnv",
@@ -2792,25 +3075,10 @@
           "returnType": "Promise<void>",
           "exported": false,
           "lineCount": 13
-        },
-        {
-          "name": "assertLocalTarget",
-          "params": [
-            "baseURL"
-          ],
-          "returnType": "void",
-          "exported": false,
-          "lineCount": 10
         }
       ],
       "classes": [],
       "imports": [
-        {
-          "source": "node:child_process",
-          "specifiers": [
-            "execFileSync"
-          ]
-        },
         {
           "source": "node:crypto",
           "specifiers": [
@@ -2850,6 +3118,12 @@
           ]
         },
         {
+          "source": "./support/operator",
+          "specifiers": [
+            "runInternal"
+          ]
+        },
+        {
           "source": "./support/personas",
           "specifiers": [
             "ADMIN",
@@ -2864,7 +3138,36 @@
         }
       ],
       "exports": [],
-      "totalLines": 90,
+      "totalLines": 71,
+      "hasStructuralAnalysis": true
+    },
+    "e2e/global.teardown.ts": {
+      "filePath": "e2e/global.teardown.ts",
+      "contentHash": "561ed4100fddc435c5117927059e47f4a7289c1ba43d1b0188e01d1fc844847f",
+      "functions": [],
+      "classes": [],
+      "imports": [
+        {
+          "source": "@playwright/test",
+          "specifiers": [
+            "teardown"
+          ]
+        },
+        {
+          "source": "./support/operator",
+          "specifiers": [
+            "runInternal"
+          ]
+        },
+        {
+          "source": "./support/personas",
+          "specifiers": [
+            "ADMIN"
+          ]
+        }
+      ],
+      "exports": [],
+      "totalLines": 19,
       "hasStructuralAnalysis": true
     },
     "e2e/lending.spec.ts": {
@@ -3299,6 +3602,112 @@
       "totalLines": 128,
       "hasStructuralAnalysis": true
     },
+    "e2e/support/operator.test.ts": {
+      "filePath": "e2e/support/operator.test.ts",
+      "contentHash": "7b02239a8fe93e0b287611030c08d6d0fad60fee75886694f7bc759da048bba7",
+      "functions": [
+        {
+          "name": "commands",
+          "params": [],
+          "returnType": "string[]",
+          "exported": false,
+          "lineCount": 1
+        },
+        {
+          "name": "cliSelects",
+          "params": [
+            "answer"
+          ],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 5
+        },
+        {
+          "name": "loadOperator",
+          "params": [],
+          "exported": false,
+          "lineCount": 1
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "vitest",
+          "specifiers": [
+            "afterEach",
+            "beforeEach",
+            "describe",
+            "expect",
+            "it",
+            "vi"
+          ]
+        }
+      ],
+      "exports": [],
+      "totalLines": 105,
+      "hasStructuralAnalysis": true
+    },
+    "e2e/support/operator.ts": {
+      "filePath": "e2e/support/operator.ts",
+      "contentHash": "076bea366a713869e889cb1c6523e5643eae66f8419fa05f3a7b866f63e40e15",
+      "functions": [
+        {
+          "name": "convex",
+          "params": [
+            "args"
+          ],
+          "returnType": "string",
+          "exported": false,
+          "lineCount": 2
+        },
+        {
+          "name": "namesDeployment",
+          "params": [
+            "value"
+          ],
+          "exported": false,
+          "lineCount": 2
+        },
+        {
+          "name": "selectedDeploymentUrl",
+          "params": [],
+          "returnType": "string",
+          "exported": false,
+          "lineCount": 7
+        },
+        {
+          "name": "runInternal",
+          "params": [
+            "name",
+            "args"
+          ],
+          "returnType": "void",
+          "exported": true,
+          "lineCount": 8
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "node:child_process",
+          "specifiers": [
+            "execFileSync"
+          ]
+        },
+        {
+          "source": "./target",
+          "specifiers": [
+            "assertCliTarget",
+            "targetFromEnv"
+          ]
+        }
+      ],
+      "exports": [
+        "runInternal"
+      ],
+      "totalLines": 43,
+      "hasStructuralAnalysis": true
+    },
     "e2e/support/personas.ts": {
       "filePath": "e2e/support/personas.ts",
       "contentHash": "b3e3842550cd39b26978c2a5ab1788b21e1509e77554604e5148f6065edfb54f",
@@ -3333,9 +3742,135 @@
       "totalLines": 30,
       "hasStructuralAnalysis": true
     },
+    "e2e/support/target.test.ts": {
+      "filePath": "e2e/support/target.test.ts",
+      "contentHash": "f423a23e39594859d5bd07000695325ac84488bc16e0aaecfb411462cfa8a86e",
+      "functions": [
+        {
+          "name": "refusalOf",
+          "params": [
+            "check"
+          ],
+          "returnType": "string",
+          "exported": false,
+          "lineCount": 8
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "vitest",
+          "specifiers": [
+            "describe",
+            "expect",
+            "it"
+          ]
+        },
+        {
+          "source": "./target",
+          "specifiers": [
+            "assertCliTarget",
+            "assertSafeTarget",
+            "remotePartsOf",
+            "targetFromEnv"
+          ]
+        },
+        {
+          "source": "./target",
+          "specifiers": [
+            "TestTarget"
+          ]
+        }
+      ],
+      "exports": [],
+      "totalLines": 186,
+      "hasStructuralAnalysis": true
+    },
+    "e2e/support/target.ts": {
+      "filePath": "e2e/support/target.ts",
+      "contentHash": "c021a75d229b55bad8aa7c9097c2c4d114cb7630e6e5d43091d8d673b0f0bc7c",
+      "functions": [
+        {
+          "name": "targetFromEnv",
+          "params": [
+            "env"
+          ],
+          "returnType": "TestTarget",
+          "exported": true,
+          "lineCount": 7
+        },
+        {
+          "name": "hostnameOf",
+          "params": [
+            "url"
+          ],
+          "returnType": "string",
+          "exported": false,
+          "lineCount": 1
+        },
+        {
+          "name": "isLocal",
+          "params": [
+            "url"
+          ],
+          "returnType": "boolean",
+          "exported": false,
+          "lineCount": 1
+        },
+        {
+          "name": "sameOrigin",
+          "params": [
+            "first",
+            "second"
+          ],
+          "returnType": "boolean",
+          "exported": false,
+          "lineCount": 2
+        },
+        {
+          "name": "remotePartsOf",
+          "params": [
+            "target"
+          ],
+          "returnType": "string[]",
+          "exported": true,
+          "lineCount": 6
+        },
+        {
+          "name": "assertSafeTarget",
+          "params": [
+            "target"
+          ],
+          "returnType": "void",
+          "exported": true,
+          "lineCount": 21
+        },
+        {
+          "name": "assertCliTarget",
+          "params": [
+            "{ convexUrl, cliUrl, allowRemote }"
+          ],
+          "returnType": "void",
+          "exported": true,
+          "lineCount": 15
+        }
+      ],
+      "classes": [],
+      "imports": [],
+      "exports": [
+        "DEFAULT_APP_URL",
+        "DEFAULT_CONVEX_URL",
+        "targetFromEnv",
+        "remotePartsOf",
+        "assertSafeTarget",
+        "assertCliTarget"
+      ],
+      "totalLines": 122,
+      "hasStructuralAnalysis": true
+    },
     "eslint.config.mjs": {
       "filePath": "eslint.config.mjs",
-      "contentHash": "a1a135a57fcb224f9997a178d6acc82a71a6641a9d207df30742fdc27a3dbb6f",
+      "contentHash": "30995648b0fa34b37368b410bec890a6ce4b4c6809dc2f10e287572a9eaff915",
       "functions": [
         {
           "name": "rawBuilderRestriction",
@@ -3375,7 +3910,7 @@
         }
       ],
       "exports": [],
-      "totalLines": 93,
+      "totalLines": 99,
       "hasStructuralAnalysis": true
     },
     "n8n/.env.example": {
@@ -3390,12 +3925,12 @@
     },
     "n8n/README.md": {
       "filePath": "n8n/README.md",
-      "contentHash": "e1b38290dcba1e04957c714b30034865632a963ed9cb30b6dcf65832be2e6cc1",
+      "contentHash": "07727cfbab683d943e872fa8cdef908df2b8a16207b24fa8855536a158bc18aa",
       "functions": [],
       "classes": [],
       "imports": [],
       "exports": [],
-      "totalLines": 99,
+      "totalLines": 133,
       "hasStructuralAnalysis": true
     },
     "n8n/init/export.sh": {
@@ -3642,7 +4177,7 @@
     },
     "next.config.ts": {
       "filePath": "next.config.ts",
-      "contentHash": "17145a9822ec351b92b8a5f8d3a709a531c8690ed92d397a4405ae084ea9acc7",
+      "contentHash": "8b1a80a1b6348cff0744a9d39b0d966f96dfa3cf2efcd4c6290a4c98b53df290",
       "functions": [],
       "classes": [],
       "imports": [
@@ -3654,22 +4189,22 @@
         }
       ],
       "exports": [],
-      "totalLines": 18,
+      "totalLines": 38,
       "hasStructuralAnalysis": true
     },
     "package.json": {
       "filePath": "package.json",
-      "contentHash": "893e67d46e233add2b587cf53c57fd07cd3de5b53dde4586c08b2525a8b9fb9c",
+      "contentHash": "0ee44125caa41b778e6cc7d239c61e3edfb6f2b6ecfdef8b63da6995daa3b84b",
       "functions": [],
       "classes": [],
       "imports": [],
       "exports": [],
-      "totalLines": 61,
+      "totalLines": 63,
       "hasStructuralAnalysis": true
     },
     "playwright.config.ts": {
       "filePath": "playwright.config.ts",
-      "contentHash": "463c9f7afda16d2e9f66c68b50a9a68c23349a574a8631355b2baf836b9c8913",
+      "contentHash": "145a745049fb70add7755df28c5e244d194e33b3c4ecb86b90d90d23225f6695",
       "functions": [],
       "classes": [],
       "imports": [
@@ -3685,10 +4220,17 @@
             "defineConfig",
             "devices"
           ]
+        },
+        {
+          "source": "./e2e/support/target",
+          "specifiers": [
+            "assertSafeTarget",
+            "targetFromEnv"
+          ]
         }
       ],
       "exports": [],
-      "totalLines": 52,
+      "totalLines": 67,
       "hasStructuralAnalysis": true
     },
     "scripts/setup-automation.mts": {
@@ -3713,7 +4255,7 @@
     },
     "shared/catalog.test.ts": {
       "filePath": "shared/catalog.test.ts",
-      "contentHash": "3789f902475526432e0a6ab026d4bd69e1fcadd04e0766dd36eb35e574861b27",
+      "contentHash": "99a8efe2dc0fa8cb088c2d5de18dab6eb67a59a315f0cf1676825eb15f5a2400",
       "functions": [],
       "classes": [],
       "imports": [
@@ -3739,12 +4281,12 @@
         }
       ],
       "exports": [],
-      "totalLines": 49,
+      "totalLines": 66,
       "hasStructuralAnalysis": true
     },
     "shared/catalog.ts": {
       "filePath": "shared/catalog.ts",
-      "contentHash": "396b4ac7e57067512065b4e616b6bd2bb9db0b21fa09ffb2957f662255128db6",
+      "contentHash": "5fd213fe50955b126716ae9c002abecf6deb424abd474b75289c9263e22ee96c",
       "functions": [
         {
           "name": "looksLikeLink",
@@ -3796,7 +4338,7 @@
         "isToolCategory",
         "isToolCondition"
       ],
-      "totalLines": 66,
+      "totalLines": 72,
       "hasStructuralAnalysis": true
     },
     "shared/dates.test.ts": {
@@ -3945,7 +4487,7 @@
     },
     "shared/errors.ts": {
       "filePath": "shared/errors.ts",
-      "contentHash": "3aab8103b0388fb475a10e0235143083c7a71d3bad41a8e09dbbf040bd9e07ae",
+      "contentHash": "4f25391267204be8d4eaa56cd79355679734eb1383081b741acfab7807176f1a",
       "functions": [
         {
           "name": "isRecord",
@@ -3970,7 +4512,7 @@
         "APP_ERROR_CODES",
         "isAppErrorData"
       ],
-      "totalLines": 36,
+      "totalLines": 37,
       "hasStructuralAnalysis": true
     },
     "shared/loans.test.ts": {
@@ -5349,7 +5891,7 @@
       "classes": [],
       "imports": [],
       "exports": [],
-      "totalLines": 146,
+      "totalLines": 147,
       "hasStructuralAnalysis": false
     },
     "src/app/layout.tsx": {
@@ -7915,6 +8457,53 @@
       "totalLines": 65,
       "hasStructuralAnalysis": true
     },
+    "src/lib/authorized-parties.test.ts": {
+      "filePath": "src/lib/authorized-parties.test.ts",
+      "contentHash": "93faf2611618dc4c68da12e28baf7a0cff451c67ccac0b3aacb438c47759c679",
+      "functions": [],
+      "classes": [],
+      "imports": [
+        {
+          "source": "vitest",
+          "specifiers": [
+            "describe",
+            "expect",
+            "it"
+          ]
+        },
+        {
+          "source": "./authorized-parties",
+          "specifiers": [
+            "parseAuthorizedParties"
+          ]
+        }
+      ],
+      "exports": [],
+      "totalLines": 38,
+      "hasStructuralAnalysis": true
+    },
+    "src/lib/authorized-parties.ts": {
+      "filePath": "src/lib/authorized-parties.ts",
+      "contentHash": "80b10bd1b4af98dcef32dce695db382beaf2d757e9a0edada3e601e97a520905",
+      "functions": [
+        {
+          "name": "parseAuthorizedParties",
+          "params": [
+            "raw"
+          ],
+          "returnType": "string[] | undefined",
+          "exported": true,
+          "lineCount": 17
+        }
+      ],
+      "classes": [],
+      "imports": [],
+      "exports": [
+        "parseAuthorizedParties"
+      ],
+      "totalLines": 32,
+      "hasStructuralAnalysis": true
+    },
     "src/lib/clerk-appearance.test.ts": {
       "filePath": "src/lib/clerk-appearance.test.ts",
       "contentHash": "1816d57e870372f6adb58c463af6efdf82d2fedc4378c3aa885928ec0965e2b2",
@@ -8591,7 +9180,7 @@
     },
     "src/proxy.ts": {
       "filePath": "src/proxy.ts",
-      "contentHash": "948b5ce883c8522b5d6f95c82c6a81a1c508d08ae10e99fac58aba20b84d4579",
+      "contentHash": "675699ef53b3289c1a089168c0166173fd5088453440947174188ed281be9e97",
       "functions": [],
       "classes": [],
       "imports": [
@@ -8600,12 +9189,18 @@
           "specifiers": [
             "clerkMiddleware"
           ]
+        },
+        {
+          "source": "@/lib/authorized-parties",
+          "specifiers": [
+            "parseAuthorizedParties"
+          ]
         }
       ],
       "exports": [
         "config"
       ],
-      "totalLines": 21,
+      "totalLines": 27,
       "hasStructuralAnalysis": true
     },
     "src/test/fixtures.ts": {
@@ -8701,7 +9296,7 @@
     },
     "vitest.config.mts": {
       "filePath": "vitest.config.mts",
-      "contentHash": "7ad4d15bf20b3551dbe28018f66553aab41df5752cf7c3cff2fc7c6f57d0dda7",
+      "contentHash": "e02a6f984d2a6948a0fd90415496e080d8a896b947435bb793a518f15b750300",
       "functions": [],
       "classes": [],
       "imports": [],
