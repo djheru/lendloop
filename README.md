@@ -261,15 +261,10 @@ npm run test:e2e
 | ----------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- | ---------- |
 | `npm test`                                            | 656 unit tests pass with 100% coverage                                                                          | 2026-11-25 |
 | `npm run lint`, `type-check`, `format:check`, `build` | Pass. The build prints one warning, which is in [Known limits](#known-issues-in-dependencies).                  | 2026-11-25 |
-| `npm run test:e2e` with the Docker stack running      | All 31 tests pass, the automation tests included                                                                | 2026-11-22 |
+| `npm run test:e2e` with the Docker stack running      | All 31 tests pass, the automation tests included, with the setup and the teardown                               | 2026-11-25 |
 | A new clone in an empty directory                     | `npm ci`, lint, type-check, and `npm test` pass. Setup steps 1, 2, 4, and the script of step 5 work as written. | 2026-11-22 |
 | GitHub Actions on Linux                               | Format, lint, type-check, and `npm test`                                                                        | Every push |
 | Secrets                                               | No secret value and no key pattern is in a tracked file or in a commit                                          | 2026-11-25 |
-
-The full end-to-end run is older than the changes of 2026-11-25: the rate
-limits, the target checks, and the teardown. Unit tests cover the rate limits
-and the target checks, and the teardown ran alone against the local stack on
-2026-11-25.
 
 AI review agents (Claude Code subagents) read the code after the tests were
 green: three reviews on 2026-11-22, and on 2026-11-25 two security audits, a
@@ -614,7 +609,9 @@ for each item.
   public query a single index read.
 - **Dates are calendar dates and "today" is the UTC date** on the server. The
   server accepts a start date one day before the UTC date, so a borrower west
-  of UTC can still choose their own today.
+  of UTC can still choose their own today. The page counts overdue days from
+  the reader's own date. For some hours of each day, a reminder email
+  therefore says one day more or one day less than the page.
 - **The reminder run handles 100 overdue loans.** A second run on the same day
   handles the next 100, up to 500 a day.
 - **A failed loan notification waits for an admin.** n8n tries the email
