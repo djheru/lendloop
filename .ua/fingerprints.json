@@ -1,7 +1,7 @@
 {
   "version": "1.0.0",
-  "gitCommitHash": "12a718d8da8ae42d9c15f6ad9f10f98537f63681",
-  "generatedAt": "2026-11-26T03:59:45.555Z",
+  "gitCommitHash": "7da2b1cb0bdb54f45115d5ddcbc1be4f06d84bc3",
+  "generatedAt": "2026-11-26T04:32:03.673Z",
   "files": {
     ".env.example": {
       "filePath": ".env.example",
@@ -85,12 +85,12 @@
     },
     "README.md": {
       "filePath": "README.md",
-      "contentHash": "9641519eb3b37763eca5da65e046bcb2cc278127ee837a603ce5b83ebd7972ad",
+      "contentHash": "04ad2208b31387da987bb8df1e8bdc66b84cbd2f0a163fd88acb525761bc80f2",
       "functions": [],
       "classes": [],
       "imports": [],
       "exports": [],
-      "totalLines": 646,
+      "totalLines": 643,
       "hasStructuralAnalysis": true
     },
     "convex/access.test.ts": {
@@ -2983,7 +2983,7 @@
     },
     "e2e/automation.spec.ts": {
       "filePath": "e2e/automation.spec.ts",
-      "contentHash": "c84b40d23175a79fe07ff70529f24f9b0270bb8ad862e722bc5f86475cf14538",
+      "contentHash": "6d83938db66d9bfba8b8a1d60bce8721ee2b422a1b09a0266372b03cf05b777e",
       "functions": [],
       "classes": [],
       "imports": [
@@ -3051,7 +3051,7 @@
         }
       ],
       "exports": [],
-      "totalLines": 199,
+      "totalLines": 208,
       "hasStructuralAnalysis": true
     },
     "e2e/global.setup.ts": {
