@@ -9,7 +9,7 @@ const fromRoot = (path: string): string => fileURLToPath(new URL(path, import.me
  *
  * - `convex`: Convex functions, run by `convex-test` in the edge runtime that
  *   mirrors the Convex runtime.
- * - `shared`: pure TypeScript in `shared/`, `src/lib/`, and `e2e/support/`, in Node.js.
+ * - `shared`: pure TypeScript in `shared/`, `src/lib/`, `e2e/support/`, and `scripts/`, in Node.js.
  * - `ui`: React components, in jsdom.
  */
 export default defineConfig({
@@ -52,7 +52,12 @@ export default defineConfig({
         extends: true,
         test: {
           name: "shared",
-          include: ["shared/**/*.test.ts", "src/lib/**/*.test.ts", "e2e/support/**/*.test.ts"],
+          include: [
+            "shared/**/*.test.ts",
+            "src/lib/**/*.test.ts",
+            "e2e/support/**/*.test.ts",
+            "scripts/**/*.test.ts",
+          ],
           environment: "node",
         },
       },

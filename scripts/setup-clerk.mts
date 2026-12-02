@@ -6,9 +6,13 @@
  *
  * Run with `npm run setup:clerk` while `npx convex dev` is running.
  * The script is safe to run again. It prints no secret.
+ *
+ * It is for a development setup. It stops if the environment points at a
+ * production deployment or a Clerk production instance.
  */
 import { execFileSync } from "node:child_process";
 import { chmodSync, existsSync } from "node:fs";
+import { describeTarget, refusal } from "./support/deployment-target.mts";
 
 const ENV_FILE = ".env.local";
 const CLERK_API_URL = "https://api.clerk.com/v1";
@@ -108,6 +112,10 @@ const main = async (): Promise<void> => {
   // The file holds the Clerk secret key. Only the owner may read it.
   chmodSync(ENV_FILE, PRIVATE_FILE_MODE);
   process.loadEnvFile(ENV_FILE);
+
+  const stop = refusal(process.env);
+  if (stop !== null) fail(stop);
+  console.info(describeTarget(process.env));
 
   const secretKey = requireEnv("CLERK_SECRET_KEY");
   const issuer = issuerFromPublishableKey(requireEnv("NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY"));

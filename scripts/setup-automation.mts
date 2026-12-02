@@ -11,11 +11,15 @@
  * again: it keeps an existing `n8n/.env`. It prints no secret, and it passes
  * the secrets to the Convex CLI on standard input, not on the command line.
  *
+ * It is for a development setup. It stops if the environment points at a
+ * production deployment. `infra/` connects n8n on AWS to Convex.
+ *
  *   npm run setup:automation -- --webhook-url=https://n8n.example.com/webhook/lendloop/loan-events
  */
 import { execFileSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { chmodSync, existsSync, readFileSync, writeFileSync } from "node:fs";
+import { describeTarget, refusal } from "./support/deployment-target.mts";
 
 const N8N_ENV_FILE = "n8n/.env";
 const N8N_ENV_EXAMPLE = "n8n/.env.example";
@@ -112,6 +116,12 @@ const setConvexEnv = (variables: Map<string, string>): void => {
 };
 
 const main = (): void => {
+  // The Convex CLI reads this file too. Values of the shell stay as they are.
+  if (existsSync(APP_ENV_FILE)) process.loadEnvFile(APP_ENV_FILE);
+  const stop = refusal(process.env);
+  if (stop !== null) fail(stop);
+  console.info(describeTarget(process.env));
+
   if (existsSync(N8N_ENV_FILE)) {
     console.info(`${N8N_ENV_FILE} exists. Its secrets are kept.`);
   } else {
