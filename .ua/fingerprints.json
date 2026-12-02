@@ -1,7 +1,7 @@
 {
   "version": "1.0.0",
-  "gitCommitHash": "949fdad564a0388f16b7229187e6c3347a348f6e",
-  "generatedAt": "2026-12-02T05:36:20.014Z",
+  "gitCommitHash": "be4da14ce6fd8643e7ca467923712e7c11c8cdcd",
+  "generatedAt": "2026-12-02T06:52:10.294Z",
   "files": {
     ".env.example": {
       "filePath": ".env.example",
@@ -85,12 +85,12 @@
     },
     "README.md": {
       "filePath": "README.md",
-      "contentHash": "54ed5b3797b97d2079903d0da4a25ecf6a425f173d9038f60f564d448124726a",
+      "contentHash": "457954de94622f3dbfe07b3348d3fd4512d60f6867ac9c29fa59d7e1c702bda3",
       "functions": [],
       "classes": [],
       "imports": [],
       "exports": [],
-      "totalLines": 660,
+      "totalLines": 661,
       "hasStructuralAnalysis": true
     },
     "convex/access.test.ts": {
@@ -3037,32 +3037,32 @@
     },
     "docs/n8n-on-aws.md": {
       "filePath": "docs/n8n-on-aws.md",
-      "contentHash": "e003ee52f5e5085fb2a17ad84cffa84efd0dce55bd402be51bbd0fcc2adeab5f",
+      "contentHash": "41c14bf8db094310ffec7d21655ce9c75fc9a2ad6b175dafbdc263eb74cf19f2",
       "functions": [],
       "classes": [],
       "imports": [],
       "exports": [],
-      "totalLines": 218,
+      "totalLines": 223,
       "hasStructuralAnalysis": true
     },
     "docs/production.md": {
       "filePath": "docs/production.md",
-      "contentHash": "1815fabe1a53dcaf9837c6639336383804c297894a8ae49b500ae405c8c6af44",
+      "contentHash": "b74f353a461677c5147f48dfbadc1f4febbad2c2bd2eda69dcaca67f4448dbeb",
       "functions": [],
       "classes": [],
       "imports": [],
       "exports": [],
-      "totalLines": 120,
+      "totalLines": 119,
       "hasStructuralAnalysis": true
     },
     "docs/security.md": {
       "filePath": "docs/security.md",
-      "contentHash": "1ba76650afbfe9953e2d9ff6e51da3cdfb658bc17cc5392cfce1792b9b751cdd",
+      "contentHash": "bf3c1f11c3a1b3bb8e6ff1e020cdcde4d2114795ce70d084408e66e1e056981b",
       "functions": [],
       "classes": [],
       "imports": [],
       "exports": [],
-      "totalLines": 154,
+      "totalLines": 158,
       "hasStructuralAnalysis": true
     },
     "e2e/automation.spec.ts": {
@@ -3140,7 +3140,7 @@
     },
     "e2e/global.setup.ts": {
       "filePath": "e2e/global.setup.ts",
-      "contentHash": "8210ab42f579a6a11325a5a1026355b1a3936ac9b8ab0c9c9149d818e33ad3c7",
+      "contentHash": "ef2bc7492f14afb5bbd1274ed8ad81099b6fc4f1f02e9fced603d2f836a12292",
       "functions": [
         {
           "name": "requireEnv",
@@ -3167,18 +3167,6 @@
           "source": "node:crypto",
           "specifiers": [
             "randomUUID"
-          ]
-        },
-        {
-          "source": "node:fs",
-          "specifiers": [
-            "mkdirSync"
-          ]
-        },
-        {
-          "source": "node:path",
-          "specifiers": [
-            "path"
           ]
         },
         {
@@ -3219,10 +3207,16 @@
           "specifiers": [
             "Persona"
           ]
+        },
+        {
+          "source": "./support/session-files",
+          "specifiers": [
+            "saveSession"
+          ]
         }
       ],
       "exports": [],
-      "totalLines": 71,
+      "totalLines": 69,
       "hasStructuralAnalysis": true
     },
     "e2e/global.teardown.ts": {
@@ -3826,6 +3820,117 @@
       "totalLines": 30,
       "hasStructuralAnalysis": true
     },
+    "e2e/support/session-files.test.ts": {
+      "filePath": "e2e/support/session-files.test.ts",
+      "contentHash": "1018758bb64cd37b2382fed0ed8c72765cba820be650b33371cceaea41050d1a",
+      "functions": [
+        {
+          "name": "modeOf",
+          "params": [
+            "target"
+          ],
+          "returnType": "number",
+          "exported": false,
+          "lineCount": 1
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "node:fs",
+          "specifiers": [
+            "chmodSync",
+            "mkdirSync",
+            "mkdtempSync",
+            "readFileSync",
+            "rmSync",
+            "statSync",
+            "writeFileSync"
+          ]
+        },
+        {
+          "source": "node:os",
+          "specifiers": [
+            "os"
+          ]
+        },
+        {
+          "source": "node:path",
+          "specifiers": [
+            "path"
+          ]
+        },
+        {
+          "source": "vitest",
+          "specifiers": [
+            "afterEach",
+            "beforeEach",
+            "describe",
+            "expect",
+            "it"
+          ]
+        },
+        {
+          "source": "./session-files",
+          "specifiers": [
+            "saveSession"
+          ]
+        },
+        {
+          "source": "./session-files",
+          "specifiers": [
+            "SessionState"
+          ]
+        }
+      ],
+      "exports": [],
+      "totalLines": 81,
+      "hasStructuralAnalysis": true
+    },
+    "e2e/support/session-files.ts": {
+      "filePath": "e2e/support/session-files.ts",
+      "contentHash": "9db17173b496889442c31a74bdd0ee1113d1f228ae7177ec93b95e3e1bb1fc38",
+      "functions": [
+        {
+          "name": "saveSession",
+          "params": [
+            "filePath",
+            "state"
+          ],
+          "returnType": "void",
+          "exported": true,
+          "lineCount": 12
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "node:fs",
+          "specifiers": [
+            "chmodSync",
+            "mkdirSync",
+            "writeFileSync"
+          ]
+        },
+        {
+          "source": "node:path",
+          "specifiers": [
+            "path"
+          ]
+        },
+        {
+          "source": "@playwright/test",
+          "specifiers": [
+            "BrowserContext"
+          ]
+        }
+      ],
+      "exports": [
+        "saveSession"
+      ],
+      "totalLines": 31,
+      "hasStructuralAnalysis": true
+    },
     "e2e/support/target.test.ts": {
       "filePath": "e2e/support/target.test.ts",
       "contentHash": "f423a23e39594859d5bd07000695325ac84488bc16e0aaecfb411462cfa8a86e",
@@ -4355,7 +4460,7 @@
     },
     "infra/lib/connect.ts": {
       "filePath": "infra/lib/connect.ts",
-      "contentHash": "3bf002ae33d249f30c81fd78d07af8a67abea77a5e06e22e2d65813cd661b05f",
+      "contentHash": "c672e9fc035a0b031d513b495f56eaa2a8f8c2caceed3ccae7cee88871a69b8f",
       "functions": [
         {
           "name": "parseDeployKey",
@@ -4478,7 +4583,7 @@
         "convexEnvInput",
         "connect"
       ],
-      "totalLines": 207,
+      "totalLines": 209,
       "hasStructuralAnalysis": true
     },
     "infra/lib/constants.ts": {
@@ -5141,7 +5246,7 @@
     },
     "infra/scripts/connect.ts": {
       "filePath": "infra/scripts/connect.ts",
-      "contentHash": "3c4f36882043786a299659a7d834311c71ca006be2267b077021770cec2962b7",
+      "contentHash": "b2e5f1ff93a233c260568baa0c9d0983817eb5be9b9c9b9959402e9636c97a0a",
       "functions": [
         {
           "name": "setConvexEnv",
@@ -5219,7 +5324,7 @@
         }
       ],
       "exports": [],
-      "totalLines": 67,
+      "totalLines": 72,
       "hasStructuralAnalysis": true
     },
     "infra/test/config.test.ts": {

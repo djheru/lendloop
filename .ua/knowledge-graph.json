@@ -26,8 +26,8 @@
       "AWS CDK"
     ],
     "description": "LendLoop is a neighborhood tool-lending board where neighbors list tools, request loans from each other, and get notifications and overdue reminders from automated workflows.",
-    "analyzedAt": "2026-12-02T05:36:19.582Z",
-    "gitCommitHash": "949fdad564a0388f16b7229187e6c3347a348f6e"
+    "analyzedAt": "2026-12-02T06:52:09.750Z",
+    "gitCommitHash": "be4da14ce6fd8643e7ca467923712e7c11c8cdcd"
   },
   "nodes": [
     {
@@ -6503,7 +6503,7 @@
       "type": "file",
       "name": "global.setup.ts",
       "filePath": "e2e/global.setup.ts",
-      "summary": "Playwright `setup` project that runs once before the specs. It gets a Clerk testing token, creates the three test accounts in Clerk if they do not exist, signs each one in and saves its browser state, and then uses `runInternal` to reset the rate limits of each account (`users:resetRateLimits`) and to give the admin account the admin role (`users:setRole`). `playwright.config.ts` refuses an unsafe target before this file runs.",
+      "summary": "Playwright `setup` project that runs once before the specs. It gets a Clerk testing token, creates the three test accounts in Clerk if they do not exist, signs each one in and saves its browser state with `saveSession`, so that only the owner of the file can read it, and then uses `runInternal` to reset the rate limits of each account (`users:resetRateLimits`) and to give the admin account the admin role (`users:setRole`). `playwright.config.ts` refuses an unsafe target before this file runs.",
       "tags": [
         "test-setup",
         "e2e",
@@ -6520,8 +6520,8 @@
       "name": "ensureAccount",
       "filePath": "e2e/global.setup.ts",
       "lineRange": [
-        29,
-        41
+        28,
+        40
       ],
       "summary": "Creates the Clerk account of one persona through the Clerk backend API if no user with that email exists. The password is random because the tests sign in with a one-time token.",
       "tags": [
@@ -7466,7 +7466,7 @@
       "type": "file",
       "name": "connect.ts",
       "filePath": "infra/lib/connect.ts",
-      "summary": "Steps that connect the deployed n8n host to the Convex deployment. `connect` checks that `CONVEX_DEPLOY_KEY` belongs to the deployment that the stack calls, writes two new HMAC secrets to AWS Secrets Manager and to Convex with `N8N_WEBHOOK_URL`, and restarts n8n through Systems Manager. The AWS clients and the Convex CLI come in as dependencies, and no step reads a secret back, prints one, or puts one on a command line.",
+      "summary": "Steps that connect the deployed n8n host to the Convex deployment. `connect` checks that `CONVEX_DEPLOY_KEY` belongs to the deployment that the stack calls, writes two new HMAC secrets to AWS Secrets Manager and to Convex with `N8N_WEBHOOK_URL`, and restarts n8n through Systems Manager. The AWS clients and the Convex CLI come in as dependencies, and no step reads a secret back, prints one, or puts one on a command line. The Convex CLI lists the current variables of the deployment before it changes them.",
       "tags": [
         "infrastructure",
         "secrets-handling",
@@ -8365,6 +8365,53 @@
         "runbook"
       ],
       "complexity": "moderate"
+    },
+    {
+      "id": "file:e2e/support/session-files.ts",
+      "type": "file",
+      "name": "session-files.ts",
+      "filePath": "e2e/support/session-files.ts",
+      "summary": "Saves the signed-in browser state of a test account so that only the owner of the file can read it. `saveSession` makes the folder with mode 0700 and writes the state as JSON with mode 0600. It sets both modes again with `chmodSync`, because a mode at creation does not change a folder or a file that an earlier run left open. The file also defines the `SessionState` type from Playwright's `storageState()`.",
+      "tags": [
+        "e2e-support",
+        "security",
+        "file-permissions",
+        "playwright",
+        "tested"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:e2e/support/session-files.ts:saveSession",
+      "type": "function",
+      "name": "saveSession",
+      "filePath": "e2e/support/session-files.ts",
+      "lineRange": [
+        19,
+        30
+      ],
+      "summary": "Writes the browser state of one test account to a file. It closes the folder first (mode 0700), so that no other user can reach the file, and then writes the file and sets its mode to 0600.",
+      "tags": [
+        "test-helper",
+        "security",
+        "file-permissions"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:e2e/support/session-files.test.ts",
+      "type": "file",
+      "name": "session-files.test.ts",
+      "filePath": "e2e/support/session-files.test.ts",
+      "summary": "Vitest test for `saveSession`, with real files in a temporary folder. It checks that the state is written as JSON in a folder that the function creates, that the file has mode 0600 and the folder has mode 0700, and that a folder and a file that an earlier run left open to other users are closed.",
+      "tags": [
+        "test",
+        "vitest",
+        "e2e-support",
+        "security",
+        "file-permissions"
+      ],
+      "complexity": "simple"
     }
   ],
   "edges": [
@@ -22767,6 +22814,69 @@
       "type": "related",
       "direction": "forward",
       "weight": 0.5
+    },
+    {
+      "source": "file:e2e/support/session-files.ts",
+      "target": "function:e2e/support/session-files.ts:saveSession",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:e2e/support/session-files.ts",
+      "target": "function:e2e/support/session-files.ts:saveSession",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:e2e/global.setup.ts",
+      "target": "file:e2e/support/session-files.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:e2e/global.setup.ts",
+      "target": "function:e2e/support/session-files.ts:saveSession",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:e2e/support/session-files.test.ts",
+      "target": "file:e2e/support/session-files.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:e2e/support/session-files.ts",
+      "target": "file:e2e/support/session-files.test.ts",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:vitest.config.mts",
+      "target": "file:e2e/support/session-files.test.ts",
+      "type": "configures",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "document:docs/security.md",
+      "target": "file:e2e/support/session-files.ts",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:e2e/support/session-files.ts",
+      "target": "file:e2e/support/personas.ts",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.5
     }
   ],
   "layers": [
@@ -23011,7 +23121,9 @@
         "file:infra/test/host-files.test.ts",
         "file:infra/test/n8n-stack.test.ts",
         "file:convex/lib/webhookUrl.test.ts",
-        "file:scripts/support/deployment-target.test.ts"
+        "file:scripts/support/deployment-target.test.ts",
+        "file:e2e/support/session-files.ts",
+        "file:e2e/support/session-files.test.ts"
       ]
     },
     {
@@ -23241,7 +23353,7 @@
     {
       "order": 15,
       "title": "n8n on AWS",
-      "description": "Steps 10 to 14 are the same on a laptop and in production. This step shows where n8n runs when it is not on a laptop. `infra/` is an AWS CDK app with one stack, `N8nStack` in `infra/lib/n8n-stack.ts`: a VPC with one public subnet, one EC2 instance, four Secrets Manager secrets, an Amazon SES identity for the email, a DNS record, and alarms. `host-init.ts` builds the cfn-init configuration that turns a new instance into the server: it installs Docker, copies the files of `infra/host/` and the same `n8n/init` scripts and `n8n/workflows` files that local development uses, and starts a systemd unit. `infra/host/docker-compose.yml` then runs the one-shot init container, the n8n server, and Caddy. Caddy gets a Let's Encrypt certificate and passes only the webhook path and a health path, so the n8n editor is not public. The long-running n8n container holds one secret, the key of its database. `infra/lib/connect.ts` is the last step of a deployment: it writes two new HMAC secrets to Secrets Manager and to Convex, sets `N8N_WEBHOOK_URL`, and restarts n8n, and it never reads a secret back. `n8n-stack.test.ts` checks the synthesized template, with the AWS Solutions rules of cdk-nag, and `docs/n8n-on-aws.md` is the guide for an operator.",
+      "description": "Steps 10 to 14 are the same on a laptop and in production. This step shows where n8n runs when it is not on a laptop. `infra/` is an AWS CDK app with one stack, `N8nStack` in `infra/lib/n8n-stack.ts`: a VPC with one public subnet, one EC2 instance, four Secrets Manager secrets, an Amazon SES identity for the email, a DNS record, and alarms. `host-init.ts` builds the cfn-init configuration that turns a new instance into the server: it installs Docker, copies the files of `infra/host/` and the same `n8n/init` scripts and `n8n/workflows` files that local development uses, and starts a systemd unit. `infra/host/docker-compose.yml` then runs the one-shot init container, the n8n server, and Caddy. Caddy gets a Let's Encrypt certificate and passes only the webhook path and a health path, so the n8n editor is not public. The long-running n8n container holds one secret, the key of its database. `infra/lib/connect.ts` is the last step of a deployment: it writes two new HMAC secrets to Secrets Manager and to Convex, sets `N8N_WEBHOOK_URL`, and restarts n8n. Its own steps read no secret back; the Convex CLI that it calls lists the current variables first. `n8n-stack.test.ts` checks the synthesized template, with the AWS Solutions rules of cdk-nag, and `docs/n8n-on-aws.md` is the guide for an operator.",
       "nodeIds": [
         "file:infra/lib/n8n-stack.ts",
         "file:infra/lib/host-init.ts",
