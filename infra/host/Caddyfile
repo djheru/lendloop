@@ -44,6 +44,8 @@
 		path /healthz
 	}
 	handle @health {
+		# The health check asks about 30 times a minute. Those lines would hide the rest of the log.
+		log_skip
 		reverse_proxy n8n:5678
 	}
 

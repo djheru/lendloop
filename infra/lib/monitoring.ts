@@ -29,8 +29,13 @@ const FIVE_MINUTES = Duration.minutes(5);
 const MEMORY_PERCENT_LIMIT = 90;
 const DISK_PERCENT_LIMIT = 80;
 const CPU_PERCENT_LIMIT = 80;
-/** With no credits left, AWS slows the instance down to a fraction of one core. */
-const CPU_CREDIT_FLOOR = 20;
+/**
+ * With no credits left, AWS slows the instance down to a fraction of one
+ * core. A new instance starts with no credits and earns 24 in an hour, so
+ * the alarm asks for a full hour under the floor. A launch does not fire it.
+ */
+const CPU_CREDIT_FLOOR = 10;
+const CPU_CREDIT_PERIODS = 12;
 const HEALTH_CHECK_INTERVAL = Duration.seconds(30);
 const HEALTH_CHECK_FAILURES = 3;
 /** Sunday 09:00 UTC: a quiet hour in the Americas and in Europe. */
@@ -110,11 +115,12 @@ export const createMonitoring = (
       evaluationPeriods: 3,
     }),
     new cloudwatch.Alarm(scope, "CpuCreditAlarm", {
-      alarmDescription: "LendLoop n8n: the processor credits are almost gone. The instance gets slow.",
+      alarmDescription:
+        "LendLoop n8n: the processor credits are almost gone for one hour. The instance is slow.",
       metric: ec2Metric("CPUCreditBalance", "Minimum", FIVE_MINUTES),
       threshold: CPU_CREDIT_FLOOR,
       comparisonOperator: cloudwatch.ComparisonOperator.LESS_THAN_THRESHOLD,
-      evaluationPeriods: 3,
+      evaluationPeriods: CPU_CREDIT_PERIODS,
       treatMissingData: cloudwatch.TreatMissingData.NOT_BREACHING,
     }),
   ];
@@ -130,6 +136,9 @@ export const createMonitoring = (
       requestInterval: HEALTH_CHECK_INTERVAL,
       failureThreshold: HEALTH_CHECK_FAILURES,
     });
+    // After the instance reported that n8n runs. A check that starts earlier
+    // fails for the whole setup time and fires its alarm on a first deployment.
+    healthCheck.node.addDependency(instance);
     warnings.push(
       new cloudwatch.Alarm(scope, "HealthCheckAlarm", {
         alarmDescription: `LendLoop n8n: https://${hostName}${HEALTH_PATH} does not answer.`,

@@ -11,20 +11,20 @@ Manager. A new instance builds itself.
 
 ## What the stack makes
 
-| Part                  | What                                                                                                                      |
-| --------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| Network               | A VPC with one public subnet and no NAT gateway. A flow log of refused connections.                                       |
-| Instance              | One `t4g.small` with Amazon Linux 2023, an encrypted 20 GiB disk, and an Elastic IP address. No SSH key and no SSH port.  |
-| Setup of the instance | `cfn-init` installs Docker, the files, and a systemd unit. `cfn-signal` tells CloudFormation if n8n started.              |
-| Later changes         | `cfn-hup` on the instance applies a new deployment in about 5 minutes and restarts what changed.                          |
-| HTTPS                 | Caddy with a certificate from Let's Encrypt. It passes `POST /webhook/lendloop/*` and `GET /healthz` and nothing else.    |
-| n8n                   | The image of `docker-compose.yml`, pinned by digest, with SQLite. The editor listens on the loopback address only.        |
-| Secrets               | Four secrets in Secrets Manager. The instance reads them into memory when the stack starts.                               |
-| Email                 | An Amazon SES identity for the domain, with DKIM, SPF, and bounce records in the hosted zone. An IAM user for SMTP.       |
-| DNS                   | An `A` record for the n8n name.                                                                                           |
-| Access for a person   | Systems Manager Session Manager: a shell, and a port forward to the n8n editor.                                           |
-| Monitoring            | Container and setup logs in CloudWatch. Seven alarms to one SNS topic. A Route 53 health check of the public address.     |
-| Maintenance           | Security updates each Sunday through Systems Manager. Automatic recovery when the hardware or the operating system fails. |
+| Part                  | What                                                                                                                                     |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| Network               | A VPC with one public subnet and no NAT gateway. A flow log of refused connections.                                                      |
+| Instance              | One `t4g.small` with Amazon Linux 2023, an encrypted 20 GiB disk, and an Elastic IP address. No SSH key, no SSH port, and no SSH server. |
+| Setup of the instance | `cfn-init` installs Docker, the files, and a systemd unit. `cfn-signal` tells CloudFormation if n8n started.                             |
+| Later changes         | `cfn-hup` on the instance applies a new deployment in about one minute and restarts what changed.                                        |
+| HTTPS                 | Caddy with a certificate from Let's Encrypt. It passes `POST /webhook/lendloop/*` and `GET /healthz` and nothing else.                   |
+| n8n                   | The image of `docker-compose.yml`, pinned by digest, with SQLite. The editor listens on the loopback address only.                       |
+| Secrets               | Four secrets in Secrets Manager. The instance reads them into memory when the stack starts.                                              |
+| Email                 | An Amazon SES identity for the domain, with DKIM, SPF, and bounce records in the hosted zone. An IAM user for SMTP.                      |
+| DNS                   | An `A` record for the n8n name.                                                                                                          |
+| Access for a person   | Systems Manager Session Manager: a shell, and a port forward to the n8n editor.                                                          |
+| Monitoring            | Container and setup logs in CloudWatch. Seven alarms to one SNS topic. A Route 53 health check of the public address.                    |
+| Maintenance           | Security updates each Sunday through Systems Manager. Automatic recovery when the hardware or the operating system fails.                |
 
 ## What it costs
 
@@ -83,8 +83,9 @@ npx cdk diff
 npx cdk deploy
 ```
 
-The deployment takes about 8 minutes. CloudFormation waits until the instance
-reports that n8n is healthy. If the setup fails, CloudFormation rolls back
+The first deployment takes about 13 minutes. A new instance of this type has
+no processor credits, so its setup is slow. CloudFormation waits until the
+instance reports that n8n is healthy. If the setup fails, CloudFormation rolls back
 and removes the instance, and the reason is in the CloudWatch log group of the
 stack output `LogGroupName`, in the stream `host/cfn-init`.
 
@@ -115,6 +116,8 @@ To rotate the two secrets later, run the same command again.
 A new AWS account is in the SES sandbox: it sends to verified addresses only.
 Until AWS lifts that limit, an email to another address fails, n8n reports
 `failed` to Convex, and the admin page shows it.
+
+An account that has production access already needs only the first step.
 
 1. Check that the domain is verified: `aws sesv2 get-email-identity --email-identity <zoneName>`.
    The DKIM status is `SUCCESS` a few minutes after the deployment.
@@ -150,7 +153,7 @@ On the instance: `journalctl -u lendloop-n8n`.
 
 **Change a workflow.** Change it in local development, export it as
 [`n8n/README.md`](../n8n/README.md) describes, commit, and run `npx cdk deploy`.
-`cfn-hup` on the instance sees the change in about 5 minutes, writes the new
+`cfn-hup` on the instance sees the change in about one minute, writes the new
 files, and restarts n8n. CloudFormation does not wait for that restart, so
 check the log stream `host/cfn-init` afterwards. A workflow file that you
 delete from the repository stays on the instance until the instance is replaced.
@@ -203,5 +206,12 @@ event as `undeliverable` again.
   seconds, a webhook fails and Convex tries it again.
 - **A change that `cfn-hup` applies can fail without a failed deployment.**
   CloudFormation waits for the instance on its first start only.
+- **`cfn-hup` takes its first look as its starting point.** A change that is
+  deployed in the first minute after a new instance is ready reaches the
+  instance together with the next change.
+- **The processor credit mode is `standard`.** The default for this instance
+  type has no cost ceiling. With `standard`, an instance that is busy for too
+  long gets slow, and an alarm reports it. An idle n8n earns far more credits
+  than it uses.
 - **n8n runs Code nodes in its internal task runner**, as in local development.
-- **The stack was tested in `us-east-1`.**
+- **The stack runs in `us-east-1`** since 2026-12-01. No other region was tested.

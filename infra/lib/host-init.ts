@@ -20,7 +20,7 @@ import {
  *   CloudFormation waits for that signal, so a host that cannot start n8n
  *   fails the deployment.
  * - After that, `cfn-hup` watches the metadata of the instance. A deployment
- *   that changes a file here reaches the running host in a few minutes, and
+ *   that changes a file here reaches the running host in about a minute, and
  *   cfn-init restarts the services that use the file.
  */
 
@@ -66,7 +66,13 @@ const AGENT_CONTROL = "/opt/aws/amazon-cloudwatch-agent/bin/amazon-cloudwatch-ag
 const CFN_INIT = "/opt/aws/bin/cfn-init";
 const EXECUTABLE = "000755";
 const ROOT_ONLY = "000400";
-const CFN_HUP_INTERVAL_MINUTES = 5;
+/**
+ * How often cfn-hup asks CloudFormation for the configuration. Its first
+ * answer after the setup is its starting point, so a change that is deployed
+ * before that first check waits for the next change. One minute keeps that
+ * window short.
+ */
+const CFN_HUP_INTERVAL_MINUTES = 1;
 const AGENT_INTERVAL_SECONDS = 60;
 const SYSTEMD = { serviceManager: ec2.ServiceManager.SYSTEMD } as const;
 const INIT_SCRIPT_PATTERN = /^[\w-]+\.(sh|mjs)$/;
@@ -205,6 +211,9 @@ export const createHostInit = (props: HostInitProps): ec2.CloudFormationInit => 
           [`${HOST_BIN}/install-compose.sh`, COMPOSE_VERSION, COMPOSE_SHA256[props.architecture]],
           { key: "01-install-compose" },
         ),
+        // Amazon Linux starts an SSH server. Nobody can reach it and no key
+        // exists, and a person uses Session Manager. So it does not run.
+        ec2.InitCommand.shellCommand("systemctl disable --now sshd", { key: "02-stop-ssh-server" }),
         ec2.InitService.enable("docker", SYSTEMD),
       ]),
 

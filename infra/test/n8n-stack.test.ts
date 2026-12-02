@@ -176,7 +176,7 @@ describe("the n8n stack", () => {
       const hook = fileText(init().reloader?.files?.["/etc/cfn/hooks.d/cfn-auto-reloader.conf"]);
       expect(hook).toContain(`path=Resources.${HOST_LOGICAL_ID}.Metadata.AWS::CloudFormation::Init`);
       expect(hook).toContain(`--resource ${HOST_LOGICAL_ID} --region us-east-1 --configsets default`);
-      expect(fileText(init().reloader?.files?.["/etc/cfn/cfn-hup.conf"])).toContain("interval=5");
+      expect(fileText(init().reloader?.files?.["/etc/cfn/cfn-hup.conf"])).toContain("interval=1");
       expect(init().reloader?.services?.systemd["cfn-hup"]).toMatchObject({
         enabled: true,
         ensureRunning: true,
@@ -190,6 +190,10 @@ describe("the n8n stack", () => {
         "v5.7.2",
         "e3afd91588e494ff309fced4ad40c5fa93ababe54c1c2eeffe90865719d8d0db",
       ]);
+    });
+
+    it("stops the SSH server, because a person uses Session Manager", () => {
+      expect(init().install?.commands?.["02-stop-ssh-server"]?.command).toBe("systemctl disable --now sshd");
     });
 
     it("uses the checksum of the other processor for an Intel instance", () => {
@@ -381,6 +385,22 @@ describe("the n8n stack", () => {
       const elsewhere = build({ region: "eu-west-1" });
       elsewhere.template.resourceCountIs("AWS::Route53::HealthCheck", 0);
       elsewhere.template.resourceCountIs("AWS::CloudWatch::Alarm", 6);
+    });
+
+    it("starts the health check after the instance reported that n8n runs", () => {
+      const [healthCheck] = Object.values(built.json.Resources).filter(
+        (resource) => resource.Type === "AWS::Route53::HealthCheck",
+      );
+      expect((healthCheck as { DependsOn?: string[] }).DependsOn).toContain(HOST_LOGICAL_ID);
+    });
+
+    it("does not fire the processor credit alarm for a new instance, which starts with no credits", () => {
+      built.template.hasResourceProperties("AWS::CloudWatch::Alarm", {
+        MetricName: "CPUCreditBalance",
+        Threshold: 10,
+        EvaluationPeriods: 12,
+        Period: 300,
+      });
     });
 
     it("installs security updates each week, and not at the moment of the deployment", () => {

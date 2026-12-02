@@ -592,20 +592,19 @@ decisions, are in [`docs/design.md`](docs/design.md).
 
 A demonstration runs at <https://www.lendloop.app>.
 
-| Part          | Where                                | State                                                                                                                                                                                                     |
-| ------------- | ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Next.js app   | Vercel                               | Each push to `main` deploys. The build pushes the Convex functions first.                                                                                                                                 |
-| Convex        | A production deployment              | Live                                                                                                                                                                                                      |
-| Sign-in       | A Clerk production instance          | Live. Anyone can sign up.                                                                                                                                                                                 |
-| n8n and email | AWS: one EC2 instance and Amazon SES | The CDK app in [`infra/`](infra) makes it. [`docs/n8n-on-aws.md`](docs/n8n-on-aws.md) has the steps. Until it is deployed, no email is sent, and the admin page shows the newest 20 undeliverable events. |
+| Part          | Where                                | State                                                                                                                                                 |
+| ------------- | ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Next.js app   | Vercel                               | Each push to `main` deploys. The build pushes the Convex functions first.                                                                             |
+| Convex        | A production deployment              | Live                                                                                                                                                  |
+| Sign-in       | A Clerk production instance          | Live. Anyone can sign up.                                                                                                                             |
+| n8n and email | AWS: one EC2 instance and Amazon SES | Live at `n8n.lendloop.app` since 2026-12-01. The CDK app in [`infra/`](infra) makes it, and [`docs/n8n-on-aws.md`](docs/n8n-on-aws.md) has the steps. |
 
 The demonstration is open. A stranger can sign up and list a tool, and the
 name of that tool then shows on the public page.
 
 Before real neighbors use it, the first changes are:
 
-1. Ask AWS for production access to Amazon SES, and handle bounces and
-   complaints.
+1. Handle bounces and complaints from Amazon SES.
 2. Limit who can sign up.
 3. Sync users from Clerk with a webhook, so that a profile change or an
    account deletion reaches Convex without a sign-in.

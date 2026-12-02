@@ -7,13 +7,13 @@ reason decides the priority.
 
 ## What runs today
 
-| Part             | Where                                                                 | State                                                                                                                              |
-| ---------------- | --------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| Next.js app      | Vercel, on `www.lendloop.app`                                         | Live. Each push to `main` makes a new deployment.                                                                                  |
-| Convex           | A Convex production deployment                                        | Live. The Vercel build pushes the functions before it builds the app.                                                              |
-| Sign-in          | A Clerk production instance, on `clerk.lendloop.app`                  | Live. Sign-up is open to anyone.                                                                                                   |
-| n8n and email    | AWS: one EC2 instance and Amazon SES, made by the CDK app in `infra/` | See [`n8n-on-aws.md`](n8n-on-aws.md). Until it is deployed, no email is sent, and Convex marks each loan event as `undeliverable`. |
-| End-to-end tests | A developer's machine                                                 | The tests refuse this deployment: its address is not local, and its Clerk key is a production key.                                 |
+| Part             | Where                                                                 | State                                                                                              |
+| ---------------- | --------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| Next.js app      | Vercel, on `www.lendloop.app`                                         | Live. Each push to `main` makes a new deployment.                                                  |
+| Convex           | A Convex production deployment                                        | Live. The Vercel build pushes the functions before it builds the app.                              |
+| Sign-in          | A Clerk production instance, on `clerk.lendloop.app`                  | Live. Sign-up is open to anyone.                                                                   |
+| n8n and email    | AWS: one EC2 instance and Amazon SES, made by the CDK app in `infra/` | Live at `n8n.lendloop.app` since 2026-12-01. See [`n8n-on-aws.md`](n8n-on-aws.md).                 |
+| End-to-end tests | A developer's machine                                                 | The tests refuse this deployment: its address is not local, and its Clerk key is a production key. |
 
 The Vercel build command is `npx convex deploy --cmd 'npm run build'`. Keep
 the Convex deploy key and the Clerk production keys in the Production
@@ -70,11 +70,11 @@ into practice. [`n8n-on-aws.md`](n8n-on-aws.md) has the details.
 
 ## 4. Email
 
-| Change                                                                                            | Reason                                                                                                                                                      |
-| ------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Ask AWS for production access to Amazon SES, and add a DMARC policy for the domain.               | A new AWS account sends to verified addresses only. The stack makes the DKIM and SPF records, and it makes a DMARC record only if the settings ask for one. |
-| Handle bounces and complaints: a webhook from the provider marks the address and stops reminders. | A reminder to a dead address every day harms the sender reputation.                                                                                         |
-| Add notification settings for each member, and an unsubscribe link in reminders.                  | A person must be able to turn reminders off. Loan decisions are transactional and stay on.                                                                  |
+| Change                                                                                            | Reason                                                                                                                                                            |
+| ------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Set a DMARC policy that acts on a failed check.                                                   | The stack makes the DKIM and SPF records. The DMARC record of the domain says `p=none`: a receiving server reports a failed check and still delivers the message. |
+| Handle bounces and complaints: a webhook from the provider marks the address and stops reminders. | A reminder to a dead address every day harms the sender reputation.                                                                                               |
+| Add notification settings for each member, and an unsubscribe link in reminders.                  | A person must be able to turn reminders off. Loan decisions are transactional and stay on.                                                                        |
 
 ## 5. Security
 
