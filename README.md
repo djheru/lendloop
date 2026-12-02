@@ -6,8 +6,8 @@ LendLoop is a tool-lending board for a neighborhood. Neighbors list the tools
 they can lend, ask to borrow from each other, and get notifications and
 overdue reminders from automated workflows.
 
-A demonstration runs at <https://www.lendloop.app>. It sends no email. See
-[Deployment](#deployment).
+A demonstration runs at <https://www.lendloop.app>. Its email goes through
+n8n on AWS and Amazon SES. See [Deployment](#deployment).
 
 ![The public page: a green pegboard with the tagline and the tools that are free to borrow](docs/images/home.png)
 
@@ -273,15 +273,16 @@ npm run test:e2e
 
 ### What was verified, and how
 
-| Check                                                 | Result                                                                                                          | Last run   |
-| ----------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- | ---------- |
-| `npm test`                                            | 697 unit tests pass with 100% coverage                                                                          | 2026-12-01 |
-| `npm run lint`, `type-check`, `format:check`, `build` | Pass. The build prints one warning, which is in [Known limits](#known-issues-in-dependencies).                  | 2026-11-25 |
-| `npm run test:e2e` with the Docker stack running      | All 31 tests pass, the automation tests included, with the setup and the teardown                               | 2026-11-25 |
-| A new clone in an empty directory                     | `npm ci`, lint, type-check, and `npm test` pass. Setup steps 1, 2, 4, and the script of step 5 work as written. | 2026-11-22 |
-| `npm test` and `cdk synth --strict` in `infra/`       | 111 tests pass with 100% coverage. The stack passes the AWS Solutions rules of cdk-nag.                         | 2026-12-01 |
-| GitHub Actions on Linux                               | Format, lint, type-check, and `npm test`, for the app and for `infra/`                                          | Every push |
-| Secrets                                               | No secret value and no key pattern is in a tracked file or in a commit                                          | 2026-11-25 |
+| Check                                                      | Result                                                                                                                                                                                                                      | Last run   |
+| ---------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
+| `npm test`                                                 | 701 unit tests pass with 100% coverage                                                                                                                                                                                      | 2026-12-01 |
+| `npm run lint`, `type-check`, `format:check`, `build`      | Pass. The build prints one warning, which is in [Known limits](#known-issues-in-dependencies).                                                                                                                              | 2026-12-01 |
+| `npm run test:e2e` with the Docker stack running           | All 31 tests pass, the automation tests included, with the setup and the teardown                                                                                                                                           | 2026-12-01 |
+| A new clone in an empty directory                          | `npm ci`, lint, type-check, and `npm test` pass. Setup steps 1, 2, 4, and the script of step 5 work as written.                                                                                                             | 2026-11-22 |
+| `npm test` and `cdk synth --strict` in `infra/`            | 111 tests pass with 100% coverage. The stack passes the AWS Solutions rules of cdk-nag.                                                                                                                                     | 2026-12-01 |
+| The n8n stack on AWS, from outside and through the AWS API | The health address answers 200, the editor address 404, and an unsigned webhook 401. The connect step changed both shared secrets and restarted n8n, and no alarm fires. A loan email on the live site was not checked yet. | 2026-12-01 |
+| GitHub Actions on Linux                                    | Format, lint, type-check, and `npm test`, for the app and for `infra/`                                                                                                                                                      | Every push |
+| Secrets                                                    | No secret value and no key pattern is in a tracked file or in a commit                                                                                                                                                      | 2026-12-01 |
 
 AI review agents (Claude Code subagents) read the code after the tests were
 green: three reviews on 2026-11-22, and on 2026-11-25 two security audits, a
@@ -594,12 +595,12 @@ decisions, are in [`docs/design.md`](docs/design.md).
 
 A demonstration runs at <https://www.lendloop.app>.
 
-| Part          | Where                                | State                                                                                                                                                 |
-| ------------- | ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Next.js app   | Vercel                               | Each push to `main` deploys. The build pushes the Convex functions first.                                                                             |
-| Convex        | A production deployment              | Live                                                                                                                                                  |
-| Sign-in       | A Clerk production instance          | Live. Anyone can sign up.                                                                                                                             |
-| n8n and email | AWS: one EC2 instance and Amazon SES | Live at `n8n.lendloop.app` since 2026-12-01. The CDK app in [`infra/`](infra) makes it, and [`docs/n8n-on-aws.md`](docs/n8n-on-aws.md) has the steps. |
+| Part          | Where                                | State                                                                                                                                                                           |
+| ------------- | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Next.js app   | Vercel                               | Each push to `main` deploys. The build pushes the Convex functions first.                                                                                                       |
+| Convex        | A production deployment              | Live                                                                                                                                                                            |
+| Sign-in       | A Clerk production instance          | Live. Anyone can sign up.                                                                                                                                                       |
+| n8n and email | AWS: one EC2 instance and Amazon SES | Live at `n8n.lendloop.app`, and connected to Convex, since 2026-12-01. The CDK app in [`infra/`](infra) makes it, and [`docs/n8n-on-aws.md`](docs/n8n-on-aws.md) has the steps. |
 
 The demonstration is open. A stranger can sign up and list a tool, and the
 name of that tool then shows on the public page.

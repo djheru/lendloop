@@ -26,6 +26,11 @@ const CONFIRM_FLAG = "--yes";
  * The Convex CLI is a dependency of the app, in the repository root. It reads
  * `NAME=value` lines from standard input, so no value is on a command line.
  * With CONVEX_DEPLOY_KEY in the environment, it acts on the deployment of the key.
+ *
+ * With several lines, the CLI first lists the variables of the deployment and
+ * then changes them. So the key must be able to view and to change environment
+ * variables: `deployment:env:view` and `deployment:env:write` in the Convex
+ * dashboard. This command does nothing else in Convex.
  */
 const setConvexEnv = (input: string): void => {
   execFileSync("npx", ["convex", "env", "set", "--force"], {

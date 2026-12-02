@@ -49,7 +49,10 @@ About 23 US dollars a month in `us-east-1`, at the prices of December 2026:
 - The account is prepared for the CDK in the region, one time:
   `npx cdk bootstrap aws://<account>/<region>`.
 - A deploy key of the Convex production deployment. Make one in the Convex
-  dashboard under **Settings**, **Deploy keys**.
+  dashboard under **Settings**, **Deploy keys**. Step 3 lists and changes
+  environment variables and does nothing else in Convex. If you limit the
+  key, give it `deployment:env:view` and `deployment:env:write`. Delete the
+  key after step 3.
 
 ## 1. Write the settings
 
@@ -105,9 +108,11 @@ unset CONVEX_DEPLOY_KEY
 ```
 
 The command makes two new HMAC secrets, writes them to Secrets Manager and to
-Convex, sets `N8N_WEBHOOK_URL` in Convex, and restarts n8n. It never reads a
-secret back and never prints one. It stops if the deploy key belongs to
-another Convex deployment than the one in the settings.
+Convex, sets `N8N_WEBHOOK_URL` in Convex, and restarts n8n. It reads no
+secret from AWS and prints none. The Convex CLI, which it calls, reads the
+current environment variables of the deployment to compare them, and prints
+no value. The command stops if the deploy key belongs to another Convex
+deployment than the one in the settings.
 
 To rotate the two secrets later, run the same command again.
 

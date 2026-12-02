@@ -7,13 +7,13 @@ reason decides the priority.
 
 ## What runs today
 
-| Part             | Where                                                                 | State                                                                                              |
-| ---------------- | --------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| Next.js app      | Vercel, on `www.lendloop.app`                                         | Live. Each push to `main` makes a new deployment.                                                  |
-| Convex           | A Convex production deployment                                        | Live. The Vercel build pushes the functions before it builds the app.                              |
-| Sign-in          | A Clerk production instance, on `clerk.lendloop.app`                  | Live. Sign-up is open to anyone.                                                                   |
-| n8n and email    | AWS: one EC2 instance and Amazon SES, made by the CDK app in `infra/` | Live at `n8n.lendloop.app` since 2026-12-01. See [`n8n-on-aws.md`](n8n-on-aws.md).                 |
-| End-to-end tests | A developer's machine                                                 | The tests refuse this deployment: its address is not local, and its Clerk key is a production key. |
+| Part             | Where                                                                 | State                                                                                                        |
+| ---------------- | --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| Next.js app      | Vercel, on `www.lendloop.app`                                         | Live. Each push to `main` makes a new deployment.                                                            |
+| Convex           | A Convex production deployment                                        | Live. The Vercel build pushes the functions before it builds the app.                                        |
+| Sign-in          | A Clerk production instance, on `clerk.lendloop.app`                  | Live. Sign-up is open to anyone.                                                                             |
+| n8n and email    | AWS: one EC2 instance and Amazon SES, made by the CDK app in `infra/` | Live at `n8n.lendloop.app`, and connected to Convex, since 2026-12-01. See [`n8n-on-aws.md`](n8n-on-aws.md). |
+| End-to-end tests | A developer's machine                                                 | The tests refuse this deployment: its address is not local, and its Clerk key is a production key.           |
 
 The Vercel build command is `npx convex deploy --cmd 'npm run build'`. Keep
 the Convex deploy key and the Clerk production keys in the Production
@@ -87,7 +87,6 @@ into practice. [`n8n-on-aws.md`](n8n-on-aws.md) has the details.
 | Add a second way to grant the admin role, with two people.                                                          | `users:setRole` needs access to the deployment. That is right for one operator and too coarse for a team.                                                                                                                                                                      |
 | Limit who can sign up, for example with an invitation from a neighbor or an allow list of the Clerk instance.       | Anyone on the internet can create an account today. A neighborhood board is for a neighborhood.                                                                                                                                                                                |
 | Review names by hand, or show a member's name to others only after a first approved loan.                           | The server accepts a first name of three words at most, made of letters, and a tool name with no link and no address. A short misleading phrase can still pass as a name, and a tool name is free text. Both reach another member in an email subject.                         |
-| Write the saved browser sessions of the end-to-end tests with a mode that only the owner can read.                  | `playwright/.clerk/` holds a signed-in session for each test account. The folder is in `.gitignore`. On a shared machine, another local user can read the files.                                                                                                               |
 
 ## 6. Scale
 

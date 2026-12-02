@@ -12,9 +12,11 @@ import { OUTPUTS } from "./n8n-stack";
  * Connects the n8n host to the Convex deployment: both must hold the same two
  * HMAC secrets, and Convex must know the address of the webhook.
  *
- * The secrets are made here and written to both sides. Nothing reads them
- * back, prints them, or puts them on a command line. To rotate the secrets,
- * run the same steps again.
+ * The secrets are made here and written to both sides. These steps read no
+ * secret back, print none, and put none on a command line. The Convex CLI,
+ * which sets the variables, first lists the variables that the deployment
+ * has, to compare them. It prints no value. To rotate the secrets, run the
+ * same steps again.
  */
 
 const SECRET_BYTES = 32;
