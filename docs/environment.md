@@ -83,6 +83,15 @@ If `N8N_WEBHOOK_URL` or `LENDLOOP_WEBHOOK_SECRET` is not set, Convex marks each
 loan event as `undeliverable` at once, with that reason. The admin page shows
 the newest 20 of them. No email is sent.
 
+Both setup scripts are for a development setup. They print the Convex
+deployment that they change, and they stop if the environment points at
+production: a deploy key, a production deployment in `CONVEX_DEPLOYMENT`, or
+a Clerk production key. In production, `npm run connect` in `infra/` sets the
+three automation variables. See [`n8n-on-aws.md`](n8n-on-aws.md).
+
+Convex sends a loan event to `N8N_WEBHOOK_URL` only if the address uses
+`https://`, or if its host is local. It does not follow a redirect.
+
 ## `n8n/.env`: read by Docker Compose
 
 | Variable                  | Secret  | Purpose                                                             |
@@ -99,3 +108,6 @@ the newest 20 of them. No email is sent.
 | `LENDLOOP_SMTP_USER`      | No      | SMTP user. Empty for Mailpit.                                       |
 | `LENDLOOP_SMTP_PASSWORD`  | **Yes** | SMTP password. Empty for Mailpit.                                   |
 | `GENERIC_TIMEZONE`        | No      | Time zone of the daily reminder run at 09:00                        |
+
+On AWS there is no `n8n/.env`. The instance reads the same values from
+Secrets Manager and from the settings of the stack. See [`n8n-on-aws.md`](n8n-on-aws.md).

@@ -7,13 +7,13 @@ reason decides the priority.
 
 ## What runs today
 
-| Part             | Where                                                | State                                                                                                                 |
-| ---------------- | ---------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| Next.js app      | Vercel, on `www.lendloop.app`                        | Live. Each push to `main` makes a new deployment.                                                                     |
-| Convex           | A Convex production deployment                       | Live. The Vercel build pushes the functions before it builds the app.                                                 |
-| Sign-in          | A Clerk production instance, on `clerk.lendloop.app` | Live. Sign-up is open to anyone.                                                                                      |
-| n8n and email    | Not deployed                                         | No email is sent. With no webhook address set, Convex marks each loan event as `undeliverable` and gives that reason. |
-| End-to-end tests | A developer's machine                                | The tests refuse this deployment: its address is not local, and its Clerk key is a production key.                    |
+| Part             | Where                                                                 | State                                                                                                                              |
+| ---------------- | --------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| Next.js app      | Vercel, on `www.lendloop.app`                                         | Live. Each push to `main` makes a new deployment.                                                                                  |
+| Convex           | A Convex production deployment                                        | Live. The Vercel build pushes the functions before it builds the app.                                                              |
+| Sign-in          | A Clerk production instance, on `clerk.lendloop.app`                  | Live. Sign-up is open to anyone.                                                                                                   |
+| n8n and email    | AWS: one EC2 instance and Amazon SES, made by the CDK app in `infra/` | See [`n8n-on-aws.md`](n8n-on-aws.md). Until it is deployed, no email is sent, and Convex marks each loan event as `undeliverable`. |
+| End-to-end tests | A developer's machine                                                 | The tests refuse this deployment: its address is not local, and its Clerk key is a production key.                                 |
 
 The Vercel build command is `npx convex deploy --cmd 'npm run build'`. Keep
 the Convex deploy key and the Clerk production keys in the Production
@@ -24,14 +24,30 @@ Because sign-up is open and the public page shows tool names, a stranger can
 put a tool name on the public page of the demonstration. The rate limit and
 the listing cap bound how many. Section 5 has the fix for a real deployment.
 
+## What the AWS stack already does
+
+The CDK app in `infra/` puts these items of an earlier version of this list
+into practice. [`n8n-on-aws.md`](n8n-on-aws.md) has the details.
+
+- n8n is behind HTTPS. Only the webhook path is public. The editor is
+  reachable through a Session Manager port forward, and through nothing else.
+- The HMAC secrets and the SMTP password go to the init container only. The
+  long-running n8n container holds the key of its database and no other secret.
+- n8n does not save a successful execution, which would hold a recipient address.
+- Both directions use HTTPS. Convex refuses to send a loan event over plain
+  HTTP to a host that is not local, and it does not follow a redirect.
+- Email goes through Amazon SES, with DKIM and SPF records for the domain.
+- The secrets are in AWS Secrets Manager. One command writes a new pair of
+  shared secrets to AWS and to Convex.
+- The two setup scripts stop if the environment points at production.
+
 ## 1. Hosting and identity
 
-| Change                                                                                               | Reason                                                                                                                                                                                                                |
-| ---------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Give `setup:clerk` and `setup:automation` a production mode: a flag that names the target.           | Both scripts act on the deployment that `.env.local` and the shell select, and they do not say which one. For production, a person sets the Clerk JWT template and the issuer variable by hand in the two dashboards. |
-| Make both scripts refuse a production target without that flag, and print the target before a write. | A `CONVEX_DEPLOY_KEY` in the shell sends every write to production. A script that changes secrets must not find its target by accident.                                                                               |
-| Set `CLERK_AUTHORIZED_PARTIES` on the deployment.                                                    | Clerk then refuses a session token that another origin asked for. The app supports the variable. See [`environment.md`](environment.md).                                                                              |
-| Wait for the CI checks before a production deployment.                                               | Vercel deploys a push to `main` at once. GitHub Actions runs the tests on the same push, and a red run does not stop the deployment.                                                                                  |
+| Change                                                              | Reason                                                                                                                                                                 |
+| ------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Give `setup:clerk` a production mode: a flag that names the target. | The script stops if the environment points at production, so a person sets the Clerk JWT template and the issuer variable of production by hand in the two dashboards. |
+| Set `CLERK_AUTHORIZED_PARTIES` on the deployment.                   | Clerk then refuses a session token that another origin asked for. The app supports the variable. See [`environment.md`](environment.md).                               |
+| Wait for the CI checks before a production deployment.              | Vercel deploys a push to `main` at once. GitHub Actions runs the tests on the same push, and a red run does not stop the deployment.                                   |
 
 ## 2. Users and data
 
@@ -45,31 +61,26 @@ the listing cap bound how many. Section 5 has the fix for a real deployment.
 
 ## 3. n8n
 
-| Change                                                                                                                   | Reason                                                                                                                                                                                                                                                                                                                                                                                                                         |
-| ------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Run n8n in queue mode with Postgres and Redis, or use n8n Cloud.                                                         | The Compose file runs one container with SQLite. That has no redundancy and loses executions that are in progress when it stops.                                                                                                                                                                                                                                                                                               |
-| Use external task runners.                                                                                               | n8n 2.x logs that the internal runner mode is deprecated. External runners also isolate the one workflow that has Code nodes.                                                                                                                                                                                                                                                                                                  |
-| Put n8n behind HTTPS, create the owner account at once, and turn on single sign-on or two-factor sign-in for the editor. | Until the owner account exists, anyone who reaches the port can claim the instance. The Compose file binds the port to `127.0.0.1` for that reason.                                                                                                                                                                                                                                                                            |
-| Expose only the webhook path to the internet. Keep the editor on a private network.                                      | Convex needs one URL. Nothing else needs to be public.                                                                                                                                                                                                                                                                                                                                                                         |
-| Give the secrets to `n8n-init` only, not to the long-running `n8n` container.                                            | Workflows cannot read the environment, but `docker inspect` can. After the init step the secrets are in encrypted credentials and the container needs only `N8N_ENCRYPTION_KEY`.                                                                                                                                                                                                                                               |
-| Set `saveDataSuccessExecution` to `none`.                                                                                | Successful executions contain recipient addresses. A rejected webhook is a successful execution too, and n8n keeps its request body. In development that helps debugging. In production it is data at rest with no purpose.                                                                                                                                                                                                    |
-| Use HTTPS for both directions.                                                                                           | In local development the two systems talk over plain HTTP on one machine. The init step already refuses a plain `http://` address for a host that is not local. Convex makes no such check on `N8N_WEBHOOK_URL`, and it follows a redirect: add both checks to the dispatcher. Notification keys travel in these requests, and a key together with the webhook secret lets a person send their own text for that notification. |
-| Add a second error channel: the error workflow also posts to an on-call tool.                                            | Today a failure is visible on the admin page and in n8n. Nobody is paged. If Convex is the thing that is down, the report cannot reach Convex.                                                                                                                                                                                                                                                                                 |
+| Change                                                                        | Reason                                                                                                                                         |
+| ----------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| Run n8n in queue mode with Postgres and Redis, or use n8n Cloud.              | The Compose file runs one container with SQLite. That has no redundancy and loses executions that are in progress when it stops.               |
+| Use external task runners.                                                    | n8n 2.x logs that the internal runner mode is deprecated. External runners also isolate the one workflow that has Code nodes.                  |
+| Turn on single sign-on or two-factor sign-in for the n8n editor.              | The editor is not public: a person reaches it through Session Manager, with their AWS sign-in. The n8n account behind it has a password only.  |
+| Add a second error channel: the error workflow also posts to an on-call tool. | Today a failure is visible on the admin page and in n8n. Nobody is paged. If Convex is the thing that is down, the report cannot reach Convex. |
 
 ## 4. Email
 
-| Change                                                                                            | Reason                                                                                     |
-| ------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| Send through a transactional email provider with SPF, DKIM, and DMARC on your domain.             | Mailpit is a sink. Real delivery needs a reputation.                                       |
-| Handle bounces and complaints: a webhook from the provider marks the address and stops reminders. | A reminder to a dead address every day harms the sender reputation.                        |
-| Add notification settings for each member, and an unsubscribe link in reminders.                  | A person must be able to turn reminders off. Loan decisions are transactional and stay on. |
+| Change                                                                                            | Reason                                                                                                                                                      |
+| ------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Ask AWS for production access to Amazon SES, and add a DMARC policy for the domain.               | A new AWS account sends to verified addresses only. The stack makes the DKIM and SPF records, and it makes a DMARC record only if the settings ask for one. |
+| Handle bounces and complaints: a webhook from the provider marks the address and stops reminders. | A reminder to a dead address every day harms the sender reputation.                                                                                         |
+| Add notification settings for each member, and an unsubscribe link in reminders.                  | A person must be able to turn reminders off. Loan decisions are transactional and stay on.                                                                  |
 
 ## 5. Security
 
 | Change                                                                                                              | Reason                                                                                                                                                                                                                                                                         |
 | ------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Rotate the two HMAC secrets on a schedule. Let each receiver accept the old and the new secret for a short overlap. | Today a rotation needs both sides to change at the same moment. The signature header already has a version prefix (`v1=`), and the verify function is the one place to add a second key.                                                                                       |
-| Keep secrets in a secret manager and inject them at deploy time.                                                    | `n8n/.env` is a file on a disk.                                                                                                                                                                                                                                                |
+| Rotate the two HMAC secrets on a schedule. Let each receiver accept the old and the new secret for a short overlap. | `npm run connect` in `infra/` writes a new pair to both sides, a few seconds apart, and a webhook in that gap fails and is tried again. The signature header already has a version prefix (`v1=`), and the verify function is the one place to add a second key.               |
 | Add a rate limit for each lender's inbox and for each network address.                                              | The rate limit counts what one account does: 10 requests or listings in one go, 20 more over a day. A person with many accounts gets that allowance many times. A count for each recipient stops the email and can also block honest requests, so it needs a product decision. |
 | Add a content security policy for scripts.                                                                          | The app renders text that people typed. React escapes it, and a policy is the second layer. The other security headers are in `next.config.ts`. A script policy needs a nonce for each request from Clerk and Next.js, which turns off the prerendered pages.                  |
 | Write an audit record for each admin action and each role change.                                                   | Today these are log lines. A table is searchable and can be shown to other admins.                                                                                                                                                                                             |

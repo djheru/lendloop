@@ -1,5 +1,9 @@
 # n8n operator notes
 
+These notes are for n8n in local development. [`docs/n8n-on-aws.md`](../docs/n8n-on-aws.md)
+describes n8n on AWS, which uses the same image, the same init scripts, and
+the same workflow files.
+
 n8n sends the LendLoop emails. Convex owns all state. The contract is in
 [`docs/automation-contract.md`](../docs/automation-contract.md).
 

@@ -11,13 +11,13 @@ A demonstration runs at <https://www.lendloop.app>. It sends no email. See
 
 ![The public page: a green pegboard with the tagline and the tools that are free to borrow](docs/images/home.png)
 
-| Part                   | Technology                                                    |
-| ---------------------- | ------------------------------------------------------------- |
-| Web app                | Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4 |
-| Sign-in                | Clerk                                                         |
-| Data and backend logic | Convex                                                        |
-| Workflow automation    | n8n, self-hosted with Docker                                  |
-| Tests                  | Vitest with `convex-test` and Testing Library, Playwright     |
+| Part                   | Technology                                                              |
+| ---------------------- | ----------------------------------------------------------------------- |
+| Web app                | Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4           |
+| Sign-in                | Clerk                                                                   |
+| Data and backend logic | Convex                                                                  |
+| Workflow automation    | n8n, self-hosted: Docker Compose locally, one EC2 instance on AWS (CDK) |
+| Tests                  | Vitest with `convex-test` and Testing Library, Playwright               |
 
 ## What to look at first
 
@@ -221,6 +221,20 @@ Two tests are worth a look:
 - [`shared/notifications.test.ts`](shared/notifications.test.ts) checks every
   combination of state and report against the table in the contract.
 
+The CDK app in [`infra/`](infra) is a package of its own, with its own tests:
+
+```bash
+cd infra
+npm ci
+npm test                                                            # stack, settings, host files, connect script
+npx cdk synth --strict -c deployment=deployment.example.json        # needs no AWS account
+```
+
+Those tests build the CloudFormation template and check it: one open port,
+no SSH, an encrypted disk, a role that reads four secrets and no other. They
+also run the script that writes the secrets into memory on the instance,
+with a stand-in for the AWS CLI.
+
 ### End-to-end tests
 
 The end-to-end tests use the real stack: Next.js, Clerk, Convex, and, if it
@@ -259,11 +273,12 @@ npm run test:e2e
 
 | Check                                                 | Result                                                                                                          | Last run   |
 | ----------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- | ---------- |
-| `npm test`                                            | 656 unit tests pass with 100% coverage                                                                          | 2026-11-25 |
+| `npm test`                                            | 697 unit tests pass with 100% coverage                                                                          | 2026-12-01 |
 | `npm run lint`, `type-check`, `format:check`, `build` | Pass. The build prints one warning, which is in [Known limits](#known-issues-in-dependencies).                  | 2026-11-25 |
 | `npm run test:e2e` with the Docker stack running      | All 31 tests pass, the automation tests included, with the setup and the teardown                               | 2026-11-25 |
 | A new clone in an empty directory                     | `npm ci`, lint, type-check, and `npm test` pass. Setup steps 1, 2, 4, and the script of step 5 work as written. | 2026-11-22 |
-| GitHub Actions on Linux                               | Format, lint, type-check, and `npm test`                                                                        | Every push |
+| `npm test` and `cdk synth --strict` in `infra/`       | 108 tests pass with 100% coverage. The stack passes the AWS Solutions rules of cdk-nag.                         | 2026-12-01 |
+| GitHub Actions on Linux                               | Format, lint, type-check, and `npm test`, for the app and for `infra/`                                          | Every push |
 | Secrets                                               | No secret value and no key pattern is in a tracked file or in a commit                                          | 2026-11-25 |
 
 AI review agents (Claude Code subagents) read the code after the tests were
@@ -333,6 +348,7 @@ src/lib/              UI helpers: date text, loan presentation
 n8n/                  Workflow JSON, init scripts, operator notes
 e2e/                  Playwright tests
 scripts/              Setup scripts for Clerk and for the automation
+infra/                AWS CDK app: n8n on one EC2 instance, with its own tests
 docs/                 The contract, design notes, production notes
 .ua/                  A knowledge graph of this repository, made by a plugin
 ```
@@ -576,24 +592,24 @@ decisions, are in [`docs/design.md`](docs/design.md).
 
 A demonstration runs at <https://www.lendloop.app>.
 
-| Part          | Where                       | State                                                                                                                     |
-| ------------- | --------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| Next.js app   | Vercel                      | Each push to `main` deploys. The build pushes the Convex functions first.                                                 |
-| Convex        | A production deployment     | Live                                                                                                                      |
-| Sign-in       | A Clerk production instance | Live. Anyone can sign up.                                                                                                 |
-| n8n and email | Not deployed                | No email is sent. Convex marks each loan event as undeliverable, with the reason, and the admin page shows the newest 20. |
+| Part          | Where                                | State                                                                                                                                                                                                     |
+| ------------- | ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Next.js app   | Vercel                               | Each push to `main` deploys. The build pushes the Convex functions first.                                                                                                                                 |
+| Convex        | A production deployment              | Live                                                                                                                                                                                                      |
+| Sign-in       | A Clerk production instance          | Live. Anyone can sign up.                                                                                                                                                                                 |
+| n8n and email | AWS: one EC2 instance and Amazon SES | The CDK app in [`infra/`](infra) makes it. [`docs/n8n-on-aws.md`](docs/n8n-on-aws.md) has the steps. Until it is deployed, no email is sent, and the admin page shows the newest 20 undeliverable events. |
 
 The demonstration is open. A stranger can sign up and list a tool, and the
 name of that tool then shows on the public page.
 
 Before real neighbors use it, the first changes are:
 
-1. Deploy n8n with HTTPS, or use n8n Cloud, and send email through a provider
-   with SPF, DKIM, and bounce handling.
+1. Ask AWS for production access to Amazon SES, and handle bounces and
+   complaints.
 2. Limit who can sign up.
 3. Sync users from Clerk with a webhook, so that a profile change or an
    account deletion reaches Convex without a sign-in.
-4. Keep secrets in a secret manager and rotate them with an overlap window.
+4. Rotate the shared secrets with an overlap window.
 5. Send alerts for undeliverable notifications and failed workflow runs.
 6. Add account deletion and data export for members.
 7. Run the end-to-end tests in CI against a preview deployment, and make the
