@@ -325,6 +325,40 @@ describe("a delivery that cannot work", () => {
     });
   });
 
+  it("is undeliverable at once for a plain HTTP address of a host that is not local, and calls nothing", async () => {
+    const t = setup();
+    vi.stubEnv("N8N_WEBHOOK_URL", "http://n8n.example.com/webhook/lendloop/loan-events");
+    vi.stubEnv("LENDLOOP_WEBHOOK_SECRET", SECRET);
+    const fetchMock = n8nAnswers(202);
+    const { notificationId } = await openRequest(t);
+
+    await runScheduled(t);
+
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(await getNotification(t, notificationId)).toMatchObject({
+      status: "undeliverable",
+      dispatchAttempts: 1,
+      lastError: "N8N_WEBHOOK_URL must use https:// for a host that is not local.",
+    });
+  });
+
+  it("does not follow a redirect: the signed event goes to one address only", async () => {
+    const t = setup();
+    configure();
+    const fetchMock = n8nAnswers(302);
+    const { notificationId } = await openRequest(t);
+
+    await runScheduled(t);
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock.mock.calls[0][1]?.redirect).toBe("manual");
+    expect(await getNotification(t, notificationId)).toMatchObject({
+      status: "undeliverable",
+      dispatchAttempts: 1,
+      lastError: expect.stringContaining("Convex does not follow one"),
+    });
+  });
+
   it("is undeliverable when the recipient no longer exists", async () => {
     const t = setup();
     configure();

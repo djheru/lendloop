@@ -11,6 +11,7 @@ import {
   usableSecret,
   webhookSigningString,
 } from "../lib/signature";
+import { isRedirect, webhookUrlProblem } from "../lib/webhookUrl";
 
 /**
  * Delivery of loan events from Convex to n8n: the outbox worker.
@@ -183,6 +184,8 @@ const postWebhook = async (url: string, secret: string, payload: LoanEventPayloa
       },
       // The signature covers these exact bytes.
       body: rawBody,
+      // The signed body goes to the address in N8N_WEBHOOK_URL and to no other.
+      redirect: "manual",
       signal: controller.signal,
     });
   } finally {
@@ -215,8 +218,18 @@ export const deliver = internalAction({
       );
     }
 
+    // A wrong address is a setting to correct. A new attempt cannot help.
+    const urlProblem = webhookUrlProblem(url);
+    if (urlProblem !== null) return await fail(urlProblem, false);
+
     try {
       const response = await postWebhook(url, secret, job.payload);
+      if (isRedirect(response)) {
+        return await fail(
+          "n8n answered with a redirect, and Convex does not follow one. Set N8N_WEBHOOK_URL to the final address.",
+          false,
+        );
+      }
       if (!response.ok) {
         const canRetry = !PERMANENT_FAILURE_STATUSES.includes(response.status);
         return await fail(`n8n answered with HTTP ${response.status}.`, canRetry);

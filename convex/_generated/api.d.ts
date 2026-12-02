@@ -17,6 +17,7 @@ import type * as crons from "../crons.js";
 import type * as functions from "../functions.js";
 import type * as http from "../http.js";
 import type * as lib_signature from "../lib/signature.js";
+import type * as lib_webhookUrl from "../lib/webhookUrl.js";
 import type * as loans from "../loans.js";
 import type * as model_auth from "../model/auth.js";
 import type * as model_errors from "../model/errors.js";
@@ -46,6 +47,7 @@ declare const fullApi: ApiFromModules<{
   functions: typeof functions;
   http: typeof http;
   "lib/signature": typeof lib_signature;
+  "lib/webhookUrl": typeof lib_webhookUrl;
   loans: typeof loans;
   "model/auth": typeof model_auth;
   "model/errors": typeof model_errors;
