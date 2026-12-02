@@ -112,3 +112,10 @@ docs/images/
 /.convex/
 /playwright/.clerk/
 *.pem
+
+# AWS CDK package: installed packages, synthesized templates, lockfile, test coverage
+infra/node_modules/
+infra/cdk.out/
+infra/coverage/
+infra/package-lock.json
+infra/deployment.json

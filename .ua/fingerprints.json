@@ -1,7 +1,7 @@
 {
   "version": "1.0.0",
-  "gitCommitHash": "7da2b1cb0bdb54f45115d5ddcbc1be4f06d84bc3",
-  "generatedAt": "2026-11-26T04:32:03.673Z",
+  "gitCommitHash": "949fdad564a0388f16b7229187e6c3347a348f6e",
+  "generatedAt": "2026-12-02T05:36:20.014Z",
   "files": {
     ".env.example": {
       "filePath": ".env.example",
@@ -15,12 +15,12 @@
     },
     ".github/workflows/ci.yml": {
       "filePath": ".github/workflows/ci.yml",
-      "contentHash": "2c2e402e44be37c2aaf44d7681c1427227e33591042cab3d8561f6dedd4d4956",
+      "contentHash": "6dac00b6c84aad31270d792b6e511f401f068906f27244e9ea4ad16ffd7de92b",
       "functions": [],
       "classes": [],
       "imports": [],
       "exports": [],
-      "totalLines": 46,
+      "totalLines": 75,
       "hasStructuralAnalysis": true
     },
     ".nvmrc": {
@@ -35,12 +35,12 @@
     },
     ".prettierignore": {
       "filePath": ".prettierignore",
-      "contentHash": "5710d01702a03216964e21a9dffdb2fdfbc2dd3aa99765bd342925cb04123327",
+      "contentHash": "b69dfd1ae4eeda60ddc2b5c1c42a2309cef35f6e1a63187cbb470833f9a979ad",
       "functions": [],
       "classes": [],
       "imports": [],
       "exports": [],
-      "totalLines": 11,
+      "totalLines": 14,
       "hasStructuralAnalysis": false
     },
     ".prettierrc.json": {
@@ -85,12 +85,12 @@
     },
     "README.md": {
       "filePath": "README.md",
-      "contentHash": "04ad2208b31387da987bb8df1e8bdc66b84cbd2f0a163fd88acb525761bc80f2",
+      "contentHash": "54ed5b3797b97d2079903d0da4a25ecf6a425f173d9038f60f564d448124726a",
       "functions": [],
       "classes": [],
       "imports": [],
       "exports": [],
-      "totalLines": 643,
+      "totalLines": 660,
       "hasStructuralAnalysis": true
     },
     "convex/access.test.ts": {
@@ -457,7 +457,7 @@
     },
     "convex/automation/dispatch.test.ts": {
       "filePath": "convex/automation/dispatch.test.ts",
-      "contentHash": "c4ca805756ba6056bcf85ec8a01c40d872980c58fb64c166896fd13d4351908e",
+      "contentHash": "2ba2fa2968f73279e75c3f46b6811982b13fb50bf6b0cb29e95d13e6fb3a0a00",
       "functions": [
         {
           "name": "configure",
@@ -569,12 +569,12 @@
         }
       ],
       "exports": [],
-      "totalLines": 494,
+      "totalLines": 528,
       "hasStructuralAnalysis": true
     },
     "convex/automation/dispatch.ts": {
       "filePath": "convex/automation/dispatch.ts",
-      "contentHash": "96a6f477214f385af99abf7aa93feb852df56632dc72b829e4cba1da713ed75e",
+      "contentHash": "96288bc61551a22a7568140db5e78f2055f64af1041855ae9de15458c29da0f4",
       "functions": [
         {
           "name": "backoffMs",
@@ -603,7 +603,7 @@
           ],
           "returnType": "Promise<Response>",
           "exported": false,
-          "lineCount": 23
+          "lineCount": 25
         }
       ],
       "classes": [],
@@ -657,6 +657,13 @@
             "usableSecret",
             "webhookSigningString"
           ]
+        },
+        {
+          "source": "../lib/webhookUrl",
+          "specifiers": [
+            "isRedirect",
+            "webhookUrlProblem"
+          ]
         }
       ],
       "exports": [
@@ -669,7 +676,7 @@
         "SWEEP_BATCH_SIZE",
         "sweep"
       ],
-      "totalLines": 269,
+      "totalLines": 282,
       "hasStructuralAnalysis": true
     },
     "convex/automation/http.test.ts": {
@@ -1336,6 +1343,73 @@
         "verify"
       ],
       "totalLines": 116,
+      "hasStructuralAnalysis": true
+    },
+    "convex/lib/webhookUrl.test.ts": {
+      "filePath": "convex/lib/webhookUrl.test.ts",
+      "contentHash": "fe6edffd61a9ab2a73830456528bee73c574b8edb0123d68602fb92c9b168d67",
+      "functions": [],
+      "classes": [],
+      "imports": [
+        {
+          "source": "vitest",
+          "specifiers": [
+            "describe",
+            "expect",
+            "it"
+          ]
+        },
+        {
+          "source": "./webhookUrl",
+          "specifiers": [
+            "isRedirect",
+            "webhookUrlProblem"
+          ]
+        }
+      ],
+      "exports": [],
+      "totalLines": 47,
+      "hasStructuralAnalysis": true
+    },
+    "convex/lib/webhookUrl.ts": {
+      "filePath": "convex/lib/webhookUrl.ts",
+      "contentHash": "15fc60e5b227bb881f6888d3ee552595f97770066b3ace9f384d61b504dc19e8",
+      "functions": [
+        {
+          "name": "isLocalHost",
+          "params": [
+            "hostname"
+          ],
+          "returnType": "boolean",
+          "exported": false,
+          "lineCount": 1
+        },
+        {
+          "name": "webhookUrlProblem",
+          "params": [
+            "value"
+          ],
+          "returnType": "string | null",
+          "exported": true,
+          "lineCount": 8
+        },
+        {
+          "name": "isRedirect",
+          "params": [
+            "response"
+          ],
+          "returnType": "boolean",
+          "exported": true,
+          "lineCount": 3
+        }
+      ],
+      "classes": [],
+      "imports": [],
+      "exports": [
+        "webhookUrlProblem",
+        "isRedirect"
+      ],
+      "totalLines": 36,
       "hasStructuralAnalysis": true
     },
     "convex/loans.test.ts": {
@@ -2943,12 +3017,12 @@
     },
     "docs/environment.md": {
       "filePath": "docs/environment.md",
-      "contentHash": "1b59e17070ce78a58082f5542109a906e33fe20a48e30e159f9aae4d3d654c3a",
+      "contentHash": "a9178303834b19c06f3a87da90a9f9cd0bb041f780d96bd218792a1aadd10ab6",
       "functions": [],
       "classes": [],
       "imports": [],
       "exports": [],
-      "totalLines": 102,
+      "totalLines": 114,
       "hasStructuralAnalysis": true
     },
     "docs/knowledge-graph.md": {
@@ -2961,14 +3035,24 @@
       "totalLines": 86,
       "hasStructuralAnalysis": true
     },
-    "docs/production.md": {
-      "filePath": "docs/production.md",
-      "contentHash": "b8dc7a1a5be80acd8eb232c749fa657bb5a7e36a9ee673faebc61e3c53fdb510",
+    "docs/n8n-on-aws.md": {
+      "filePath": "docs/n8n-on-aws.md",
+      "contentHash": "e003ee52f5e5085fb2a17ad84cffa84efd0dce55bd402be51bbd0fcc2adeab5f",
       "functions": [],
       "classes": [],
       "imports": [],
       "exports": [],
-      "totalLines": 109,
+      "totalLines": 218,
+      "hasStructuralAnalysis": true
+    },
+    "docs/production.md": {
+      "filePath": "docs/production.md",
+      "contentHash": "1815fabe1a53dcaf9837c6639336383804c297894a8ae49b500ae405c8c6af44",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 120,
       "hasStructuralAnalysis": true
     },
     "docs/security.md": {
@@ -3870,7 +3954,7 @@
     },
     "eslint.config.mjs": {
       "filePath": "eslint.config.mjs",
-      "contentHash": "30995648b0fa34b37368b410bec890a6ce4b4c6809dc2f10e287572a9eaff915",
+      "contentHash": "50eaea4d2c6095106d32752bd47c540e1f84a7d3cac89e4ce8201e5359c25ace",
       "functions": [
         {
           "name": "rawBuilderRestriction",
@@ -3910,8 +3994,1747 @@
         }
       ],
       "exports": [],
+      "totalLines": 101,
+      "hasStructuralAnalysis": true
+    },
+    "infra/bin/n8n.ts": {
+      "filePath": "infra/bin/n8n.ts",
+      "contentHash": "b8125aa0f9d5db9fe88ed073fc7c700691987d60e348ada95519b567f3bc6336",
+      "functions": [],
+      "classes": [],
+      "imports": [
+        {
+          "source": "node:path",
+          "specifiers": [
+            "path"
+          ]
+        },
+        {
+          "source": "aws-cdk-lib",
+          "specifiers": [
+            "App",
+            "Validations"
+          ]
+        },
+        {
+          "source": "cdk-nag",
+          "specifiers": [
+            "AwsSolutionsChecks"
+          ]
+        },
+        {
+          "source": "../lib/config",
+          "specifiers": [
+            "loadDeploymentConfig"
+          ]
+        },
+        {
+          "source": "../lib/constants",
+          "specifiers": [
+            "STACK_NAME"
+          ]
+        },
+        {
+          "source": "../lib/n8n-stack",
+          "specifiers": [
+            "N8nStack"
+          ]
+        }
+      ],
+      "exports": [],
+      "totalLines": 27,
+      "hasStructuralAnalysis": true
+    },
+    "infra/cdk.json": {
+      "filePath": "infra/cdk.json",
+      "contentHash": "0e7aa05aa7ac1166b7b9416616d408f6de7c6ff93b0bb66e6c3b78617033ea2c",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
       "totalLines": 99,
       "hasStructuralAnalysis": true
+    },
+    "infra/deployment.example.json": {
+      "filePath": "infra/deployment.example.json",
+      "contentHash": "943f368e6764820131fa74c801dfeccbc957b1f502ad5f5d4eafe28ff73c1cd0",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 16,
+      "hasStructuralAnalysis": true
+    },
+    "infra/host/Caddyfile": {
+      "filePath": "infra/host/Caddyfile",
+      "contentHash": "8b21f095321da4c1d625301987eca1568640787a9332acaa7a07483fd6f3cd4a",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 61,
+      "hasStructuralAnalysis": false
+    },
+    "infra/host/associate-address.sh": {
+      "filePath": "infra/host/associate-address.sh",
+      "contentHash": "0a0aa0eeb58993e453458885aefb7255f275e62572199b36481c01dc6e69f319",
+      "functions": [
+        {
+          "name": "metadata",
+          "params": [],
+          "exported": false,
+          "lineCount": 6
+        }
+      ],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 51,
+      "hasStructuralAnalysis": true
+    },
+    "infra/host/docker-compose.yml": {
+      "filePath": "infra/host/docker-compose.yml",
+      "contentHash": "c7cde2dce706c44887dbd1ee74892d09f3a24975a147fd4940e05d13e894ec70",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 123,
+      "hasStructuralAnalysis": true
+    },
+    "infra/host/install-compose.sh": {
+      "filePath": "infra/host/install-compose.sh",
+      "contentHash": "0e67682ca16f76c42a8427b5914067655102a05804904dbc1cce265c7bb8d9ca",
+      "functions": [
+        {
+          "name": "has_expected_checksum",
+          "params": [],
+          "exported": false,
+          "lineCount": 3
+        }
+      ],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 37,
+      "hasStructuralAnalysis": true
+    },
+    "infra/host/lendloop-n8n.service": {
+      "filePath": "infra/host/lendloop-n8n.service",
+      "contentHash": "ebe8d48d0234da2acb8dd0e42fb009bb0680abc4ada69458d4db9db2ce6f8c7f",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 35,
+      "hasStructuralAnalysis": false
+    },
+    "infra/host/render-env.py": {
+      "filePath": "infra/host/render-env.py",
+      "contentHash": "283e04aba4bdf8e40097751e4214153fd0ed99760e0626ad238ed03110aeda00",
+      "functions": [
+        {
+          "name": "fail",
+          "params": [
+            "message"
+          ],
+          "exported": true,
+          "lineCount": 3
+        },
+        {
+          "name": "read_settings",
+          "params": [
+            "path"
+          ],
+          "exported": true,
+          "lineCount": 11
+        },
+        {
+          "name": "read_secret",
+          "params": [
+            "secret_id",
+            "region"
+          ],
+          "exported": true,
+          "lineCount": 24
+        },
+        {
+          "name": "sign",
+          "params": [
+            "key",
+            "message"
+          ],
+          "exported": true,
+          "lineCount": 2
+        },
+        {
+          "name": "ses_smtp_password",
+          "params": [
+            "secret_access_key",
+            "region"
+          ],
+          "exported": true,
+          "lineCount": 8
+        },
+        {
+          "name": "write_private",
+          "params": [
+            "path",
+            "values"
+          ],
+          "exported": true,
+          "lineCount": 9
+        },
+        {
+          "name": "main",
+          "params": [],
+          "exported": true,
+          "lineCount": 34
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "base64",
+          "specifiers": [
+            "base64"
+          ]
+        },
+        {
+          "source": "hashlib",
+          "specifiers": [
+            "hashlib"
+          ]
+        },
+        {
+          "source": "hmac",
+          "specifiers": [
+            "hmac"
+          ]
+        },
+        {
+          "source": "json",
+          "specifiers": [
+            "json"
+          ]
+        },
+        {
+          "source": "os",
+          "specifiers": [
+            "os"
+          ]
+        },
+        {
+          "source": "subprocess",
+          "specifiers": [
+            "subprocess"
+          ]
+        },
+        {
+          "source": "sys",
+          "specifiers": [
+            "sys"
+          ]
+        }
+      ],
+      "exports": [
+        "fail",
+        "read_settings",
+        "read_secret",
+        "sign",
+        "ses_smtp_password",
+        "write_private",
+        "main"
+      ],
+      "totalLines": 155,
+      "hasStructuralAnalysis": true
+    },
+    "infra/lib/config.ts": {
+      "filePath": "infra/lib/config.ts",
+      "contentHash": "f3232169cd877b490bbfaeb4b581a3de20787517355214e9a1b65032636a9498",
+      "functions": [
+        {
+          "name": "httpsOrigin",
+          "params": [
+            "name"
+          ],
+          "exported": false,
+          "lineCount": 5
+        },
+        {
+          "name": "isTimeZone",
+          "params": [
+            "value"
+          ],
+          "returnType": "boolean",
+          "exported": false,
+          "lineCount": 8
+        },
+        {
+          "name": "availabilityZoneOf",
+          "params": [
+            "config"
+          ],
+          "returnType": "string",
+          "exported": true,
+          "lineCount": 2
+        },
+        {
+          "name": "n8nHostName",
+          "params": [
+            "config"
+          ],
+          "returnType": "string",
+          "exported": true,
+          "lineCount": 1
+        },
+        {
+          "name": "emailFromAddress",
+          "params": [
+            "config"
+          ],
+          "returnType": "string",
+          "exported": true,
+          "lineCount": 2
+        },
+        {
+          "name": "convexDeploymentName",
+          "params": [
+            "config"
+          ],
+          "returnType": "string",
+          "exported": true,
+          "lineCount": 2
+        },
+        {
+          "name": "parseDeploymentConfig",
+          "params": [
+            "value"
+          ],
+          "returnType": "DeploymentConfig",
+          "exported": true,
+          "lineCount": 10
+        },
+        {
+          "name": "loadDeploymentConfig",
+          "params": [
+            "filePath"
+          ],
+          "returnType": "DeploymentConfig",
+          "exported": true,
+          "lineCount": 8
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "node:fs",
+          "specifiers": [
+            "existsSync",
+            "readFileSync"
+          ]
+        },
+        {
+          "source": "zod",
+          "specifiers": [
+            "z"
+          ]
+        }
+      ],
+      "exports": [
+        "deploymentConfigSchema",
+        "availabilityZoneOf",
+        "n8nHostName",
+        "emailFromAddress",
+        "convexDeploymentName",
+        "parseDeploymentConfig",
+        "loadDeploymentConfig"
+      ],
+      "totalLines": 111,
+      "hasStructuralAnalysis": true
+    },
+    "infra/lib/connect.ts": {
+      "filePath": "infra/lib/connect.ts",
+      "contentHash": "3bf002ae33d249f30c81fd78d07af8a67abea77a5e06e22e2d65813cd661b05f",
+      "functions": [
+        {
+          "name": "parseDeployKey",
+          "params": [
+            "value"
+          ],
+          "returnType": "DeployKey | null",
+          "exported": true,
+          "lineCount": 5
+        },
+        {
+          "name": "readStackOutputs",
+          "params": [
+            "cloudFormation",
+            "stackName"
+          ],
+          "returnType": "Promise<StackOutputs>",
+          "exported": true,
+          "lineCount": 22
+        },
+        {
+          "name": "generateSecret",
+          "params": [],
+          "returnType": "string",
+          "exported": true,
+          "lineCount": 1
+        },
+        {
+          "name": "convexEnvInput",
+          "params": [
+            "variables"
+          ],
+          "returnType": "string",
+          "exported": true,
+          "lineCount": 4
+        },
+        {
+          "name": "restartStack",
+          "params": [
+            "{ ssm, sleep }",
+            "instanceId"
+          ],
+          "returnType": "Promise<void>",
+          "exported": false,
+          "lineCount": 33
+        },
+        {
+          "name": "connect",
+          "params": [
+            "dependencies",
+            "{ stackName, deployKey, confirmed }"
+          ],
+          "returnType": "Promise<ConnectResult>",
+          "exported": true,
+          "lineCount": 68
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "node:crypto",
+          "specifiers": [
+            "randomBytes"
+          ]
+        },
+        {
+          "source": "@aws-sdk/client-cloudformation",
+          "specifiers": [
+            "DescribeStacksCommand"
+          ]
+        },
+        {
+          "source": "@aws-sdk/client-cloudformation",
+          "specifiers": [
+            "CloudFormationClient"
+          ]
+        },
+        {
+          "source": "@aws-sdk/client-secrets-manager",
+          "specifiers": [
+            "PutSecretValueCommand"
+          ]
+        },
+        {
+          "source": "@aws-sdk/client-secrets-manager",
+          "specifiers": [
+            "SecretsManagerClient"
+          ]
+        },
+        {
+          "source": "@aws-sdk/client-ssm",
+          "specifiers": [
+            "GetCommandInvocationCommand",
+            "SendCommandCommand"
+          ]
+        },
+        {
+          "source": "@aws-sdk/client-ssm",
+          "specifiers": [
+            "SSMClient"
+          ]
+        },
+        {
+          "source": "./constants",
+          "specifiers": [
+            "STACK_UNIT"
+          ]
+        },
+        {
+          "source": "./n8n-stack",
+          "specifiers": [
+            "OUTPUTS"
+          ]
+        }
+      ],
+      "exports": [
+        "parseDeployKey",
+        "readStackOutputs",
+        "generateSecret",
+        "convexEnvInput",
+        "connect"
+      ],
+      "totalLines": 207,
+      "hasStructuralAnalysis": true
+    },
+    "infra/lib/constants.ts": {
+      "filePath": "infra/lib/constants.ts",
+      "contentHash": "769c926b74dff3d4481eae8eece2911d0555c44f261054d03c65418baa5d80b7",
+      "functions": [
+        {
+          "name": "hostFile",
+          "params": [
+            "name"
+          ],
+          "returnType": "string",
+          "exported": true,
+          "lineCount": 1
+        },
+        {
+          "name": "repositoryDirectory",
+          "params": [
+            "relativePath"
+          ],
+          "returnType": "string",
+          "exported": true,
+          "lineCount": 2
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "node:path",
+          "specifiers": [
+            "path"
+          ]
+        }
+      ],
+      "exports": [
+        "STACK_NAME",
+        "HOST_DIRECTORY",
+        "HOST_SETTINGS_FILE",
+        "STACK_UNIT",
+        "HTTPS_PORT",
+        "SMTPS_PORT",
+        "N8N_PORT",
+        "EDITOR_FORWARD_PORT",
+        "WEBHOOK_PATH",
+        "HEALTH_PATH",
+        "METRIC_NAMESPACE",
+        "COMPOSE_VERSION",
+        "COMPOSE_SHA256",
+        "hostFile",
+        "repositoryDirectory"
+      ],
+      "totalLines": 49,
+      "hasStructuralAnalysis": true
+    },
+    "infra/lib/email.ts": {
+      "filePath": "infra/lib/email.ts",
+      "contentHash": "d240b91e99ebaec2f9089bfbee5a5c969b57c2cea180a9ee8e1fc620798ec2a0",
+      "functions": [
+        {
+          "name": "createEmail",
+          "params": [
+            "scope",
+            "{ config, zone, smtpUser }"
+          ],
+          "returnType": "EmailSetup",
+          "exported": true,
+          "lineCount": 22
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "aws-cdk-lib/aws-iam",
+          "specifiers": [
+            "* as iam"
+          ]
+        },
+        {
+          "source": "aws-cdk-lib/aws-route53",
+          "specifiers": [
+            "* as route53"
+          ]
+        },
+        {
+          "source": "aws-cdk-lib/aws-ses",
+          "specifiers": [
+            "* as ses"
+          ]
+        },
+        {
+          "source": "constructs",
+          "specifiers": [
+            "Construct"
+          ]
+        },
+        {
+          "source": "./config",
+          "specifiers": [
+            "emailFromAddress"
+          ]
+        },
+        {
+          "source": "./config",
+          "specifiers": [
+            "DeploymentConfig"
+          ]
+        }
+      ],
+      "exports": [
+        "createEmail"
+      ],
+      "totalLines": 53,
+      "hasStructuralAnalysis": true
+    },
+    "infra/lib/host-init.ts": {
+      "filePath": "infra/lib/host-init.ts",
+      "contentHash": "03d3b61e8203230f353ce831ee824da4fd428c66fa405090204b5b6de7e87bdb",
+      "functions": [
+        {
+          "name": "repositoryFiles",
+          "params": [
+            "directory",
+            "pattern",
+            "options"
+          ],
+          "returnType": "ec2.InitElement[]",
+          "exported": false,
+          "lineCount": 16
+        },
+        {
+          "name": "renderSettings",
+          "params": [
+            "settings"
+          ],
+          "returnType": "string",
+          "exported": true,
+          "lineCount": 4
+        },
+        {
+          "name": "cfnHupConfig",
+          "params": [
+            "{ stackId, region }"
+          ],
+          "returnType": "string",
+          "exported": false,
+          "lineCount": 9
+        },
+        {
+          "name": "cfnHupHook",
+          "params": [
+            "{ stackName, region, instanceLogicalId }"
+          ],
+          "returnType": "string",
+          "exported": false,
+          "lineCount": 9
+        },
+        {
+          "name": "agentConfig",
+          "params": [
+            "logGroupName"
+          ],
+          "returnType": "string",
+          "exported": false,
+          "lineCount": 36
+        },
+        {
+          "name": "createHostInit",
+          "params": [
+            "props"
+          ],
+          "returnType": "ec2.CloudFormationInit",
+          "exported": true,
+          "lineCount": 87
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "node:fs",
+          "specifiers": [
+            "readdirSync"
+          ]
+        },
+        {
+          "source": "node:path",
+          "specifiers": [
+            "path"
+          ]
+        },
+        {
+          "source": "aws-cdk-lib/aws-ec2",
+          "specifiers": [
+            "* as ec2"
+          ]
+        },
+        {
+          "source": "./constants",
+          "specifiers": [
+            "COMPOSE_SHA256",
+            "COMPOSE_VERSION",
+            "HOST_DIRECTORY",
+            "HOST_SETTINGS_FILE",
+            "METRIC_NAMESPACE",
+            "STACK_UNIT",
+            "hostFile",
+            "repositoryDirectory"
+          ]
+        }
+      ],
+      "exports": [
+        "CONFIG_SET",
+        "renderSettings",
+        "createHostInit"
+      ],
+      "totalLines": 257,
+      "hasStructuralAnalysis": true
+    },
+    "infra/lib/host.ts": {
+      "filePath": "infra/lib/host.ts",
+      "contentHash": "1b8dbe142a602eb75d61b15ba50021a5d11aa25a0333ca9e0800950cedf06ba3",
+      "functions": [
+        {
+          "name": "architectureOf",
+          "params": [
+            "instanceType"
+          ],
+          "returnType": "HostArchitecture",
+          "exported": false,
+          "lineCount": 2
+        },
+        {
+          "name": "machineImageFor",
+          "params": [
+            "config",
+            "architecture"
+          ],
+          "returnType": "ec2.IMachineImage",
+          "exported": false,
+          "lineCount": 6
+        },
+        {
+          "name": "createRole",
+          "params": [
+            "scope",
+            "{ secrets, logGroup }",
+            "address"
+          ],
+          "returnType": "iam.Role",
+          "exported": false,
+          "lineCount": 39
+        },
+        {
+          "name": "createHost",
+          "params": [
+            "scope",
+            "props"
+          ],
+          "returnType": "Host",
+          "exported": true,
+          "lineCount": 77
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "aws-cdk-lib",
+          "specifiers": [
+            "Duration",
+            "Stack"
+          ]
+        },
+        {
+          "source": "aws-cdk-lib/aws-ec2",
+          "specifiers": [
+            "* as ec2"
+          ]
+        },
+        {
+          "source": "aws-cdk-lib/aws-iam",
+          "specifiers": [
+            "* as iam"
+          ]
+        },
+        {
+          "source": "aws-cdk-lib/aws-logs",
+          "specifiers": [
+            "* as logs"
+          ]
+        },
+        {
+          "source": "constructs",
+          "specifiers": [
+            "Construct"
+          ]
+        },
+        {
+          "source": "./config",
+          "specifiers": [
+            "emailFromAddress",
+            "n8nHostName"
+          ]
+        },
+        {
+          "source": "./config",
+          "specifiers": [
+            "DeploymentConfig"
+          ]
+        },
+        {
+          "source": "./constants",
+          "specifiers": [
+            "METRIC_NAMESPACE",
+            "SMTPS_PORT"
+          ]
+        },
+        {
+          "source": "./host-init",
+          "specifiers": [
+            "CONFIG_SET",
+            "createHostInit"
+          ]
+        },
+        {
+          "source": "./host-init",
+          "specifiers": [
+            "HostArchitecture"
+          ]
+        },
+        {
+          "source": "./secrets",
+          "specifiers": [
+            "AutomationSecrets"
+          ]
+        }
+      ],
+      "exports": [
+        "createHost"
+      ],
+      "totalLines": 173,
+      "hasStructuralAnalysis": true
+    },
+    "infra/lib/monitoring.ts": {
+      "filePath": "infra/lib/monitoring.ts",
+      "contentHash": "657ee4e319241c3f03de0f86857cb0c7aadf8a24829d23c47ced553f7ed56b32",
+      "functions": [
+        {
+          "name": "createMonitoring",
+          "params": [
+            "scope",
+            "{ config, instance, hostName }"
+          ],
+          "returnType": "Monitoring",
+          "exported": true,
+          "lineCount": 130
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "aws-cdk-lib",
+          "specifiers": [
+            "Duration"
+          ]
+        },
+        {
+          "source": "aws-cdk-lib/aws-cloudwatch",
+          "specifiers": [
+            "* as cloudwatch"
+          ]
+        },
+        {
+          "source": "aws-cdk-lib/aws-cloudwatch-actions",
+          "specifiers": [
+            "* as actions"
+          ]
+        },
+        {
+          "source": "aws-cdk-lib/aws-ec2",
+          "specifiers": [
+            "* as ec2"
+          ]
+        },
+        {
+          "source": "aws-cdk-lib/aws-route53",
+          "specifiers": [
+            "* as route53"
+          ]
+        },
+        {
+          "source": "aws-cdk-lib/aws-sns",
+          "specifiers": [
+            "* as sns"
+          ]
+        },
+        {
+          "source": "aws-cdk-lib/aws-sns-subscriptions",
+          "specifiers": [
+            "* as subscriptions"
+          ]
+        },
+        {
+          "source": "aws-cdk-lib/aws-ssm",
+          "specifiers": [
+            "* as ssm"
+          ]
+        },
+        {
+          "source": "constructs",
+          "specifiers": [
+            "Construct"
+          ]
+        },
+        {
+          "source": "./config",
+          "specifiers": [
+            "DeploymentConfig"
+          ]
+        },
+        {
+          "source": "./constants",
+          "specifiers": [
+            "HEALTH_PATH",
+            "HTTPS_PORT",
+            "METRIC_NAMESPACE"
+          ]
+        }
+      ],
+      "exports": [
+        "createMonitoring"
+      ],
+      "totalLines": 174,
+      "hasStructuralAnalysis": true
+    },
+    "infra/lib/n8n-stack.ts": {
+      "filePath": "infra/lib/n8n-stack.ts",
+      "contentHash": "4dd2a00757ae31cbcf1523552fb34c6e24a9f430981a1137dbff5ce4bb145f2e",
+      "functions": [],
+      "classes": [
+        {
+          "name": "N8nStack",
+          "methods": [
+            "availabilityZones",
+            "constructor",
+            "acceptKnownFindings"
+          ],
+          "properties": [
+            "zones"
+          ],
+          "exported": true,
+          "lineCount": 135
+        }
+      ],
+      "imports": [
+        {
+          "source": "aws-cdk-lib",
+          "specifiers": [
+            "CfnOutput",
+            "Duration",
+            "RemovalPolicy",
+            "Stack",
+            "Tags",
+            "Validations"
+          ]
+        },
+        {
+          "source": "aws-cdk-lib",
+          "specifiers": [
+            "StackProps"
+          ]
+        },
+        {
+          "source": "aws-cdk-lib/aws-logs",
+          "specifiers": [
+            "* as logs"
+          ]
+        },
+        {
+          "source": "aws-cdk-lib/aws-route53",
+          "specifiers": [
+            "* as route53"
+          ]
+        },
+        {
+          "source": "constructs",
+          "specifiers": [
+            "Construct",
+            "IConstruct"
+          ]
+        },
+        {
+          "source": "./config",
+          "specifiers": [
+            "availabilityZoneOf",
+            "convexDeploymentName",
+            "n8nHostName"
+          ]
+        },
+        {
+          "source": "./config",
+          "specifiers": [
+            "DeploymentConfig"
+          ]
+        },
+        {
+          "source": "./constants",
+          "specifiers": [
+            "EDITOR_FORWARD_PORT",
+            "N8N_PORT",
+            "WEBHOOK_PATH"
+          ]
+        },
+        {
+          "source": "./email",
+          "specifiers": [
+            "createEmail"
+          ]
+        },
+        {
+          "source": "./host",
+          "specifiers": [
+            "createHost"
+          ]
+        },
+        {
+          "source": "./monitoring",
+          "specifiers": [
+            "createMonitoring"
+          ]
+        },
+        {
+          "source": "./network",
+          "specifiers": [
+            "createNetwork"
+          ]
+        },
+        {
+          "source": "./secrets",
+          "specifiers": [
+            "createAutomationSecrets"
+          ]
+        }
+      ],
+      "exports": [
+        "OUTPUTS",
+        "N8nStack"
+      ],
+      "totalLines": 176,
+      "hasStructuralAnalysis": true
+    },
+    "infra/lib/network.ts": {
+      "filePath": "infra/lib/network.ts",
+      "contentHash": "a2b03e7c6f64429439118be97005b6fbe2b2aef758f65b4110167bc3fa877967",
+      "functions": [
+        {
+          "name": "createNetwork",
+          "params": [
+            "scope"
+          ],
+          "returnType": "Network",
+          "exported": true,
+          "lineCount": 50
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "aws-cdk-lib/aws-ec2",
+          "specifiers": [
+            "* as ec2"
+          ]
+        },
+        {
+          "source": "aws-cdk-lib/aws-logs",
+          "specifiers": [
+            "* as logs"
+          ]
+        },
+        {
+          "source": "aws-cdk-lib",
+          "specifiers": [
+            "RemovalPolicy"
+          ]
+        },
+        {
+          "source": "constructs",
+          "specifiers": [
+            "Construct"
+          ]
+        },
+        {
+          "source": "./constants",
+          "specifiers": [
+            "HTTPS_PORT",
+            "SMTPS_PORT"
+          ]
+        }
+      ],
+      "exports": [
+        "createNetwork"
+      ],
+      "totalLines": 70,
+      "hasStructuralAnalysis": true
+    },
+    "infra/lib/secrets.ts": {
+      "filePath": "infra/lib/secrets.ts",
+      "contentHash": "11691167c4af7acce1682fed3603449d04fde923ec4ab47edc1c2d62832f3d14",
+      "functions": [
+        {
+          "name": "createAutomationSecrets",
+          "params": [
+            "scope"
+          ],
+          "returnType": "AutomationSecrets",
+          "exported": true,
+          "lineCount": 39
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "aws-cdk-lib",
+          "specifiers": [
+            "SecretValue"
+          ]
+        },
+        {
+          "source": "aws-cdk-lib/aws-iam",
+          "specifiers": [
+            "* as iam"
+          ]
+        },
+        {
+          "source": "aws-cdk-lib/aws-secretsmanager",
+          "specifiers": [
+            "* as secretsmanager"
+          ]
+        },
+        {
+          "source": "constructs",
+          "specifiers": [
+            "Construct"
+          ]
+        }
+      ],
+      "exports": [
+        "createAutomationSecrets"
+      ],
+      "totalLines": 73,
+      "hasStructuralAnalysis": true
+    },
+    "infra/package.json": {
+      "filePath": "infra/package.json",
+      "contentHash": "b87cdc985713dd542a9c3ac73e13d812ef09d3053397b04e1d39c31fb66489a1",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 37,
+      "hasStructuralAnalysis": true
+    },
+    "infra/scripts/connect.ts": {
+      "filePath": "infra/scripts/connect.ts",
+      "contentHash": "3c4f36882043786a299659a7d834311c71ca006be2267b077021770cec2962b7",
+      "functions": [
+        {
+          "name": "setConvexEnv",
+          "params": [
+            "input"
+          ],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 7
+        },
+        {
+          "name": "main",
+          "params": [],
+          "returnType": "Promise<void>",
+          "exported": false,
+          "lineCount": 24
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "node:child_process",
+          "specifiers": [
+            "execFileSync"
+          ]
+        },
+        {
+          "source": "node:path",
+          "specifiers": [
+            "path"
+          ]
+        },
+        {
+          "source": "node:timers/promises",
+          "specifiers": [
+            "sleep"
+          ]
+        },
+        {
+          "source": "@aws-sdk/client-cloudformation",
+          "specifiers": [
+            "CloudFormationClient"
+          ]
+        },
+        {
+          "source": "@aws-sdk/client-secrets-manager",
+          "specifiers": [
+            "SecretsManagerClient"
+          ]
+        },
+        {
+          "source": "@aws-sdk/client-ssm",
+          "specifiers": [
+            "SSMClient"
+          ]
+        },
+        {
+          "source": "../lib/config",
+          "specifiers": [
+            "loadDeploymentConfig"
+          ]
+        },
+        {
+          "source": "../lib/connect",
+          "specifiers": [
+            "connect",
+            "generateSecret"
+          ]
+        },
+        {
+          "source": "../lib/constants",
+          "specifiers": [
+            "STACK_NAME"
+          ]
+        }
+      ],
+      "exports": [],
+      "totalLines": 67,
+      "hasStructuralAnalysis": true
+    },
+    "infra/test/config.test.ts": {
+      "filePath": "infra/test/config.test.ts",
+      "contentHash": "09df918fe1b97fa573a01cc11409e13b430185e7276aa4a766b2e695affc6e47",
+      "functions": [],
+      "classes": [],
+      "imports": [
+        {
+          "source": "node:fs",
+          "specifiers": [
+            "mkdtempSync",
+            "writeFileSync"
+          ]
+        },
+        {
+          "source": "node:os",
+          "specifiers": [
+            "tmpdir"
+          ]
+        },
+        {
+          "source": "node:path",
+          "specifiers": [
+            "path"
+          ]
+        },
+        {
+          "source": "vitest",
+          "specifiers": [
+            "describe",
+            "expect",
+            "it"
+          ]
+        },
+        {
+          "source": "../deployment.example.json",
+          "specifiers": [
+            "example"
+          ]
+        },
+        {
+          "source": "../lib/config",
+          "specifiers": [
+            "availabilityZoneOf",
+            "convexDeploymentName",
+            "emailFromAddress",
+            "loadDeploymentConfig",
+            "n8nHostName",
+            "parseDeploymentConfig"
+          ]
+        },
+        {
+          "source": "./support",
+          "specifiers": [
+            "settings"
+          ]
+        }
+      ],
+      "exports": [],
+      "totalLines": 97,
+      "hasStructuralAnalysis": true
+    },
+    "infra/test/connect.test.ts": {
+      "filePath": "infra/test/connect.test.ts",
+      "contentHash": "31be5cde50f7459ecec8372869d899ca2ceba04633491d356e3d6c3f6d715dde",
+      "functions": [
+        {
+          "name": "stackNamesAsked",
+          "params": [],
+          "returnType": "unknown[]",
+          "exported": false,
+          "lineCount": 2
+        },
+        {
+          "name": "secretsWritten",
+          "params": [],
+          "returnType": "unknown[]",
+          "exported": false,
+          "lineCount": 2
+        },
+        {
+          "name": "secretsRead",
+          "params": [],
+          "returnType": "number",
+          "exported": false,
+          "lineCount": 1
+        },
+        {
+          "name": "commandsSent",
+          "params": [],
+          "returnType": "unknown[]",
+          "exported": false,
+          "lineCount": 1
+        },
+        {
+          "name": "statusChecks",
+          "params": [],
+          "returnType": "number",
+          "exported": false,
+          "lineCount": 1
+        },
+        {
+          "name": "stackWith",
+          "params": [
+            "outputs"
+          ],
+          "exported": false,
+          "lineCount": 10
+        },
+        {
+          "name": "harness",
+          "params": [],
+          "returnType": "Harness",
+          "exported": false,
+          "lineCount": 18
+        },
+        {
+          "name": "run",
+          "params": [
+            "testHarness",
+            "options"
+          ],
+          "exported": false,
+          "lineCount": 6
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "@aws-sdk/client-cloudformation",
+          "specifiers": [
+            "CloudFormationClient",
+            "DescribeStacksCommand"
+          ]
+        },
+        {
+          "source": "@aws-sdk/client-secrets-manager",
+          "specifiers": [
+            "GetSecretValueCommand",
+            "PutSecretValueCommand",
+            "SecretsManagerClient"
+          ]
+        },
+        {
+          "source": "@aws-sdk/client-ssm",
+          "specifiers": [
+            "GetCommandInvocationCommand",
+            "SendCommandCommand",
+            "SSMClient"
+          ]
+        },
+        {
+          "source": "aws-sdk-client-mock",
+          "specifiers": [
+            "mockClient"
+          ]
+        },
+        {
+          "source": "vitest",
+          "specifiers": [
+            "beforeEach",
+            "describe",
+            "expect",
+            "it",
+            "vi"
+          ]
+        },
+        {
+          "source": "../lib/connect",
+          "specifiers": [
+            "connect",
+            "convexEnvInput",
+            "generateSecret",
+            "parseDeployKey",
+            "readStackOutputs"
+          ]
+        },
+        {
+          "source": "../lib/connect",
+          "specifiers": [
+            "ConnectDependencies"
+          ]
+        }
+      ],
+      "exports": [],
+      "totalLines": 302,
+      "hasStructuralAnalysis": true
+    },
+    "infra/test/host-files.test.ts": {
+      "filePath": "infra/test/host-files.test.ts",
+      "contentHash": "3c16b712d0f67095440a699230d4f6183571bf03ac0316917a1ded95ce6c0c30",
+      "functions": [
+        {
+          "name": "read",
+          "params": [
+            "name"
+          ],
+          "returnType": "string",
+          "exported": false,
+          "lineCount": 1
+        },
+        {
+          "name": "service",
+          "params": [
+            "compose",
+            "name"
+          ],
+          "returnType": "string",
+          "exported": false,
+          "lineCount": 6
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "node:crypto",
+          "specifiers": [
+            "createHmac"
+          ]
+        },
+        {
+          "source": "node:fs",
+          "specifiers": [
+            "chmodSync",
+            "mkdirSync",
+            "mkdtempSync",
+            "readFileSync",
+            "statSync",
+            "writeFileSync"
+          ]
+        },
+        {
+          "source": "node:os",
+          "specifiers": [
+            "tmpdir"
+          ]
+        },
+        {
+          "source": "node:path",
+          "specifiers": [
+            "path"
+          ]
+        },
+        {
+          "source": "vitest",
+          "specifiers": [
+            "describe",
+            "expect",
+            "it"
+          ]
+        },
+        {
+          "source": "../lib/constants",
+          "specifiers": [
+            "hostFile"
+          ]
+        },
+        {
+          "source": "./run-program",
+          "specifiers": [
+            "runProgram"
+          ]
+        }
+      ],
+      "exports": [],
+      "totalLines": 247,
+      "hasStructuralAnalysis": true
+    },
+    "infra/test/n8n-stack.test.ts": {
+      "filePath": "infra/test/n8n-stack.test.ts",
+      "contentHash": "fced8635f30afe9379ceba3a9e02abd47873bd0e1936d819cb078757e34851bb",
+      "functions": [],
+      "classes": [],
+      "imports": [
+        {
+          "source": "node:fs",
+          "specifiers": [
+            "readdirSync"
+          ]
+        },
+        {
+          "source": "node:path",
+          "specifiers": [
+            "path"
+          ]
+        },
+        {
+          "source": "aws-cdk-lib",
+          "specifiers": [
+            "Validations"
+          ]
+        },
+        {
+          "source": "aws-cdk-lib/assertions",
+          "specifiers": [
+            "Match"
+          ]
+        },
+        {
+          "source": "aws-cdk-lib/aws-ec2",
+          "specifiers": [
+            "* as ec2"
+          ]
+        },
+        {
+          "source": "cdk-nag",
+          "specifiers": [
+            "AwsSolutionsChecks"
+          ]
+        },
+        {
+          "source": "vitest",
+          "specifiers": [
+            "beforeAll",
+            "describe",
+            "expect",
+            "it"
+          ]
+        },
+        {
+          "source": "../lib/n8n-stack",
+          "specifiers": [
+            "OUTPUTS"
+          ]
+        },
+        {
+          "source": "./support",
+          "specifiers": [
+            "build",
+            "buildApp",
+            "fileText",
+            "HOST_LOGICAL_ID",
+            "initOf",
+            "resourcesOfType"
+          ]
+        },
+        {
+          "source": "./support",
+          "specifiers": [
+            "Built"
+          ]
+        }
+      ],
+      "exports": [],
+      "totalLines": 443,
+      "hasStructuralAnalysis": true
+    },
+    "infra/test/run-program.ts": {
+      "filePath": "infra/test/run-program.ts",
+      "contentHash": "c6eff2e4a5465efce239624ad06a5cd5a54429d90648a99524ad02ab4462aa4a",
+      "functions": [
+        {
+          "name": "runProgram",
+          "params": [
+            "program",
+            "args",
+            "environment"
+          ],
+          "returnType": "ProgramResult",
+          "exported": true,
+          "lineCount": 11
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "node:child_process",
+          "specifiers": [
+            "spawnSync"
+          ]
+        }
+      ],
+      "exports": [
+        "runProgram"
+      ],
+      "totalLines": 21,
+      "hasStructuralAnalysis": true
+    },
+    "infra/test/support.ts": {
+      "filePath": "infra/test/support.ts",
+      "contentHash": "8f8dbe9d643a1ff7d8056e38d785f2b681407134670e72c937d571998a7d0847",
+      "functions": [
+        {
+          "name": "settings",
+          "params": [
+            "changes"
+          ],
+          "returnType": "DeploymentConfig",
+          "exported": true,
+          "lineCount": 2
+        },
+        {
+          "name": "buildApp",
+          "params": [
+            "changes"
+          ],
+          "returnType": "{ app: App; stack: N8nStack }",
+          "exported": true,
+          "lineCount": 6
+        },
+        {
+          "name": "build",
+          "params": [
+            "changes"
+          ],
+          "returnType": "Built",
+          "exported": true,
+          "lineCount": 5
+        },
+        {
+          "name": "resourcesOfType",
+          "params": [
+            "json",
+            "type"
+          ],
+          "returnType": "TemplateResource[]",
+          "exported": true,
+          "lineCount": 2
+        },
+        {
+          "name": "initOf",
+          "params": [
+            "json"
+          ],
+          "returnType": "InitMetadata",
+          "exported": true,
+          "lineCount": 2
+        },
+        {
+          "name": "fileText",
+          "params": [
+            "file"
+          ],
+          "returnType": "string",
+          "exported": true,
+          "lineCount": 6
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "aws-cdk-lib",
+          "specifiers": [
+            "App"
+          ]
+        },
+        {
+          "source": "aws-cdk-lib/assertions",
+          "specifiers": [
+            "Template"
+          ]
+        },
+        {
+          "source": "../cdk.json",
+          "specifiers": [
+            "cdkJson"
+          ]
+        },
+        {
+          "source": "../deployment.example.json",
+          "specifiers": [
+            "example"
+          ]
+        },
+        {
+          "source": "../lib/config",
+          "specifiers": [
+            "parseDeploymentConfig"
+          ]
+        },
+        {
+          "source": "../lib/config",
+          "specifiers": [
+            "DeploymentConfig"
+          ]
+        },
+        {
+          "source": "../lib/n8n-stack",
+          "specifiers": [
+            "N8nStack"
+          ]
+        }
+      ],
+      "exports": [
+        "settings",
+        "buildApp",
+        "build",
+        "resourcesOfType",
+        "HOST_LOGICAL_ID",
+        "initOf",
+        "fileText"
+      ],
+      "totalLines": 81,
+      "hasStructuralAnalysis": true
+    },
+    "infra/tsconfig.json": {
+      "filePath": "infra/tsconfig.json",
+      "contentHash": "4f0fb5d74f20bbc5edad358da8ad81b8b12d9a6c9b1b7308aa25a3d54325f21f",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 21,
+      "hasStructuralAnalysis": true
+    },
+    "infra/vitest.config.mts": {
+      "filePath": "infra/vitest.config.mts",
+      "contentHash": "206ddfc6f0e9d3111ab70f7b5edce01dc73262e01582892d34d3c8c85efc8fca",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 20,
+      "hasStructuralAnalysis": false
     },
     "n8n/.env.example": {
       "filePath": "n8n/.env.example",
@@ -3925,12 +5748,12 @@
     },
     "n8n/README.md": {
       "filePath": "n8n/README.md",
-      "contentHash": "07727cfbab683d943e872fa8cdef908df2b8a16207b24fa8855536a158bc18aa",
+      "contentHash": "fd33163c60dc2db76c2ae522d24dfc1aa07da1ea05b64e454296165b384e561c",
       "functions": [],
       "classes": [],
       "imports": [],
       "exports": [],
-      "totalLines": 133,
+      "totalLines": 137,
       "hasStructuralAnalysis": true
     },
     "n8n/init/export.sh": {
@@ -4235,23 +6058,60 @@
     },
     "scripts/setup-automation.mts": {
       "filePath": "scripts/setup-automation.mts",
-      "contentHash": "6631b538c664298daf444a52c7a137ae176b8cc1029fc0b7ce1989193be24886",
+      "contentHash": "310392fa759fa588b66c8ef49792646de36cfc37468763d0976a7f2988cae5eb",
       "functions": [],
       "classes": [],
       "imports": [],
       "exports": [],
-      "totalLines": 132,
+      "totalLines": 142,
       "hasStructuralAnalysis": false
     },
     "scripts/setup-clerk.mts": {
       "filePath": "scripts/setup-clerk.mts",
-      "contentHash": "3cdb6cfebd0cba5fcc57eac842ce2e2709fa94ed7d444421f594cd72b940f2f1",
+      "contentHash": "164f05e4ab585cb6eb3c6fc1e39db8c9031c7c37d44311617515cc477005a405",
       "functions": [],
       "classes": [],
       "imports": [],
       "exports": [],
-      "totalLines": 123,
+      "totalLines": 131,
       "hasStructuralAnalysis": false
+    },
+    "scripts/support/deployment-target.mts": {
+      "filePath": "scripts/support/deployment-target.mts",
+      "contentHash": "95389e2000fcf9c4f3a249feb594e752f9b7d9cfbc015f89cbec5e2365593496",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 55,
+      "hasStructuralAnalysis": false
+    },
+    "scripts/support/deployment-target.test.ts": {
+      "filePath": "scripts/support/deployment-target.test.ts",
+      "contentHash": "877394cfa6198d6f4f18dfefeac9f24c4e01158730065580848dcb23fffd335d",
+      "functions": [],
+      "classes": [],
+      "imports": [
+        {
+          "source": "vitest",
+          "specifiers": [
+            "describe",
+            "expect",
+            "it"
+          ]
+        },
+        {
+          "source": "./deployment-target.mts",
+          "specifiers": [
+            "describeTarget",
+            "productionSignals",
+            "refusal"
+          ]
+        }
+      ],
+      "exports": [],
+      "totalLines": 74,
+      "hasStructuralAnalysis": true
     },
     "shared/catalog.test.ts": {
       "filePath": "shared/catalog.test.ts",
@@ -9286,7 +11146,7 @@
     },
     "tsconfig.json": {
       "filePath": "tsconfig.json",
-      "contentHash": "97923e2ad4d9fe291d53ac4b7ff338c2b34d5b18c994a3532caa5d6a198b5c82",
+      "contentHash": "8c504f2f7ae0e9ccc14d14ef03c93d2b85c7ed777912678edff28a355a37fc7a",
       "functions": [],
       "classes": [],
       "imports": [],
@@ -9296,12 +11156,12 @@
     },
     "vitest.config.mts": {
       "filePath": "vitest.config.mts",
-      "contentHash": "e02a6f984d2a6948a0fd90415496e080d8a896b947435bb793a518f15b750300",
+      "contentHash": "50f39707c90b44db68f53a9d860485b84e64823e697993d8468ede89b598d11f",
       "functions": [],
       "classes": [],
       "imports": [],
       "exports": [],
-      "totalLines": 71,
+      "totalLines": 76,
       "hasStructuralAnalysis": false
     }
   }

@@ -7,6 +7,7 @@
       "javascript",
       "json",
       "markdown",
+      "python",
       "shell",
       "typescript",
       "yaml"
@@ -21,11 +22,12 @@
       "Playwright",
       "n8n",
       "Docker Compose",
-      "GitHub Actions"
+      "GitHub Actions",
+      "AWS CDK"
     ],
     "description": "LendLoop is a neighborhood tool-lending board where neighbors list tools, request loans from each other, and get notifications and overdue reminders from automated workflows.",
-    "analyzedAt": "2026-11-26T03:59:45.603Z",
-    "gitCommitHash": "7da2b1cb0bdb54f45115d5ddcbc1be4f06d84bc3"
+    "analyzedAt": "2026-12-02T05:36:19.582Z",
+    "gitCommitHash": "949fdad564a0388f16b7229187e6c3347a348f6e"
   },
   "nodes": [
     {
@@ -1685,7 +1687,7 @@
       "type": "file",
       "name": "dispatch.test.ts",
       "filePath": "convex/automation/dispatch.test.ts",
-      "summary": "Tests the outbox worker that delivers loan events to n8n, with a mocked `fetch`. It covers the signed webhook and its minimal payload, backoff retries, permanent failures, the `undeliverable` end state, the state guards, and the sweep that restarts stuck events.",
+      "summary": "Tests the outbox worker that delivers loan events to n8n, with a mocked `fetch`. It covers the signed webhook and its minimal payload, backoff retries, permanent failures such as a plain HTTP address of a host that is not local and a redirect, the `undeliverable` end state, the state guards, and the sweep that restarts stuck events.",
       "tags": [
         "test",
         "webhook",
@@ -1700,7 +1702,7 @@
       "type": "file",
       "name": "dispatch.ts",
       "filePath": "convex/automation/dispatch.ts",
-      "summary": "Outbox worker that delivers queued loan-event notifications to n8n as HMAC-signed webhooks. It builds the payload at send time, records each outcome, schedules backoff retries up to five attempts, marks the row `undeliverable` after the last one, and sweeps events that lost their delivery run.",
+      "summary": "Outbox worker that delivers queued loan-event notifications to n8n as HMAC-signed webhooks. It builds the payload at send time, refuses an unsafe `N8N_WEBHOOK_URL` and a redirect, schedules backoff retries up to five attempts, marks the row `undeliverable` after the last one, and sweeps events that lost their delivery run.",
       "tags": [
         "outbox",
         "webhook",
@@ -1881,8 +1883,8 @@
       "name": "backoffMs",
       "filePath": "convex/automation/dispatch.ts",
       "lineRange": [
-        39,
-        40
+        40,
+        41
       ],
       "summary": "Returns the wait before the next delivery attempt: 30 seconds, multiplied by four for each earlier failure (30 s, 2 min, 8 min, 32 min).",
       "tags": [
@@ -1898,8 +1900,8 @@
       "name": "getJob",
       "filePath": "convex/automation/dispatch.ts",
       "lineRange": [
-        73,
-        108
+        74,
+        109
       ],
       "summary": "Internal query that builds the webhook payload for one queued loan-event notification from current loan and user data. It answers `skip` or `invalid` when nothing can be sent.",
       "tags": [
@@ -1916,8 +1918,8 @@
       "name": "markDispatched",
       "filePath": "convex/automation/dispatch.ts",
       "lineRange": [
-        111,
-        126
+        112,
+        127
       ],
       "summary": "Internal mutation that moves a `queued` notification to `dispatched` after n8n accepted the webhook. It never moves a state backward.",
       "tags": [
@@ -1933,8 +1935,8 @@
       "name": "recordFailure",
       "filePath": "convex/automation/dispatch.ts",
       "lineRange": [
-        129,
-        165
+        130,
+        166
       ],
       "summary": "Internal mutation that records one failed delivery attempt. It schedules the next `deliver` run after the backoff, or marks the notification `undeliverable` when no retry is left.",
       "tags": [
@@ -1951,10 +1953,10 @@
       "name": "postWebhook",
       "filePath": "convex/automation/dispatch.ts",
       "lineRange": [
-        169,
-        191
+        170,
+        194
       ],
-      "summary": "Posts the JSON payload to the n8n webhook URL with the timestamp and HMAC signature headers and a ten-second abort timeout.",
+      "summary": "Posts the JSON payload to the n8n webhook URL with the timestamp and HMAC signature headers and a ten-second abort timeout. It sets `redirect: \"manual\"`, so the signed body goes to the configured address only.",
       "tags": [
         "webhook",
         "hmac-signature",
@@ -1968,10 +1970,10 @@
       "name": "deliver",
       "filePath": "convex/automation/dispatch.ts",
       "lineRange": [
-        194,
-        231
+        197,
+        244
       ],
-      "summary": "Internal action that sends one signed webhook to n8n and records the outcome. It skips a row that is no longer queued, fails permanently on missing configuration or HTTP 400, 413, and 422, and lets every other failure be retried.",
+      "summary": "Internal action that sends one signed webhook to n8n and records the outcome. It skips a row that is no longer queued, fails permanently on missing configuration, a refused webhook address, a redirect, or HTTP 400, 413, and 422, and lets every other failure be retried.",
       "tags": [
         "convex-internal",
         "action",
@@ -1986,8 +1988,8 @@
       "name": "sweep",
       "filePath": "convex/automation/dispatch.ts",
       "lineRange": [
-        246,
-        268
+        259,
+        281
       ],
       "summary": "Internal mutation, run by a cron job, that starts a new delivery for up to 50 loan events that waited in `queued` longer than the longest backoff.",
       "tags": [
@@ -4700,16 +4702,16 @@
       "type": "pipeline",
       "name": "ci.yml",
       "filePath": ".github/workflows/ci.yml",
-      "summary": "GitHub Actions workflow that runs on each push to `main` and on each pull request. One `check` job sets up Node.js from `.nvmrc`, runs `npm ci`, then runs the `format:check`, `lint`, `type-check`, and `test` scripts from `package.json`; it does not run the Playwright end-to-end tests.",
+      "summary": "GitHub Actions workflow with two jobs that runs on each push to `main` and on each pull request. The `check` job runs the `format:check`, `lint`, `type-check`, and `test` scripts of the root package. The `infra` job runs the type check, the unit tests, and a strict `cdk synth` with the example settings in `infra/`; no job runs the Playwright end-to-end tests.",
       "tags": [
         "ci-cd",
         "github-actions",
         "quality-gate",
         "testing",
-        "linting"
+        "aws-cdk"
       ],
-      "complexity": "simple",
-      "languageNotes": "`concurrency` with `cancel-in-progress: true` cancels an older run on the same ref. `permissions: contents: read` gives the job token read-only access to the repository."
+      "complexity": "moderate",
+      "languageNotes": "`concurrency` with `cancel-in-progress: true` cancels an older run on the same ref. `permissions: contents: read` gives the job token read-only access to the repository. `defaults.run.working-directory` starts each `run` step of the `infra` job in `infra/`."
     },
     {
       "id": "config:.prettierrc.json",
@@ -4849,14 +4851,15 @@
       "type": "config",
       "name": "tsconfig.json",
       "filePath": "tsconfig.json",
-      "summary": "Root TypeScript configuration for the Next.js app, the shared code, the tests, and the `.mts` scripts. It enables strict mode with no emit and bundler module resolution, loads the Next.js plugin, and defines the path aliases `@/*`, `@convex/*`, and `@shared/*`.",
+      "summary": "Root TypeScript configuration for the Next.js app, the shared code, the tests, and the `.mts` scripts. It enables strict mode with no emit and bundler module resolution, loads the Next.js plugin, and defines the path aliases `@/*`, `@convex/*`, and `@shared/*`. It permits an import that names a `.mts` file and excludes the `infra/` package, which has its own configuration.",
       "tags": [
         "configuration",
         "typescript",
         "build-system",
         "path-aliases"
       ],
-      "complexity": "simple"
+      "complexity": "simple",
+      "languageNotes": "`allowImportingTsExtensions` is valid only with `noEmit`. It lets the setup scripts import `./support/deployment-target.mts` by its full file name."
     },
     {
       "id": "document:docs/design.md",
@@ -5074,7 +5077,7 @@
       "type": "file",
       "name": "setup-automation.mts",
       "filePath": "scripts/setup-automation.mts",
-      "summary": "Setup script that connects the n8n stack to the Convex deployment. It creates `n8n/.env` from `n8n/.env.example` with new random secrets, then sets the two shared secrets and the n8n webhook URL on the Convex deployment.",
+      "summary": "Setup script that connects the n8n stack of a development setup to the Convex deployment. It stops if the environment points at a production deployment, creates `n8n/.env` from `n8n/.env.example` with new random secrets, then sets the two shared secrets and the n8n webhook URL on the Convex deployment.",
       "tags": [
         "script",
         "setup",
@@ -5090,7 +5093,7 @@
       "type": "file",
       "name": "setup-clerk.mts",
       "filePath": "scripts/setup-clerk.mts",
-      "summary": "Setup script that connects the Clerk instance in `.env.local` to the Convex deployment. It creates or updates the Clerk JWT template named `convex` and sets `CLERK_JWT_ISSUER_DOMAIN` on the Convex deployment.",
+      "summary": "Setup script that connects the Clerk instance in `.env.local` to the Convex deployment of a development setup. It stops if the environment points at a production deployment or a Clerk production instance, creates or updates the Clerk JWT template named `convex`, and sets `CLERK_JWT_ISSUER_DOMAIN` on the Convex deployment.",
       "tags": [
         "script",
         "setup",
@@ -5237,8 +5240,8 @@
       "name": "createN8nEnv",
       "filePath": "scripts/setup-automation.mts",
       "lineRange": [
-        66,
-        79
+        70,
+        83
       ],
       "summary": "Creates `n8n/.env` from the example file with a new random hex value for each generated secret and, when the Convex site URL is known, the API base URL as the n8n container reaches it. It writes the file with owner-only permissions.",
       "tags": [
@@ -5254,8 +5257,8 @@
       "name": "readSharedSecrets",
       "filePath": "scripts/setup-automation.mts",
       "lineRange": [
-        81,
-        96
+        85,
+        100
       ],
       "summary": "Reads the two shared secrets from `n8n/.env`. It stops the script if a secret is missing, is still a placeholder, is shorter than the minimum length, or equals the other secret.",
       "tags": [
@@ -5271,10 +5274,10 @@
       "name": "main",
       "filePath": "scripts/setup-automation.mts",
       "lineRange": [
-        114,
-        129
+        118,
+        139
       ],
-      "summary": "Runs the setup: keeps or creates `n8n/.env`, restricts its file mode, resolves the webhook URL, and sets the shared secrets and `N8N_WEBHOOK_URL` on the Convex deployment.",
+      "summary": "Runs the setup: loads `.env.local`, stops if the environment points at a production deployment, keeps or creates `n8n/.env`, restricts its file mode, resolves the webhook URL, and sets the shared secrets and `N8N_WEBHOOK_URL` on the Convex deployment.",
       "tags": [
         "entry-point",
         "setup",
@@ -5288,8 +5291,8 @@
       "name": "clerkRequest",
       "filePath": "scripts/setup-clerk.mts",
       "lineRange": [
-        63,
-        76
+        67,
+        80
       ],
       "summary": "Sends an authenticated JSON request to the Clerk Backend API and returns the parsed body. A response that is not OK stops the script with the method, the path, and the status.",
       "tags": [
@@ -5305,8 +5308,8 @@
       "name": "upsertJwtTemplate",
       "filePath": "scripts/setup-clerk.mts",
       "lineRange": [
-        78,
-        95
+        82,
+        99
       ],
       "summary": "Lists the Clerk JWT templates, then updates the template named `convex` or creates it with the claim set, the token lifetime, and the allowed clock skew.",
       "tags": [
@@ -5322,10 +5325,10 @@
       "name": "main",
       "filePath": "scripts/setup-clerk.mts",
       "lineRange": [
-        105,
-        120
+        109,
+        128
       ],
-      "summary": "Runs the setup: restricts the mode of `.env.local` and loads it, derives the issuer URL from the publishable key, upserts the JWT template, and sets `CLERK_JWT_ISSUER_DOMAIN` on the Convex deployment.",
+      "summary": "Runs the setup: restricts the mode of `.env.local` and loads it, stops if the environment points at a production deployment or a Clerk production instance, derives the issuer URL from the publishable key, upserts the JWT template, and sets `CLERK_JWT_ISSUER_DOMAIN` on the Convex deployment.",
       "tags": [
         "entry-point",
         "setup",
@@ -5361,7 +5364,8 @@
         "admin",
         "access-control",
         "convex",
-        "monitoring"
+        "monitoring",
+        "tested"
       ],
       "complexity": "complex",
       "languageNotes": "Each function declares a `returns` validator, so a handler cannot send a field that the validator does not list."
@@ -5518,7 +5522,8 @@
         "loans",
         "state-machine",
         "access-control",
-        "rate-limiting"
+        "rate-limiting",
+        "tested"
       ],
       "complexity": "complex",
       "languageNotes": "A Convex mutation runs as a serializable transaction. Two approvals for the same tool cannot both succeed: Convex reruns the second one, which then fails with `CONFLICT`."
@@ -5705,7 +5710,8 @@
         "pagination",
         "validation",
         "resource-limits",
-        "utility"
+        "utility",
+        "tested"
       ],
       "complexity": "simple",
       "languageNotes": "Convex reads up to `endCursor`, whatever `numItems` says, and the client needs `endCursor` to split a page that grew. The server therefore checks the size of the result after the read."
@@ -5754,7 +5760,8 @@
         "rate-limiting",
         "abuse-prevention",
         "domain-logic",
-        "convex-component"
+        "convex-component",
+        "tested"
       ],
       "complexity": "simple",
       "languageNotes": "The count is part of the mutation's transaction, so it commits or rolls back with the request."
@@ -5804,7 +5811,8 @@
         "tools",
         "validation",
         "access-control",
-        "data-model"
+        "data-model",
+        "tested"
       ],
       "complexity": "moderate"
     },
@@ -6006,7 +6014,8 @@
         "tools",
         "convex",
         "access-control",
-        "pagination"
+        "pagination",
+        "tested"
       ],
       "complexity": "moderate",
       "languageNotes": "The `returns` validator of `listAvailable` enforces the public shape: a name and a category, and no ID, owner, or description."
@@ -6129,7 +6138,8 @@
         "users",
         "authentication",
         "validation",
-        "convex"
+        "convex",
+        "tested"
       ],
       "complexity": "moderate",
       "languageNotes": "`setRole` and `resetRateLimits` are `internalMutation`s. The app and the internet cannot call them; a person with access to the deployment runs them with `npx convex run`."
@@ -6397,7 +6407,8 @@
         "constants",
         "type-definition",
         "validation",
-        "shared"
+        "shared",
+        "tested"
       ],
       "complexity": "moderate",
       "languageNotes": "Derives union types from `as const` tuples with indexed access types, uses `satisfies Record<...>` to keep the label maps exhaustive, and uses type predicates (`value is T`) for the guards. The link pattern uses Unicode property escapes (`\\p{L}`, `\\p{M}`, `\\p{N}`) with the `u` flag."
@@ -6464,7 +6475,8 @@
         "type-definition",
         "domain-rules",
         "type-guard",
-        "shared"
+        "shared",
+        "tested"
       ],
       "complexity": "simple",
       "languageNotes": "`AppErrorData` is a type alias, not an interface. Convex requires error data to be assignable to its `Value` type, and only a type alias has the implicit index signature."
@@ -6561,7 +6573,8 @@
         "e2e",
         "convex-cli",
         "security",
-        "guard"
+        "guard",
+        "tested"
       ],
       "complexity": "simple",
       "languageNotes": "The type predicate `namesDeployment` narrows the parsed CLI answer from `unknown`. A module-level flag keeps the result of a passed check for the life of the process."
@@ -6610,7 +6623,8 @@
         "e2e",
         "security",
         "validation",
-        "environment"
+        "environment",
+        "tested"
       ],
       "complexity": "moderate"
     },
@@ -6739,7 +6753,8 @@
         "authentication",
         "clerk",
         "validation",
-        "security"
+        "security",
+        "tested"
       ],
       "complexity": "simple"
     },
@@ -6808,7 +6823,7 @@
       "type": "document",
       "name": "README.md",
       "filePath": "README.md",
-      "summary": "Project overview and operator guide for LendLoop. It maps each requirement of the brief to its source file, gives the local setup steps, and explains the tests and what was verified, the architecture, access control, the n8n automation, the security and data decisions, the demonstration deployment, and the known limits. It links to the detail documents for the environment variables, security, the knowledge graph, design, and production.",
+      "summary": "Project overview and operator guide for LendLoop. It maps each requirement of the brief to its source file, gives the local setup steps, and explains the tests and what was verified for the app and for the CDK package in `infra/`, the architecture, access control, the n8n automation, the security and data decisions, and the known limits. The Deployment section describes the demonstration on Vercel, Convex, and Clerk, with n8n and email on AWS (one EC2 instance and Amazon SES), and the document links to the detail documents.",
       "tags": [
         "documentation",
         "entry-point",
@@ -6838,7 +6853,7 @@
       "type": "document",
       "name": "environment.md",
       "filePath": "docs/environment.md",
-      "summary": "Reference for every environment variable in the three places that hold settings: `.env.local` for Next.js and the command-line tools, the Convex deployment, and `n8n/.env` for Docker Compose. It says which variable is a secret, which command sets it, and what it is for. It also explains `CLERK_AUTHORIZED_PARTIES` and the variables of the end-to-end tests, with the two target checks and the `E2E_ALLOW_REMOTE` override.",
+      "summary": "Reference for every environment variable in the three places that hold settings: `.env.local` for Next.js and the command-line tools, the Convex deployment, and `n8n/.env` for Docker Compose. It says which variable is a secret, which command sets it, and what it is for. It also explains `CLERK_AUTHORIZED_PARTIES`, the variables and the two target checks of the end-to-end tests, the rule that the setup scripts stop on a production target, the HTTPS rule for `N8N_WEBHOOK_URL`, and where the same values come from on AWS.",
       "tags": [
         "documentation",
         "configuration",
@@ -6867,7 +6882,7 @@
       "type": "document",
       "name": "production.md",
       "filePath": "docs/production.md",
-      "summary": "Production notes for LendLoop. It describes the demonstration deployment that runs today on Vercel, Convex, and Clerk with no n8n, and then lists the changes to make before real neighbors use it, each with its reason: hosting and identity, users and data, n8n, email, security, scale, and operations. It ends with the design choices to keep.",
+      "summary": "Production notes for LendLoop. It describes the demonstration deployment that runs today: the app on Vercel, Convex, Clerk, and n8n with email on AWS (one EC2 instance and Amazon SES, made by the CDK app in `infra/`). It lists what the AWS stack already does, and then the changes to make before real neighbors use it, each with its reason: hosting and identity, users and data, n8n, email, security, scale, and operations. It ends with the design choices to keep.",
       "tags": [
         "documentation",
         "production-readiness",
@@ -6897,7 +6912,7 @@
       "type": "file",
       "name": "eslint.config.mjs",
       "filePath": "eslint.config.mjs",
-      "summary": "ESLint flat configuration that combines the Next.js presets, strict TypeScript and arrow function rules, and the Convex plugin rules. It forbids imports of the raw `query`, `mutation`, and `action` builders, and of their generic names in `convex/server`, in every Convex file except `convex/functions.ts`. It skips build output, generated Convex code, and the knowledge graph folder `.ua/`.",
+      "summary": "ESLint flat configuration that combines the Next.js presets, strict TypeScript and arrow function rules, and the Convex plugin rules. It forbids imports of the raw `query`, `mutation`, and `action` builders, and of their generic names in `convex/server`, in every Convex file except `convex/functions.ts`. It skips build output, generated Convex code, the knowledge graph folder `.ua/`, and the CDK output and the dependencies of `infra/`.",
       "tags": [
         "config",
         "linting",
@@ -6913,12 +6928,13 @@
       "type": "document",
       "name": "README.md",
       "filePath": "n8n/README.md",
-      "summary": "Operator notes for the n8n stack: the three workflows and their triggers, the init step that creates credentials and imports and publishes the workflows, and the procedures to change a setting, a secret, or a workflow. It also covers a manual run of the overdue reminders, a seeded overdue loan to see a reminder, where to see executions and errors, the changes for a Convex cloud deployment or for Linux, and known n8n behavior.",
+      "summary": "Operator notes for n8n in local development; `docs/n8n-on-aws.md` covers n8n on AWS. It lists the three workflows and their triggers, explains the init step that creates credentials and imports and publishes the workflows, and gives the procedures to change a setting, a secret, or a workflow. It also covers a manual run of the overdue reminders, a seeded overdue loan to see a reminder, where to see executions and errors, the changes for a Convex cloud deployment or for Linux, and known n8n behavior.",
       "tags": [
         "documentation",
         "n8n",
         "operations",
-        "runbook"
+        "runbook",
+        "local-development"
       ],
       "complexity": "moderate"
     },
@@ -6941,13 +6957,1412 @@
       "type": "file",
       "name": "vitest.config.mts",
       "filePath": "vitest.config.mts",
-      "summary": "Vitest configuration with three test projects: `convex` in the edge runtime, `shared` in Node.js for `shared/`, `src/lib/`, and `e2e/support/`, and `ui` in jsdom. It defines the `@convex`, `@shared`, and `@` aliases and requires 100% V8 coverage of `convex/`, `shared/`, `src/lib/`, and `src/components/`.",
+      "summary": "Vitest configuration with three test projects: `convex` in the edge runtime, `shared` in Node.js for `shared/`, `src/lib/`, `e2e/support/`, and `scripts/`, and `ui` in jsdom. It defines the `@convex`, `@shared`, and `@` aliases and requires 100% V8 coverage of `convex/`, `shared/`, `src/lib/`, and `src/components/`.",
       "tags": [
         "config",
         "testing",
         "vitest",
         "coverage",
         "test-infrastructure"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:infra/bin/n8n.ts",
+      "type": "file",
+      "name": "n8n.ts",
+      "filePath": "infra/bin/n8n.ts",
+      "summary": "Entry point of the AWS CDK app that runs the n8n workflows on AWS. It loads the deployment settings from `deployment.json` (or from the file that the context value `deployment` names), creates the `N8nStack` stack, and adds the cdk-nag AWS Solutions checks to the app.",
+      "tags": [
+        "entry-point",
+        "aws-cdk",
+        "infrastructure",
+        "cdk-nag"
+      ],
+      "complexity": "simple",
+      "languageNotes": "cdk-nag runs as a validation plugin (`Validations.of(app).addPlugins`), so a finding that the stack does not acknowledge stops the synthesis."
+    },
+    {
+      "id": "file:infra/lib/config.ts",
+      "type": "file",
+      "name": "config.ts",
+      "filePath": "infra/lib/config.ts",
+      "summary": "Defines the Zod schema of the settings of one deployment (AWS account, region, hosted zone, app and Convex addresses, email sender, time zone, alarm address, instance options) and loads the settings from a JSON file. It also derives values from the settings: the availability zone, the n8n host name, the sender address, and the Convex deployment name.",
+      "tags": [
+        "configuration",
+        "validation",
+        "zod",
+        "aws-cdk",
+        "deployment-settings",
+        "tested"
+      ],
+      "complexity": "moderate",
+      "languageNotes": "`DeploymentConfig` is the `z.infer` type of a `z.strictObject` schema, so an unknown key in the settings file is an error and the type cannot differ from the validation."
+    },
+    {
+      "id": "function:infra/lib/config.ts:availabilityZoneOf",
+      "type": "function",
+      "name": "availabilityZoneOf",
+      "filePath": "infra/lib/config.ts",
+      "lineRange": [
+        80,
+        81
+      ],
+      "summary": "Returns the availability zone of the one subnet: the `availabilityZone` setting, or the first zone of the region (`<region>a`) when the setting is absent.",
+      "tags": [
+        "configuration",
+        "utility",
+        "availability-zone"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:infra/lib/config.ts:n8nHostName",
+      "type": "function",
+      "name": "n8nHostName",
+      "filePath": "infra/lib/config.ts",
+      "lineRange": [
+        83,
+        83
+      ],
+      "summary": "Returns the public host name of n8n: `<n8nSubdomain>.<zoneName>`.",
+      "tags": [
+        "configuration",
+        "utility",
+        "dns"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:infra/lib/config.ts:emailFromAddress",
+      "type": "function",
+      "name": "emailFromAddress",
+      "filePath": "infra/lib/config.ts",
+      "lineRange": [
+        85,
+        86
+      ],
+      "summary": "Returns the sender address of the emails: `<emailFromLocalPart>@<zoneName>`.",
+      "tags": [
+        "configuration",
+        "utility",
+        "email"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:infra/lib/config.ts:convexDeploymentName",
+      "type": "function",
+      "name": "convexDeploymentName",
+      "filePath": "infra/lib/config.ts",
+      "lineRange": [
+        89,
+        90
+      ],
+      "summary": "Returns the name of the Convex deployment, which is the first label of the host name in `convexSiteUrl`.",
+      "tags": [
+        "configuration",
+        "utility",
+        "convex"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:infra/lib/config.ts:parseDeploymentConfig",
+      "type": "function",
+      "name": "parseDeploymentConfig",
+      "filePath": "infra/lib/config.ts",
+      "lineRange": [
+        92,
+        101
+      ],
+      "summary": "Validates an unknown value against `deploymentConfigSchema` and returns the typed settings with their defaults. On failure it throws one error that lists each problem with its field path.",
+      "tags": [
+        "validation",
+        "zod",
+        "error-handling"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:infra/lib/config.ts:loadDeploymentConfig",
+      "type": "function",
+      "name": "loadDeploymentConfig",
+      "filePath": "infra/lib/config.ts",
+      "lineRange": [
+        103,
+        110
+      ],
+      "summary": "Reads the settings file at the given path, parses it as JSON, and validates it with `parseDeploymentConfig`. It throws an error with setup instructions when the file does not exist.",
+      "tags": [
+        "configuration",
+        "file-io",
+        "validation"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:infra/lib/constants.ts",
+      "type": "file",
+      "name": "constants.ts",
+      "filePath": "infra/lib/constants.ts",
+      "summary": "Shared constants of the n8n CDK app: the stack name, the paths and the systemd unit name on the instance, the ports, the webhook and health paths, the CloudWatch metric namespace, and the pinned Docker Compose release with its checksums. It also resolves the paths of the files in `infra/host/` and of the repository folders `n8n/init` and `n8n/workflows`.",
+      "tags": [
+        "constants",
+        "configuration",
+        "aws-cdk",
+        "paths",
+        "tested"
+      ],
+      "complexity": "simple",
+      "languageNotes": "The parameter of `repositoryDirectory` is the union type `\"n8n/init\" | \"n8n/workflows\"`, so the compiler refuses code that would copy `n8n/` itself, which can hold a local `.env` file with secrets."
+    },
+    {
+      "id": "function:infra/lib/constants.ts:hostFile",
+      "type": "function",
+      "name": "hostFile",
+      "filePath": "infra/lib/constants.ts",
+      "lineRange": [
+        40,
+        40
+      ],
+      "summary": "Returns the absolute path of a file in `infra/host/`. cfn-init copies these files to the instance.",
+      "tags": [
+        "utility",
+        "paths",
+        "host-files"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:infra/lib/constants.ts:repositoryDirectory",
+      "type": "function",
+      "name": "repositoryDirectory",
+      "filePath": "infra/lib/constants.ts",
+      "lineRange": [
+        47,
+        48
+      ],
+      "summary": "Returns the absolute path of the repository folder `n8n/init` or `n8n/workflows`. The parameter type allows only these two folders, so `n8n/` with its local `.env` file can never be a source.",
+      "tags": [
+        "utility",
+        "paths",
+        "security"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:infra/lib/network.ts",
+      "type": "file",
+      "name": "network.ts",
+      "filePath": "infra/lib/network.ts",
+      "summary": "Creates the network of the n8n host: a small VPC of its own with one public subnet, no NAT gateway, and a flow log of rejected traffic. The security group of the host allows HTTPS in, HTTPS and SMTPS out, and no SSH.",
+      "tags": [
+        "aws-cdk",
+        "networking",
+        "vpc",
+        "security-group",
+        "infrastructure",
+        "tested"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:infra/lib/network.ts:createNetwork",
+      "type": "function",
+      "name": "createNetwork",
+      "filePath": "infra/lib/network.ts",
+      "lineRange": [
+        20,
+        69
+      ],
+      "summary": "Factory that creates the VPC (`10.42.0.0/24`, one public subnet, no NAT gateway), a CloudWatch Logs flow log of rejected traffic with one month of retention, and the host security group. The group allows inbound TCP 443 from any address and outbound TCP 443 and 465 only.",
+      "tags": [
+        "factory",
+        "vpc",
+        "security-group",
+        "flow-logs"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:infra/lib/secrets.ts",
+      "type": "file",
+      "name": "secrets.ts",
+      "filePath": "infra/lib/secrets.ts",
+      "summary": "Creates the Secrets Manager secrets of the n8n host: the n8n encryption key, the webhook HMAC secret, the API HMAC secret, and the access key of the IAM user that sends email through Amazon SES. AWS generates the first three as 64-character hex values, and the connect script later sets the two that Convex shares.",
+      "tags": [
+        "aws-cdk",
+        "secrets-manager",
+        "secrets-handling",
+        "iam",
+        "infrastructure",
+        "tested"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:infra/lib/secrets.ts:createAutomationSecrets",
+      "type": "function",
+      "name": "createAutomationSecrets",
+      "filePath": "infra/lib/secrets.ts",
+      "lineRange": [
+        34,
+        72
+      ],
+      "summary": "Factory that creates the three generated hex secrets, the IAM user `SmtpUser` with an access key, and a secret that holds that key as `accessKeyId` and `secretAccessKey`. It returns each secret, the user, and the list `all` of the four secrets.",
+      "tags": [
+        "factory",
+        "secrets-manager",
+        "iam",
+        "smtp-credentials"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:infra/lib/email.ts",
+      "type": "file",
+      "name": "email.ts",
+      "filePath": "infra/lib/email.ts",
+      "summary": "Lets Amazon SES send email for the domain: it creates an email identity with DKIM records in the hosted zone and the MAIL FROM domain `bounce.<zoneName>`. It limits the SMTP user to one sender address and creates a DMARC record when the settings ask for it.",
+      "tags": [
+        "aws-cdk",
+        "ses",
+        "email",
+        "dns",
+        "infrastructure",
+        "tested"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:infra/lib/email.ts:createEmail",
+      "type": "function",
+      "name": "createEmail",
+      "filePath": "infra/lib/email.ts",
+      "lineRange": [
+        31,
+        52
+      ],
+      "summary": "Factory that creates the SES email identity for the public hosted zone, allows the SMTP user `ses:SendRawEmail` with the configured sender address only, and creates the `_dmarc` TXT record when `createDmarcRecord` is true. It returns the SES SMTP endpoint of the region.",
+      "tags": [
+        "factory",
+        "ses",
+        "iam-policy",
+        "dmarc"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:infra/lib/host-init.ts",
+      "type": "file",
+      "name": "host-init.ts",
+      "filePath": "infra/lib/host-init.ts",
+      "summary": "Builds the cfn-init configuration that turns a new Amazon Linux instance into the n8n server. In five ordered steps it associates the Elastic IP address, sets up cfn-hup, installs Docker and Docker Compose, starts the CloudWatch agent, and copies the files from `infra/host/`, `n8n/init`, and `n8n/workflows` before it starts the `lendloop-n8n` systemd unit.",
+      "tags": [
+        "aws-cdk",
+        "cfn-init",
+        "provisioning",
+        "ec2",
+        "infrastructure",
+        "tested"
+      ],
+      "complexity": "complex",
+      "languageNotes": "The files are inline in the CloudFormation template (`InitFile.fromFileInline`) and not S3 assets, so the instance role needs no access to the CDK asset bucket. An `InitServiceRestartHandle` makes cfn-init restart a service when one of its files changes."
+    },
+    {
+      "id": "function:infra/lib/host-init.ts:repositoryFiles",
+      "type": "function",
+      "name": "repositoryFiles",
+      "filePath": "infra/lib/host-init.ts",
+      "lineRange": [
+        89,
+        104
+      ],
+      "summary": "Reads one repository folder (`n8n/init` or `n8n/workflows`) at synthesis and returns a base64-encoded inline cfn-init file for each file name that matches the pattern. A file such as `.env` cannot match, so it never goes to the host.",
+      "tags": [
+        "cfn-init",
+        "file-io",
+        "security"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:infra/lib/host-init.ts:renderSettings",
+      "type": "function",
+      "name": "renderSettings",
+      "filePath": "infra/lib/host-init.ts",
+      "lineRange": [
+        107,
+        110
+      ],
+      "summary": "Renders the host settings as `NAME=value` lines for the `host.env` file. systemd, Docker Compose, and `render-env.py` read this form.",
+      "tags": [
+        "serialization",
+        "configuration",
+        "environment-variables"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:infra/lib/host-init.ts:agentConfig",
+      "type": "function",
+      "name": "agentConfig",
+      "filePath": "infra/lib/host-init.ts",
+      "lineRange": [
+        133,
+        168
+      ],
+      "summary": "Returns the JSON configuration of the CloudWatch agent. The agent sends memory use and root-disk use to the `LendLoop/N8nHost` namespace with the instance ID as the only dimension, and it sends the cloud-init, cfn-init, and cfn-hup logs to the log group.",
+      "tags": [
+        "cloudwatch-agent",
+        "monitoring",
+        "configuration"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:infra/lib/host-init.ts:createHostInit",
+      "type": "function",
+      "name": "createHostInit",
+      "filePath": "infra/lib/host-init.ts",
+      "lineRange": [
+        170,
+        256
+      ],
+      "summary": "Factory that returns the `CloudFormationInit` with the config set `default` and its five configs in order: `address`, `reloader`, `install`, `agent`, and `stack`. A change to a file of the `stack` config makes cfn-init restart the `lendloop-n8n` unit, and a failed start of that unit fails cfn-init.",
+      "tags": [
+        "factory",
+        "cfn-init",
+        "provisioning",
+        "systemd"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:infra/lib/host.ts",
+      "type": "file",
+      "name": "host.ts",
+      "filePath": "infra/lib/host.ts",
+      "summary": "Creates the EC2 instance that runs n8n, with its Elastic IP address and its IAM role. The instance has Amazon Linux 2023, an encrypted gp3 root volume, IMDSv2 with a hop limit of 1, and the cfn-init configuration from `host-init.ts`; a change of that configuration does not replace the instance.",
+      "tags": [
+        "aws-cdk",
+        "ec2",
+        "iam",
+        "least-privilege",
+        "infrastructure",
+        "tested"
+      ],
+      "complexity": "moderate",
+      "languageNotes": "`overrideLogicalId` fixes the logical ID of the instance to `N8nHost`, because the cfn-hup hook in the metadata of the instance must name that resource."
+    },
+    {
+      "id": "function:infra/lib/host.ts:createRole",
+      "type": "function",
+      "name": "createRole",
+      "filePath": "infra/lib/host.ts",
+      "lineRange": [
+        56,
+        94
+      ],
+      "summary": "Creates the instance role with the managed policy `AmazonSSMManagedInstanceCore` for Session Manager. It grants read access to the four secrets, write access to the log group, `cloudwatch:PutMetricData` for one namespace, and `ec2:AssociateAddress` for the one Elastic IP address.",
+      "tags": [
+        "iam",
+        "least-privilege",
+        "session-manager"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:infra/lib/host.ts:createHost",
+      "type": "function",
+      "name": "createHost",
+      "filePath": "infra/lib/host.ts",
+      "lineRange": [
+        96,
+        172
+      ],
+      "summary": "Factory that creates the Elastic IP address, the role, and the EC2 instance in the public subnet. It builds the host settings (host name, Convex and app addresses, sender, SES SMTP endpoint, secret ARNs) for `createHostInit` and sets the options that keep the instance in place when the configuration changes.",
+      "tags": [
+        "factory",
+        "ec2",
+        "cfn-init",
+        "elastic-ip"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:infra/lib/monitoring.ts",
+      "type": "file",
+      "name": "monitoring.ts",
+      "filePath": "infra/lib/monitoring.ts",
+      "summary": "Creates the monitoring of the n8n host: an SNS alarm topic with an optional email subscription and CloudWatch alarms for the EC2 status checks, memory, disk, CPU, and CPU credits. It adds a Route 53 HTTPS health check of `/healthz` when the stack is in `us-east-1`, and a weekly Systems Manager patch association.",
+      "tags": [
+        "aws-cdk",
+        "monitoring",
+        "cloudwatch-alarms",
+        "sns",
+        "patching",
+        "tested"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:infra/lib/monitoring.ts:createMonitoring",
+      "type": "function",
+      "name": "createMonitoring",
+      "filePath": "infra/lib/monitoring.ts",
+      "lineRange": [
+        44,
+        173
+      ],
+      "summary": "Factory that creates the alarm topic, the two status-check alarms that recover or reboot the instance, the warning alarms for memory, disk, CPU, and CPU credits, the Route 53 health check with its alarm (in `us-east-1` only), and the `AWS-RunPatchBaseline` association for each Sunday at 09:00 UTC. Each alarm publishes to the topic.",
+      "tags": [
+        "factory",
+        "cloudwatch-alarms",
+        "health-check",
+        "sns",
+        "patching"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:infra/lib/n8n-stack.ts",
+      "type": "file",
+      "name": "n8n-stack.ts",
+      "filePath": "infra/lib/n8n-stack.ts",
+      "summary": "Defines `N8nStack`, the CloudFormation stack that runs the LendLoop n8n workflows on one EC2 instance, with HTTPS in front and Amazon SES for email. It calls the network, secrets, email, host, and monitoring factories, creates the DNS record and the stack outputs (`OUTPUTS`) that the connect script reads, and acknowledges the known cdk-nag findings with a reason for each.",
+      "tags": [
+        "aws-cdk",
+        "stack",
+        "composition-root",
+        "infrastructure",
+        "cdk-nag",
+        "tested"
+      ],
+      "complexity": "moderate",
+      "languageNotes": "The stack overrides the `availabilityZones` getter and returns the zone from the settings, so `cdk synth` does not ask AWS for the zones and needs no credentials."
+    },
+    {
+      "id": "class:infra/lib/n8n-stack.ts:N8nStack",
+      "type": "class",
+      "name": "N8nStack",
+      "filePath": "infra/lib/n8n-stack.ts",
+      "lineRange": [
+        41,
+        175
+      ],
+      "summary": "CDK stack with termination protection, in the account and region of the settings. Its constructor creates the VPC, the secrets, the SES identity, the log group, the host, the `A` record of the n8n host name, the monitoring, and eight outputs; `acceptKnownFindings` acknowledges seven cdk-nag rules, each with a reason.",
+      "tags": [
+        "aws-cdk",
+        "stack",
+        "composition-root",
+        "cdk-nag"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:infra/lib/connect.ts",
+      "type": "file",
+      "name": "connect.ts",
+      "filePath": "infra/lib/connect.ts",
+      "summary": "Steps that connect the deployed n8n host to the Convex deployment. `connect` checks that `CONVEX_DEPLOY_KEY` belongs to the deployment that the stack calls, writes two new HMAC secrets to AWS Secrets Manager and to Convex with `N8N_WEBHOOK_URL`, and restarts n8n through Systems Manager. The AWS clients and the Convex CLI come in as dependencies, and no step reads a secret back, prints one, or puts one on a command line.",
+      "tags": [
+        "infrastructure",
+        "secrets-handling",
+        "aws-sdk",
+        "convex",
+        "n8n-integration",
+        "tested"
+      ],
+      "complexity": "moderate",
+      "languageNotes": "Dependency injection through the `ConnectDependencies` object lets the tests replace the AWS SDK v3 clients, the Convex CLI, the secret generator, and `sleep`."
+    },
+    {
+      "id": "file:infra/scripts/connect.ts",
+      "type": "file",
+      "name": "connect.ts",
+      "filePath": "infra/scripts/connect.ts",
+      "summary": "Command-line entry point of `npm run connect`. It gives the steps in `lib/connect.ts` the real CloudFormation, Secrets Manager, and Systems Manager clients for the region in `deployment.json`, and a `setConvexEnv` that pipes `NAME=value` lines to `npx convex env set --force` on standard input. Without `--yes` it only prints the plan and sets exit code 1.",
+      "tags": [
+        "entry-point",
+        "script",
+        "cli",
+        "secrets-handling",
+        "aws-sdk"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:infra/test/support.ts",
+      "type": "file",
+      "name": "support.ts",
+      "filePath": "infra/test/support.ts",
+      "summary": "Helpers for the tests of the CDK stack. `settings` parses `deployment.example.json` with changes for one test, and `build` synthesizes `N8nStack` with the feature flags of `cdk.json` and returns the template as an assertions object and as plain JSON. `resourcesOfType`, `initOf`, and `fileText` read resources and the cfn-init metadata of the host instance.",
+      "tags": [
+        "test-helper",
+        "fixtures",
+        "aws-cdk",
+        "cloudformation",
+        "utility"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:infra/test/run-program.ts",
+      "type": "file",
+      "name": "run-program.ts",
+      "filePath": "infra/test/run-program.ts",
+      "summary": "Test helper `runProgram`, which runs a program of the test machine with `spawnSync` and returns its exit status, standard output, and standard error. It is a separate file because a lint hook of the Convex plugin refuses its `node:child_process` import in the test file that uses it.",
+      "tags": [
+        "test-helper",
+        "utility",
+        "child-process"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:infra/test/config.test.ts",
+      "type": "file",
+      "name": "config.test.ts",
+      "filePath": "infra/test/config.test.ts",
+      "summary": "Vitest suite for the deployment settings in `lib/config.ts`. It checks that the example file is valid, that defaults are filled in, that the derived names are correct, that each invalid value is refused with the name of its field, and that an unknown field is refused. It also checks that `loadDeploymentConfig` reads a file and says how to make the file when it is not there.",
+      "tags": [
+        "test",
+        "vitest",
+        "validation",
+        "configuration"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:infra/test/connect.test.ts",
+      "type": "file",
+      "name": "connect.test.ts",
+      "filePath": "infra/test/connect.test.ts",
+      "summary": "Vitest suite for the connect steps in `lib/connect.ts`, with `aws-sdk-client-mock` clients for CloudFormation, Secrets Manager, and Systems Manager. It checks that the same two secrets go to AWS and to Convex, that no secret is read back or printed, and that a missing confirmation, an invalid deploy key, or a key of another deployment changes nothing. It also covers each outcome of the n8n restart: waiting, an unknown command, a failure, and a timeout.",
+      "tags": [
+        "test",
+        "vitest",
+        "aws-sdk-mock",
+        "secrets-handling",
+        "error-handling"
+      ],
+      "complexity": "complex",
+      "languageNotes": "The tests read `commandCalls` of the mocked clients directly, because the matcher package of the mock library does not load under this Vitest version."
+    },
+    {
+      "id": "file:infra/test/host-files.test.ts",
+      "type": "file",
+      "name": "host-files.test.ts",
+      "filePath": "infra/test/host-files.test.ts",
+      "summary": "Vitest suite for the files in `infra/host/`, which run on the EC2 instance where no test runs. It reads the Compose file, the Caddyfile, and the systemd unit and checks their security properties, checks the two shell scripts with `bash -n`, and runs `render-env.py` against a stand-in for the AWS CLI. The checks include images pinned by digest, port 443 as the only public port, and secret files that only their owner can read.",
+      "tags": [
+        "test",
+        "vitest",
+        "security",
+        "docker-compose",
+        "secrets-handling"
+      ],
+      "complexity": "complex"
+    },
+    {
+      "id": "file:infra/test/n8n-stack.test.ts",
+      "type": "file",
+      "name": "n8n-stack.test.ts",
+      "filePath": "infra/test/n8n-stack.test.ts",
+      "summary": "Vitest suite for the synthesized template of `N8nStack`. It runs the AWS Solutions rules of cdk-nag and checks the network, the instance and its least-privilege role, the cfn-init steps and files, the four secrets, the DNS and Amazon SES records, and the alarms and health check. It also checks the outputs that the connect script reads, termination protection, and that the stack needs no AWS lookup, Lambda function, or S3 asset.",
+      "tags": [
+        "test",
+        "vitest",
+        "aws-cdk",
+        "cdk-nag",
+        "security"
+      ],
+      "complexity": "complex"
+    },
+    {
+      "id": "file:infra/vitest.config.mts",
+      "type": "file",
+      "name": "vitest.config.mts",
+      "filePath": "infra/vitest.config.mts",
+      "summary": "Vitest configuration of the `infra/` package. It runs `test/**/*.test.ts` in Node.js with a 60-second timeout for tests and hooks, because a synthesis of the stack takes a few seconds. It requires 100% V8 coverage of `lib/**/*.ts`.",
+      "tags": [
+        "config",
+        "testing",
+        "vitest",
+        "coverage",
+        "test-infrastructure"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:infra/lib/connect.ts:parseDeployKey",
+      "type": "function",
+      "name": "parseDeployKey",
+      "filePath": "infra/lib/connect.ts",
+      "lineRange": [
+        38,
+        42
+      ],
+      "summary": "Reads the kind and the deployment name from a Convex deploy key of the form `prod:happy-otter-123|<token>` and drops the token. It returns `null` for a missing or malformed value.",
+      "tags": [
+        "parsing",
+        "validation",
+        "secrets-handling"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:infra/lib/connect.ts:readStackOutputs",
+      "type": "function",
+      "name": "readStackOutputs",
+      "filePath": "infra/lib/connect.ts",
+      "lineRange": [
+        52,
+        73
+      ],
+      "summary": "Reads the outputs of the CloudFormation stack with `DescribeStacksCommand` and returns the instance ID, the webhook URL, the two secret ARNs, and the Convex deployment name. It throws an error that names the output when one is missing.",
+      "tags": [
+        "aws-sdk",
+        "cloudformation",
+        "validation"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:infra/lib/connect.ts:generateSecret",
+      "type": "function",
+      "name": "generateSecret",
+      "filePath": "infra/lib/connect.ts",
+      "lineRange": [
+        76,
+        76
+      ],
+      "summary": "Returns 32 random bytes as 64 hexadecimal characters, the form that the n8n init script accepts.",
+      "tags": [
+        "secrets-handling",
+        "crypto",
+        "utility"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:infra/lib/connect.ts:convexEnvInput",
+      "type": "function",
+      "name": "convexEnvInput",
+      "filePath": "infra/lib/connect.ts",
+      "lineRange": [
+        79,
+        82
+      ],
+      "summary": "Formats a record of variables as `NAME=value` lines, which `npx convex env set` reads from standard input.",
+      "tags": [
+        "serialization",
+        "convex",
+        "utility"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:infra/lib/connect.ts:restartStack",
+      "type": "function",
+      "name": "restartStack",
+      "filePath": "infra/lib/connect.ts",
+      "lineRange": [
+        105,
+        137
+      ],
+      "summary": "Sends `systemctl restart lendloop-n8n` and `systemctl is-active lendloop-n8n` to the instance with the Systems Manager document `AWS-RunShellScript`, then asks for the command status every 5 seconds for up to 10 minutes. It returns on `Success` and throws with the end of the error output on another final status or on a timeout.",
+      "tags": [
+        "aws-ssm",
+        "polling",
+        "error-handling"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:infra/lib/connect.ts:connect",
+      "type": "function",
+      "name": "connect",
+      "filePath": "infra/lib/connect.ts",
+      "lineRange": [
+        139,
+        206
+      ],
+      "summary": "Runs the connect steps: it validates the deploy key, compares its deployment with the stack output, prints the target, and returns `planned` when the caller did not confirm. With the confirmation it writes two new secrets to Secrets Manager concurrently, sets `LENDLOOP_WEBHOOK_SECRET`, `LENDLOOP_API_SECRET`, and `N8N_WEBHOOK_URL` in Convex, restarts n8n, and returns `connected`.",
+      "tags": [
+        "orchestration",
+        "secrets-handling",
+        "convex",
+        "aws-sdk"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:infra/scripts/connect.ts:main",
+      "type": "function",
+      "name": "main",
+      "filePath": "infra/scripts/connect.ts",
+      "lineRange": [
+        38,
+        61
+      ],
+      "summary": "Loads the region from `deployment.json` and calls `connect` with real AWS clients, `setConvexEnv`, the stack name, the `CONVEX_DEPLOY_KEY` variable, and the `--yes` flag. It sets exit code 1 when the result is `planned`.",
+      "tags": [
+        "entry-point",
+        "cli",
+        "dependency-injection"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:infra/test/support.ts:settings",
+      "type": "function",
+      "name": "settings",
+      "filePath": "infra/test/support.ts",
+      "lineRange": [
+        10,
+        11
+      ],
+      "summary": "Returns the parsed settings of `deployment.example.json`, with the given changes for one test.",
+      "tags": [
+        "test-helper",
+        "fixtures",
+        "configuration"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:infra/test/support.ts:buildApp",
+      "type": "function",
+      "name": "buildApp",
+      "filePath": "infra/test/support.ts",
+      "lineRange": [
+        33,
+        38
+      ],
+      "summary": "Creates a CDK `App` with the feature flags of `cdk.json` and an `N8nStack` named `LendloopN8n` from the test settings, so a test sees the template that `cdk synth` makes.",
+      "tags": [
+        "test-helper",
+        "aws-cdk",
+        "factory"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:infra/test/support.ts:build",
+      "type": "function",
+      "name": "build",
+      "filePath": "infra/test/support.ts",
+      "lineRange": [
+        40,
+        44
+      ],
+      "summary": "Builds the app and the stack and returns them with the assertions `Template` and the template as plain JSON.",
+      "tags": [
+        "test-helper",
+        "aws-cdk",
+        "cloudformation"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:infra/test/support.ts:resourcesOfType",
+      "type": "function",
+      "name": "resourcesOfType",
+      "filePath": "infra/test/support.ts",
+      "lineRange": [
+        46,
+        47
+      ],
+      "summary": "Returns the resources of a template that have the given CloudFormation type.",
+      "tags": [
+        "test-helper",
+        "cloudformation",
+        "utility"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:infra/test/support.ts:initOf",
+      "type": "function",
+      "name": "initOf",
+      "filePath": "infra/test/support.ts",
+      "lineRange": [
+        71,
+        72
+      ],
+      "summary": "Returns the `AWS::CloudFormation::Init` metadata of the host instance `N8nHost` from a template.",
+      "tags": [
+        "test-helper",
+        "cloudformation",
+        "cfn-init"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:infra/test/support.ts:fileText",
+      "type": "function",
+      "name": "fileText",
+      "filePath": "infra/test/support.ts",
+      "lineRange": [
+        75,
+        80
+      ],
+      "summary": "Returns the text of a cfn-init file. For a file with CloudFormation references it joins the parts of `Fn::Join` and writes `<ref>` for each reference.",
+      "tags": [
+        "test-helper",
+        "cloudformation",
+        "utility"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:infra/test/run-program.ts:runProgram",
+      "type": "function",
+      "name": "runProgram",
+      "filePath": "infra/test/run-program.ts",
+      "lineRange": [
+        10,
+        20
+      ],
+      "summary": "Runs a program with `spawnSync` and UTF-8 output, adds the given variables to the environment, and returns the exit status, standard output, and standard error.",
+      "tags": [
+        "test-helper",
+        "child-process",
+        "utility"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:infra/test/connect.test.ts:stackWith",
+      "type": "function",
+      "name": "stackWith",
+      "filePath": "infra/test/connect.test.ts",
+      "lineRange": [
+        41,
+        50
+      ],
+      "summary": "Builds a `DescribeStacks` answer with one `CREATE_COMPLETE` stack that has the given outputs.",
+      "tags": [
+        "test",
+        "test-helper",
+        "fixtures"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:infra/test/connect.test.ts:harness",
+      "type": "function",
+      "name": "harness",
+      "filePath": "infra/test/connect.test.ts",
+      "lineRange": [
+        58,
+        75
+      ],
+      "summary": "Creates the dependencies for one `connect` run: SDK clients that the mocks intercept, a `vi.fn` for `setConvexEnv`, a secret generator that returns two fixed values, a `sleep` that does not wait, and a `log` that collects the lines.",
+      "tags": [
+        "test",
+        "test-helper",
+        "mock",
+        "dependency-injection"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:infra/test/host-files.test.ts:fakeAws",
+      "type": "function",
+      "name": "fakeAws",
+      "filePath": "infra/test/host-files.test.ts",
+      "lineRange": [
+        148,
+        160
+      ],
+      "summary": "Returns the text of a Bash script that stands in for the AWS CLI. The script answers each `--secret-id` request with a fixed value and fails with `ResourceNotFoundException` for an unknown ID, so no real secret is in a test.",
+      "tags": [
+        "test",
+        "test-helper",
+        "mock"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:infra/test/host-files.test.ts:render",
+      "type": "function",
+      "name": "render",
+      "filePath": "infra/test/host-files.test.ts",
+      "lineRange": [
+        162,
+        190
+      ],
+      "summary": "Runs `render-env.py` in a temporary directory with the stand-in AWS CLI first on `PATH`, a settings file, and a `RUNTIME_DIRECTORY`. It returns the result of the program and a `values` function that reads a rendered env file as a map.",
+      "tags": [
+        "test",
+        "test-helper",
+        "child-process",
+        "integration-test"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "service:infra/host/docker-compose.yml",
+      "type": "service",
+      "name": "docker-compose.yml",
+      "filePath": "infra/host/docker-compose.yml",
+      "summary": "Docker Compose stack that runs n8n on the EC2 host. It is the production variant of the root `docker-compose.yml`. It defines the one-shot `n8n-init` service, the long-running `n8n` server, and Caddy as the TLS proxy on port 443. It pins both images by digest, sends the container logs to CloudWatch Logs, and gives the `n8n` container only the encryption key.",
+      "tags": [
+        "orchestration",
+        "infrastructure",
+        "containerization",
+        "n8n",
+        "production"
+      ],
+      "complexity": "moderate",
+      "languageNotes": "The extension field `x-n8n-image` and a YAML anchor share one pinned image between two services. The Compose profile `init` keeps `n8n-init` out of `docker compose up`. The `${...}` values come from `/opt/lendloop/host.env` through the systemd unit."
+    },
+    {
+      "id": "service:infra/host/docker-compose.yml:n8n-init",
+      "type": "service",
+      "name": "n8n-init",
+      "filePath": "infra/host/docker-compose.yml",
+      "lineRange": [
+        29,
+        52
+      ],
+      "summary": "One-shot service in the `init` profile. The systemd unit runs it with `docker compose run --rm` before the stack starts. It runs `import.sh` with every setting and secret from `/run/lendloop/init.env`, stores the secrets as encrypted n8n credentials, and imports and publishes the workflows from the read-only mounts. A tmpfs mount keeps the generated credentials file in memory.",
+      "tags": [
+        "infrastructure",
+        "initialization",
+        "n8n",
+        "one-shot-job",
+        "secrets-handling"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "service:infra/host/docker-compose.yml:n8n",
+      "type": "service",
+      "name": "n8n",
+      "filePath": "infra/host/docker-compose.yml",
+      "lineRange": [
+        54,
+        94
+      ],
+      "summary": "The long-running n8n workflow server. It reads only `N8N_ENCRYPTION_KEY` from `/run/lendloop/n8n.env`, publishes the editor port 5678 on the loopback address of the host, and sets `WEBHOOK_URL` to the public HTTPS host name behind one proxy hop. It blocks environment access in workflows, limits the payload to 1 MiB, saves failed executions only and keeps them for one week, and has a readiness health check.",
+      "tags": [
+        "infrastructure",
+        "n8n",
+        "workflow-automation",
+        "containerization",
+        "hardening"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "service:infra/host/docker-compose.yml:caddy",
+      "type": "service",
+      "name": "caddy",
+      "filePath": "infra/host/docker-compose.yml",
+      "lineRange": [
+        96,
+        117
+      ],
+      "summary": "Caddy container that ends TLS in front of n8n. It starts after `n8n` is healthy, publishes port 443, mounts `/opt/lendloop/Caddyfile` read-only, gets `N8N_HOSTNAME` as its only variable, and keeps the certificate and its key in the `caddy_data` volume.",
+      "tags": [
+        "infrastructure",
+        "reverse-proxy",
+        "tls",
+        "containerization"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "service:infra/host/Caddyfile",
+      "type": "service",
+      "name": "Caddyfile",
+      "filePath": "infra/host/Caddyfile",
+      "summary": "Caddy configuration for the n8n host. It gets a Let's Encrypt certificate for `N8N_HOSTNAME` over port 443 only (TLS-ALPN-01). It passes `POST /webhook/lendloop/*`, with a 64 KB body limit, and `GET` or `HEAD` `/healthz` to `n8n:5678`, and answers 404 for every other request, so the n8n editor is not public. It turns off the admin API and the redirect listener on port 80, adds the HSTS and `nosniff` headers, removes the `Server` and `Via` headers, and writes JSON access logs to stdout.",
+      "tags": [
+        "reverse-proxy",
+        "tls",
+        "routing",
+        "security",
+        "infrastructure"
+      ],
+      "complexity": "simple",
+      "languageNotes": "`{$N8N_HOSTNAME}` is a Caddy environment placeholder. The Compose service `caddy` sets the variable. The named matchers `@webhook` and `@health` select the requests for each `handle` block, and `log_skip` keeps the Route 53 health check requests out of the access log."
+    },
+    {
+      "id": "file:infra/host/render-env.py",
+      "type": "file",
+      "name": "render-env.py",
+      "filePath": "infra/host/render-env.py",
+      "summary": "Python script that the systemd unit runs on the EC2 host before the containers start. It reads `/opt/lendloop/host.env`, reads four secrets from AWS Secrets Manager through the AWS CLI with the role of the instance, and computes the Amazon SES SMTP password from the secret access key of an IAM user. It writes `init.env` (every setting and secret) and `n8n.env` (the encryption key only) with mode 0600 into the in-memory runtime directory, and prints no secret value.",
+      "tags": [
+        "script",
+        "secrets-handling",
+        "environment-variables",
+        "aws-secrets-manager",
+        "provisioning",
+        "tested"
+      ],
+      "complexity": "moderate",
+      "languageNotes": "The script uses the Python standard library only. `os.open` with mode `0o600` creates each file as a private file from the start. The SES password is a chain of HMAC-SHA256 signatures with a version byte in front, encoded in Base64."
+    },
+    {
+      "id": "function:infra/host/render-env.py:read_settings",
+      "type": "function",
+      "name": "read_settings",
+      "filePath": "infra/host/render-env.py",
+      "lineRange": [
+        53,
+        63
+      ],
+      "summary": "Parses a file of `NAME=value` lines into a dictionary. It skips empty lines, comment lines, and lines with no `=`, and keeps the spaces inside a value.",
+      "tags": [
+        "parsing",
+        "configuration",
+        "utility"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:infra/host/render-env.py:read_secret",
+      "type": "function",
+      "name": "read_secret",
+      "filePath": "infra/host/render-env.py",
+      "lineRange": [
+        66,
+        89
+      ],
+      "summary": "Returns the text of one Secrets Manager secret. It runs `aws secretsmanager get-secret-value` with the role of the instance, and stops the script with the error text of the AWS CLI when the command fails.",
+      "tags": [
+        "aws-secrets-manager",
+        "subprocess",
+        "secrets-handling"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:infra/host/render-env.py:ses_smtp_password",
+      "type": "function",
+      "name": "ses_smtp_password",
+      "filePath": "infra/host/render-env.py",
+      "lineRange": [
+        96,
+        103
+      ],
+      "summary": "Converts the secret access key of an IAM user into the SMTP password that Amazon SES accepts in one region. It chains five HMAC-SHA256 signatures over the fixed SES constants and the region, puts the version byte 0x04 in front, and encodes the result in Base64.",
+      "tags": [
+        "cryptography",
+        "hmac",
+        "amazon-ses",
+        "smtp"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:infra/host/render-env.py:write_private",
+      "type": "function",
+      "name": "write_private",
+      "filePath": "infra/host/render-env.py",
+      "lineRange": [
+        106,
+        114
+      ],
+      "summary": "Writes `NAME=value` lines to a file with mode 0600. It stops the script when a value has a line break.",
+      "tags": [
+        "file-io",
+        "secrets-handling",
+        "validation"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:infra/host/render-env.py:main",
+      "type": "function",
+      "name": "main",
+      "filePath": "infra/host/render-env.py",
+      "lineRange": [
+        117,
+        150
+      ],
+      "summary": "Entry point of the script. It loads the settings file (the first argument, or `/opt/lendloop/host.env`) and stops with the names of the settings that have no value. It reads the encryption key, the two HMAC secrets, and the SMTP access key, and writes `init.env` and `n8n.env` to `RUNTIME_DIRECTORY` (default `/run/lendloop`).",
+      "tags": [
+        "entry-point",
+        "orchestration",
+        "secrets-handling"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "service:infra/host/lendloop-n8n.service",
+      "type": "service",
+      "name": "lendloop-n8n.service",
+      "filePath": "infra/host/lendloop-n8n.service",
+      "summary": "systemd unit `lendloop-n8n` that starts the n8n stack on the EC2 host after Docker and the network are up. It runs `render-env.py`, then the one-shot `n8n-init` container, then `docker compose up --detach --remove-orphans --wait`, and then deletes `/run/lendloop/init.env`. A failed step fails the unit, so cfn-init reports the failure to CloudFormation. `ExecStop` runs `docker compose down`.",
+      "tags": [
+        "systemd",
+        "infrastructure",
+        "deployment",
+        "orchestration",
+        "secrets-handling"
+      ],
+      "complexity": "simple",
+      "languageNotes": "`RuntimeDirectory=lendloop` with mode 0700 makes `/run/lendloop` in memory for root only, and systemd removes it when the unit stops. `Type=oneshot` with `RemainAfterExit=yes` keeps the unit active after the start commands end. `EnvironmentFile` gives Docker Compose the values of `host.env`."
+    },
+    {
+      "id": "file:infra/host/associate-address.sh",
+      "type": "file",
+      "name": "associate-address.sh",
+      "filePath": "infra/host/associate-address.sh",
+      "summary": "Bash script that cfn-init runs as its first step on the EC2 host. It takes an allocation ID, an address, and a region, reads the instance metadata with an IMDSv2 token, and calls `aws ec2 associate-address --allow-reassociation`, so the instance takes the Elastic IP address that the DNS record points at. It exits immediately when the instance already has the address. If not, it waits up to 120 seconds for the address and fails when the address does not come.",
+      "tags": [
+        "script",
+        "aws-ec2",
+        "elastic-ip",
+        "provisioning",
+        "idempotent",
+        "tested"
+      ],
+      "complexity": "simple",
+      "languageNotes": "`set -euo pipefail` stops the script at the first error. The function `metadata` gets a new IMDSv2 session token for each read."
+    },
+    {
+      "id": "file:infra/host/install-compose.sh",
+      "type": "file",
+      "name": "install-compose.sh",
+      "filePath": "infra/host/install-compose.sh",
+      "summary": "Bash script that cfn-init runs on the EC2 host to install the Docker Compose CLI plugin, for which Amazon Linux 2023 has no package. It downloads the release binary for the given version and the CPU architecture from GitHub, and installs it only if its SHA-256 checksum is the expected value from the CDK code. It does nothing when a binary with that checksum is installed already.",
+      "tags": [
+        "script",
+        "docker-compose",
+        "installation",
+        "checksum-verification",
+        "idempotent",
+        "tested"
+      ],
+      "complexity": "simple",
+      "languageNotes": "`set -euo pipefail` stops the script at the first error. An `EXIT` trap removes the downloaded temporary file."
+    },
+    {
+      "id": "config:infra/cdk.json",
+      "type": "config",
+      "name": "cdk.json",
+      "filePath": "infra/cdk.json",
+      "summary": "AWS CDK Toolkit configuration of the `infra` app. It sets the app command to `npx tsx bin/n8n.ts`, lists the paths that `cdk watch` includes and excludes, and sets the CDK feature flags in `context`. The tests load the same flags, so they see the template that `cdk synth` makes.",
+      "tags": [
+        "configuration",
+        "aws-cdk",
+        "feature-flags",
+        "infrastructure"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "config:infra/package.json",
+      "type": "config",
+      "name": "package.json",
+      "filePath": "infra/package.json",
+      "summary": "npm manifest of the private package `lendloop-infra`, the AWS CDK app that runs the LendLoop n8n workflows on one EC2 instance. It defines the scripts `type-check`, `test`, `synth`, `diff`, `deploy`, and `connect`. It depends on `aws-cdk-lib`, `constructs`, and `zod`, and has the CDK CLI, `cdk-nag`, `tsx`, Vitest, and three AWS SDK clients as development dependencies. It names Node.js 22.12 as the minimum version.",
+      "tags": [
+        "configuration",
+        "build-system",
+        "dependencies",
+        "npm-scripts",
+        "aws-cdk"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "config:infra/tsconfig.json",
+      "type": "config",
+      "name": "tsconfig.json",
+      "filePath": "infra/tsconfig.json",
+      "summary": "TypeScript configuration of the `infra` package. It type-checks `bin`, `lib`, `scripts`, `test`, and `vitest.config.mts` in strict mode with no emit. It sets ES2023 as the target, bundler module resolution, JSON module imports, and extra checks such as `noUncheckedIndexedAccess` and `noUnusedLocals`.",
+      "tags": [
+        "configuration",
+        "typescript",
+        "build-system",
+        "strict-mode"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "config:infra/deployment.example.json",
+      "type": "config",
+      "name": "deployment.example.json",
+      "filePath": "infra/deployment.example.json",
+      "summary": "Example of the deployment settings file `deployment.json`, with placeholder values. It names the AWS account and region, the Route 53 hosted zone, the n8n subdomain, the app URL, the Convex site URL, the email sender, the time zone, the alarm email address, the instance type, and the switch for the DMARC record. The tests and the CI synthesis use this file as their settings.",
+      "tags": [
+        "configuration",
+        "deployment",
+        "template",
+        "aws-cdk"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:convex/lib/webhookUrl.ts",
+      "type": "file",
+      "name": "webhookUrl.ts",
+      "filePath": "convex/lib/webhookUrl.ts",
+      "summary": "Rules for the address that Convex sends loan events to (`N8N_WEBHOOK_URL`). `webhookUrlProblem` accepts HTTPS for any host and plain HTTP only for a machine-local host, and `isRedirect` detects an answer that points at another address.",
+      "tags": [
+        "utility",
+        "validation",
+        "webhook",
+        "security",
+        "url-rules",
+        "tested"
+      ],
+      "complexity": "simple",
+      "languageNotes": "`isRedirect` takes `Pick<Response, \"status\" | \"type\">`, so a test can pass a plain object. It accepts both forms of an answer to a fetch with `redirect: \"manual\"`: the type `opaqueredirect` and a 3xx status."
+    },
+    {
+      "id": "function:convex/lib/webhookUrl.ts:webhookUrlProblem",
+      "type": "function",
+      "name": "webhookUrlProblem",
+      "filePath": "convex/lib/webhookUrl.ts",
+      "lineRange": [
+        16,
+        23
+      ],
+      "summary": "Returns the reason why Convex must not send a loan event to the given address, or `null` if it can. It refuses text that is not a URL, a scheme other than HTTP or HTTPS, and plain HTTP for a host that is not local.",
+      "tags": [
+        "validation",
+        "webhook",
+        "security",
+        "url-rules"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:convex/lib/webhookUrl.ts:isRedirect",
+      "type": "function",
+      "name": "isRedirect",
+      "filePath": "convex/lib/webhookUrl.ts",
+      "lineRange": [
+        33,
+        35
+      ],
+      "summary": "Returns true for an answer that points at another address: the response type `opaqueredirect`, or a status from 300 to 399.",
+      "tags": [
+        "utility",
+        "http-response",
+        "redirect"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:convex/lib/webhookUrl.test.ts",
+      "type": "file",
+      "name": "webhookUrl.test.ts",
+      "filePath": "convex/lib/webhookUrl.test.ts",
+      "summary": "Tests the webhook address rules. `webhookUrlProblem` must accept HTTPS and machine-local HTTP addresses and refuse plain HTTP for other hosts, other schemes, and text that is not a URL; `isRedirect` must be true for a 3xx status and for an `opaqueredirect` answer only.",
+      "tags": [
+        "test",
+        "validation",
+        "webhook",
+        "url-rules"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:scripts/support/deployment-target.mts",
+      "type": "file",
+      "name": "deployment-target.mts",
+      "filePath": "scripts/support/deployment-target.mts",
+      "summary": "Guard that keeps the two setup scripts on a development deployment. It finds the signs of a production target in the environment (a Convex override variable such as `CONVEX_DEPLOY_KEY`, a `prod:` deployment name, a Clerk `sk_live_` key) and builds the message with which a script stops, with no value of a secret in it.",
+      "tags": [
+        "utility",
+        "validation",
+        "production-guard",
+        "environment-variables",
+        "setup",
+        "tested"
+      ],
+      "complexity": "simple",
+      "languageNotes": "`CONVEX_OVERRIDES` is an `as const` tuple, so each name keeps its literal type. The importers name this file with its `.mts` extension, which Node.js needs to run them directly."
+    },
+    {
+      "id": "function:scripts/support/deployment-target.mts:productionSignals",
+      "type": "function",
+      "name": "productionSignals",
+      "filePath": "scripts/support/deployment-target.mts",
+      "lineRange": [
+        28,
+        39
+      ],
+      "summary": "Returns the reasons why the environment is not a development setup: a Convex override variable that is set, a `CONVEX_DEPLOYMENT` that starts with `prod:`, or a Clerk secret key that starts with `sk_live_`. No reason holds the value of a secret.",
+      "tags": [
+        "validation",
+        "production-guard",
+        "environment-variables"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:scripts/support/deployment-target.mts:describeTarget",
+      "type": "function",
+      "name": "describeTarget",
+      "filePath": "scripts/support/deployment-target.mts",
+      "lineRange": [
+        42,
+        43
+      ],
+      "summary": "Returns one line that names the Convex deployment a script is about to change. It tells the reader to run `npx convex dev` when no deployment is set.",
+      "tags": [
+        "utility",
+        "logging",
+        "environment-variables"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:scripts/support/deployment-target.mts:refusal",
+      "type": "function",
+      "name": "refusal",
+      "filePath": "scripts/support/deployment-target.mts",
+      "lineRange": [
+        46,
+        54
+      ],
+      "summary": "Returns the message with which a setup script stops, with one line for each production signal, or `null` when the target is a development setup.",
+      "tags": [
+        "validation",
+        "production-guard",
+        "error-message"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:scripts/support/deployment-target.test.ts",
+      "type": "file",
+      "name": "deployment-target.test.ts",
+      "filePath": "scripts/support/deployment-target.test.ts",
+      "summary": "Tests the guard of the setup scripts. `productionSignals` must find each Convex override variable, a `prod:` deployment, and a Clerk production key, and must not repeat the value of a secret; `refusal` and `describeTarget` must give the right messages.",
+      "tags": [
+        "test",
+        "validation",
+        "production-guard",
+        "environment-variables"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "document:docs/n8n-on-aws.md",
+      "type": "document",
+      "name": "n8n-on-aws.md",
+      "filePath": "docs/n8n-on-aws.md",
+      "summary": "Deployment and operations guide for the AWS CDK app in `infra/`, which runs the LendLoop n8n workflows on one EC2 instance behind Caddy with HTTPS and sends email through Amazon SES. It lists what the stack makes and what it costs, gives the five steps (settings, deploy, connect n8n to Convex, Amazon SES sending, checks), and explains how to operate, replace, and remove the instance. It ends with the decisions and limits, for example one instance with no load balancer, no backup, and no scheduled secret rotation.",
+      "tags": [
+        "documentation",
+        "deployment",
+        "aws-cdk",
+        "n8n",
+        "runbook"
       ],
       "complexity": "moderate"
     }
@@ -18818,6 +20233,2540 @@
       "type": "depends_on",
       "direction": "forward",
       "weight": 0.6
+    },
+    {
+      "source": "file:infra/bin/n8n.ts",
+      "target": "file:infra/lib/config.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:infra/bin/n8n.ts",
+      "target": "file:infra/lib/constants.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:infra/bin/n8n.ts",
+      "target": "file:infra/lib/n8n-stack.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:infra/lib/config.ts",
+      "target": "function:infra/lib/config.ts:availabilityZoneOf",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:infra/lib/config.ts",
+      "target": "function:infra/lib/config.ts:availabilityZoneOf",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:infra/lib/config.ts",
+      "target": "function:infra/lib/config.ts:n8nHostName",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:infra/lib/config.ts",
+      "target": "function:infra/lib/config.ts:n8nHostName",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:infra/lib/config.ts",
+      "target": "function:infra/lib/config.ts:emailFromAddress",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:infra/lib/config.ts",
+      "target": "function:infra/lib/config.ts:emailFromAddress",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:infra/lib/config.ts",
+      "target": "function:infra/lib/config.ts:convexDeploymentName",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:infra/lib/config.ts",
+      "target": "function:infra/lib/config.ts:convexDeploymentName",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:infra/lib/config.ts",
+      "target": "function:infra/lib/config.ts:parseDeploymentConfig",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:infra/lib/config.ts",
+      "target": "function:infra/lib/config.ts:parseDeploymentConfig",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:infra/lib/config.ts",
+      "target": "function:infra/lib/config.ts:loadDeploymentConfig",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:infra/lib/config.ts",
+      "target": "function:infra/lib/config.ts:loadDeploymentConfig",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:infra/lib/config.ts:loadDeploymentConfig",
+      "target": "function:infra/lib/config.ts:parseDeploymentConfig",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:infra/lib/constants.ts",
+      "target": "function:infra/lib/constants.ts:hostFile",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:infra/lib/constants.ts",
+      "target": "function:infra/lib/constants.ts:hostFile",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:infra/lib/constants.ts",
+      "target": "function:infra/lib/constants.ts:repositoryDirectory",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:infra/lib/constants.ts",
+      "target": "function:infra/lib/constants.ts:repositoryDirectory",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:infra/lib/network.ts",
+      "target": "file:infra/lib/constants.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:infra/lib/network.ts",
+      "target": "function:infra/lib/network.ts:createNetwork",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:infra/lib/network.ts",
+      "target": "function:infra/lib/network.ts:createNetwork",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:infra/lib/secrets.ts",
+      "target": "function:infra/lib/secrets.ts:createAutomationSecrets",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:infra/lib/secrets.ts",
+      "target": "function:infra/lib/secrets.ts:createAutomationSecrets",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:infra/lib/email.ts",
+      "target": "file:infra/lib/config.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:infra/lib/email.ts",
+      "target": "function:infra/lib/email.ts:createEmail",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:infra/lib/email.ts",
+      "target": "function:infra/lib/email.ts:createEmail",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:infra/lib/email.ts:createEmail",
+      "target": "function:infra/lib/config.ts:emailFromAddress",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:infra/lib/host-init.ts",
+      "target": "file:infra/lib/constants.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:infra/lib/host-init.ts",
+      "target": "function:infra/lib/host-init.ts:repositoryFiles",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:infra/lib/host-init.ts",
+      "target": "function:infra/lib/host-init.ts:renderSettings",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:infra/lib/host-init.ts",
+      "target": "function:infra/lib/host-init.ts:renderSettings",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:infra/lib/host-init.ts",
+      "target": "function:infra/lib/host-init.ts:agentConfig",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:infra/lib/host-init.ts",
+      "target": "function:infra/lib/host-init.ts:createHostInit",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:infra/lib/host-init.ts",
+      "target": "function:infra/lib/host-init.ts:createHostInit",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:infra/lib/host-init.ts:repositoryFiles",
+      "target": "function:infra/lib/constants.ts:repositoryDirectory",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:infra/lib/host-init.ts:createHostInit",
+      "target": "function:infra/lib/constants.ts:hostFile",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:infra/lib/host-init.ts:createHostInit",
+      "target": "function:infra/lib/host-init.ts:repositoryFiles",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:infra/lib/host-init.ts:createHostInit",
+      "target": "function:infra/lib/host-init.ts:agentConfig",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:infra/lib/host-init.ts:createHostInit",
+      "target": "function:infra/lib/host-init.ts:renderSettings",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:infra/lib/host-init.ts",
+      "target": "file:infra/host/associate-address.sh",
+      "type": "depends_on",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "file:infra/lib/host-init.ts",
+      "target": "file:infra/host/install-compose.sh",
+      "type": "depends_on",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "file:infra/lib/host-init.ts",
+      "target": "service:infra/host/docker-compose.yml",
+      "type": "depends_on",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "file:infra/lib/host-init.ts",
+      "target": "service:infra/host/Caddyfile",
+      "type": "depends_on",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "file:infra/lib/host-init.ts",
+      "target": "file:infra/host/render-env.py",
+      "type": "depends_on",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "file:infra/lib/host-init.ts",
+      "target": "service:infra/host/lendloop-n8n.service",
+      "type": "depends_on",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "file:infra/lib/host-init.ts",
+      "target": "file:n8n/init/export.sh",
+      "type": "depends_on",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "file:infra/lib/host-init.ts",
+      "target": "file:n8n/init/import.sh",
+      "type": "depends_on",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "file:infra/lib/host-init.ts",
+      "target": "file:n8n/init/lendloop-init.mjs",
+      "type": "depends_on",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "file:infra/lib/host-init.ts",
+      "target": "config:n8n/workflows/error-handler.json",
+      "type": "depends_on",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "file:infra/lib/host-init.ts",
+      "target": "config:n8n/workflows/loan-notifications.json",
+      "type": "depends_on",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "file:infra/lib/host-init.ts",
+      "target": "config:n8n/workflows/overdue-reminders.json",
+      "type": "depends_on",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "file:infra/lib/host.ts",
+      "target": "file:infra/lib/config.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:infra/lib/host.ts",
+      "target": "file:infra/lib/constants.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:infra/lib/host.ts",
+      "target": "file:infra/lib/host-init.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:infra/lib/host.ts",
+      "target": "file:infra/lib/secrets.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:infra/lib/host.ts",
+      "target": "function:infra/lib/host.ts:createRole",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:infra/lib/host.ts",
+      "target": "function:infra/lib/host.ts:createHost",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:infra/lib/host.ts",
+      "target": "function:infra/lib/host.ts:createHost",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:infra/lib/host.ts:createHost",
+      "target": "function:infra/lib/host.ts:createRole",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:infra/lib/host.ts:createHost",
+      "target": "function:infra/lib/host-init.ts:createHostInit",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:infra/lib/host.ts:createHost",
+      "target": "function:infra/lib/config.ts:n8nHostName",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:infra/lib/host.ts:createHost",
+      "target": "function:infra/lib/config.ts:emailFromAddress",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:infra/lib/monitoring.ts",
+      "target": "file:infra/lib/config.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:infra/lib/monitoring.ts",
+      "target": "file:infra/lib/constants.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:infra/lib/monitoring.ts",
+      "target": "function:infra/lib/monitoring.ts:createMonitoring",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:infra/lib/monitoring.ts",
+      "target": "function:infra/lib/monitoring.ts:createMonitoring",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:infra/lib/n8n-stack.ts",
+      "target": "file:infra/lib/config.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:infra/lib/n8n-stack.ts",
+      "target": "file:infra/lib/constants.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:infra/lib/n8n-stack.ts",
+      "target": "file:infra/lib/email.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:infra/lib/n8n-stack.ts",
+      "target": "file:infra/lib/host.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:infra/lib/n8n-stack.ts",
+      "target": "file:infra/lib/monitoring.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:infra/lib/n8n-stack.ts",
+      "target": "file:infra/lib/network.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:infra/lib/n8n-stack.ts",
+      "target": "file:infra/lib/secrets.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:infra/lib/n8n-stack.ts",
+      "target": "class:infra/lib/n8n-stack.ts:N8nStack",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:infra/lib/n8n-stack.ts",
+      "target": "class:infra/lib/n8n-stack.ts:N8nStack",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "class:infra/lib/n8n-stack.ts:N8nStack",
+      "target": "function:infra/lib/config.ts:availabilityZoneOf",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "class:infra/lib/n8n-stack.ts:N8nStack",
+      "target": "function:infra/lib/config.ts:n8nHostName",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "class:infra/lib/n8n-stack.ts:N8nStack",
+      "target": "function:infra/lib/config.ts:convexDeploymentName",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "class:infra/lib/n8n-stack.ts:N8nStack",
+      "target": "function:infra/lib/network.ts:createNetwork",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "class:infra/lib/n8n-stack.ts:N8nStack",
+      "target": "function:infra/lib/secrets.ts:createAutomationSecrets",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "class:infra/lib/n8n-stack.ts:N8nStack",
+      "target": "function:infra/lib/email.ts:createEmail",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "class:infra/lib/n8n-stack.ts:N8nStack",
+      "target": "function:infra/lib/host.ts:createHost",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "class:infra/lib/n8n-stack.ts:N8nStack",
+      "target": "function:infra/lib/monitoring.ts:createMonitoring",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:infra/bin/n8n.ts",
+      "target": "function:infra/lib/config.ts:loadDeploymentConfig",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:infra/bin/n8n.ts",
+      "target": "class:infra/lib/n8n-stack.ts:N8nStack",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:infra/lib/config.ts",
+      "target": "file:infra/test/config.test.ts",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:infra/lib/n8n-stack.ts",
+      "target": "file:infra/test/n8n-stack.test.ts",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:infra/lib/connect.ts",
+      "target": "function:infra/lib/connect.ts:parseDeployKey",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:infra/lib/connect.ts",
+      "target": "function:infra/lib/connect.ts:parseDeployKey",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:infra/lib/connect.ts",
+      "target": "function:infra/lib/connect.ts:readStackOutputs",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:infra/lib/connect.ts",
+      "target": "function:infra/lib/connect.ts:readStackOutputs",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:infra/lib/connect.ts",
+      "target": "function:infra/lib/connect.ts:generateSecret",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:infra/lib/connect.ts",
+      "target": "function:infra/lib/connect.ts:generateSecret",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:infra/lib/connect.ts",
+      "target": "function:infra/lib/connect.ts:convexEnvInput",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:infra/lib/connect.ts",
+      "target": "function:infra/lib/connect.ts:convexEnvInput",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:infra/lib/connect.ts",
+      "target": "function:infra/lib/connect.ts:restartStack",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:infra/lib/connect.ts",
+      "target": "function:infra/lib/connect.ts:connect",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:infra/lib/connect.ts",
+      "target": "function:infra/lib/connect.ts:connect",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:infra/scripts/connect.ts",
+      "target": "function:infra/scripts/connect.ts:main",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:infra/test/support.ts",
+      "target": "function:infra/test/support.ts:settings",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:infra/test/support.ts",
+      "target": "function:infra/test/support.ts:settings",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:infra/test/support.ts",
+      "target": "function:infra/test/support.ts:buildApp",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:infra/test/support.ts",
+      "target": "function:infra/test/support.ts:buildApp",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:infra/test/support.ts",
+      "target": "function:infra/test/support.ts:build",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:infra/test/support.ts",
+      "target": "function:infra/test/support.ts:build",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:infra/test/support.ts",
+      "target": "function:infra/test/support.ts:resourcesOfType",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:infra/test/support.ts",
+      "target": "function:infra/test/support.ts:resourcesOfType",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:infra/test/support.ts",
+      "target": "function:infra/test/support.ts:initOf",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:infra/test/support.ts",
+      "target": "function:infra/test/support.ts:initOf",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:infra/test/support.ts",
+      "target": "function:infra/test/support.ts:fileText",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:infra/test/support.ts",
+      "target": "function:infra/test/support.ts:fileText",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:infra/test/run-program.ts",
+      "target": "function:infra/test/run-program.ts:runProgram",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:infra/test/run-program.ts",
+      "target": "function:infra/test/run-program.ts:runProgram",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:infra/test/connect.test.ts",
+      "target": "function:infra/test/connect.test.ts:stackWith",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:infra/test/connect.test.ts",
+      "target": "function:infra/test/connect.test.ts:harness",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:infra/test/host-files.test.ts",
+      "target": "function:infra/test/host-files.test.ts:fakeAws",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:infra/test/host-files.test.ts",
+      "target": "function:infra/test/host-files.test.ts:render",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:infra/lib/connect.ts",
+      "target": "file:infra/lib/constants.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:infra/lib/connect.ts",
+      "target": "file:infra/lib/n8n-stack.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:infra/scripts/connect.ts",
+      "target": "file:infra/lib/config.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:infra/scripts/connect.ts",
+      "target": "file:infra/lib/connect.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:infra/scripts/connect.ts",
+      "target": "file:infra/lib/constants.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:infra/test/support.ts",
+      "target": "config:infra/cdk.json",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:infra/test/support.ts",
+      "target": "config:infra/deployment.example.json",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:infra/test/support.ts",
+      "target": "file:infra/lib/config.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:infra/test/support.ts",
+      "target": "file:infra/lib/n8n-stack.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:infra/test/config.test.ts",
+      "target": "config:infra/deployment.example.json",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:infra/test/config.test.ts",
+      "target": "file:infra/lib/config.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:infra/test/config.test.ts",
+      "target": "file:infra/test/support.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:infra/test/connect.test.ts",
+      "target": "file:infra/lib/connect.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:infra/test/host-files.test.ts",
+      "target": "file:infra/lib/constants.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:infra/test/host-files.test.ts",
+      "target": "file:infra/test/run-program.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:infra/test/n8n-stack.test.ts",
+      "target": "file:infra/lib/n8n-stack.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:infra/test/n8n-stack.test.ts",
+      "target": "file:infra/test/support.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "function:infra/lib/connect.ts:connect",
+      "target": "function:infra/lib/connect.ts:parseDeployKey",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:infra/lib/connect.ts:connect",
+      "target": "function:infra/lib/connect.ts:readStackOutputs",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:infra/lib/connect.ts:connect",
+      "target": "function:infra/lib/connect.ts:convexEnvInput",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:infra/lib/connect.ts:connect",
+      "target": "function:infra/lib/connect.ts:restartStack",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:infra/scripts/connect.ts:main",
+      "target": "function:infra/lib/connect.ts:connect",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:infra/scripts/connect.ts:main",
+      "target": "function:infra/lib/config.ts:loadDeploymentConfig",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:infra/test/support.ts:settings",
+      "target": "function:infra/lib/config.ts:parseDeploymentConfig",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:infra/test/support.ts:buildApp",
+      "target": "function:infra/test/support.ts:settings",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:infra/test/support.ts:buildApp",
+      "target": "class:infra/lib/n8n-stack.ts:N8nStack",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:infra/test/support.ts:build",
+      "target": "function:infra/test/support.ts:buildApp",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:infra/test/host-files.test.ts:render",
+      "target": "function:infra/test/host-files.test.ts:fakeAws",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:infra/test/host-files.test.ts:render",
+      "target": "function:infra/test/run-program.ts:runProgram",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:infra/test/host-files.test.ts:render",
+      "target": "function:infra/lib/constants.ts:hostFile",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:infra/lib/connect.ts",
+      "target": "file:infra/test/connect.test.ts",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:infra/lib/network.ts",
+      "target": "file:infra/test/n8n-stack.test.ts",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:infra/lib/host.ts",
+      "target": "file:infra/test/n8n-stack.test.ts",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:infra/lib/host-init.ts",
+      "target": "file:infra/test/n8n-stack.test.ts",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:infra/lib/secrets.ts",
+      "target": "file:infra/test/n8n-stack.test.ts",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:infra/lib/email.ts",
+      "target": "file:infra/test/n8n-stack.test.ts",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:infra/lib/monitoring.ts",
+      "target": "file:infra/test/n8n-stack.test.ts",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:infra/lib/constants.ts",
+      "target": "file:infra/test/host-files.test.ts",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:infra/host/render-env.py",
+      "target": "file:infra/test/host-files.test.ts",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:infra/host/associate-address.sh",
+      "target": "file:infra/test/host-files.test.ts",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:infra/host/install-compose.sh",
+      "target": "file:infra/test/host-files.test.ts",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:infra/test/host-files.test.ts",
+      "target": "service:infra/host/docker-compose.yml",
+      "type": "depends_on",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "file:infra/test/host-files.test.ts",
+      "target": "service:infra/host/Caddyfile",
+      "type": "depends_on",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "file:infra/test/host-files.test.ts",
+      "target": "service:infra/host/lendloop-n8n.service",
+      "type": "depends_on",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "file:infra/test/host-files.test.ts",
+      "target": "file:infra/host/render-env.py",
+      "type": "depends_on",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "file:infra/test/host-files.test.ts",
+      "target": "file:infra/host/associate-address.sh",
+      "type": "depends_on",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "file:infra/test/host-files.test.ts",
+      "target": "file:infra/host/install-compose.sh",
+      "type": "depends_on",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "file:infra/test/n8n-stack.test.ts",
+      "target": "file:n8n/init/export.sh",
+      "type": "depends_on",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "file:infra/test/n8n-stack.test.ts",
+      "target": "file:n8n/init/import.sh",
+      "type": "depends_on",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "file:infra/test/n8n-stack.test.ts",
+      "target": "file:n8n/init/lendloop-init.mjs",
+      "type": "depends_on",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "file:infra/test/n8n-stack.test.ts",
+      "target": "config:n8n/workflows/error-handler.json",
+      "type": "depends_on",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "file:infra/test/n8n-stack.test.ts",
+      "target": "config:n8n/workflows/loan-notifications.json",
+      "type": "depends_on",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "file:infra/test/n8n-stack.test.ts",
+      "target": "config:n8n/workflows/overdue-reminders.json",
+      "type": "depends_on",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "file:infra/lib/connect.ts",
+      "target": "service:infra/host/lendloop-n8n.service",
+      "type": "depends_on",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "file:infra/lib/connect.ts",
+      "target": "file:convex/convex.config.ts",
+      "type": "configures",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "file:infra/lib/connect.ts",
+      "target": "file:convex/automation/dispatch.ts",
+      "type": "configures",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "file:infra/lib/connect.ts",
+      "target": "file:convex/automation/http.ts",
+      "type": "configures",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "file:infra/scripts/connect.ts",
+      "target": "file:convex/convex.config.ts",
+      "type": "configures",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "file:infra/vitest.config.mts",
+      "target": "file:infra/test/config.test.ts",
+      "type": "configures",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "file:infra/vitest.config.mts",
+      "target": "file:infra/test/connect.test.ts",
+      "type": "configures",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "file:infra/vitest.config.mts",
+      "target": "file:infra/test/host-files.test.ts",
+      "type": "configures",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "file:infra/vitest.config.mts",
+      "target": "file:infra/test/n8n-stack.test.ts",
+      "type": "configures",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "file:infra/vitest.config.mts",
+      "target": "file:infra/lib/config.ts",
+      "type": "configures",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "file:infra/vitest.config.mts",
+      "target": "file:infra/lib/connect.ts",
+      "type": "configures",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "file:infra/vitest.config.mts",
+      "target": "file:infra/lib/constants.ts",
+      "type": "configures",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "file:infra/vitest.config.mts",
+      "target": "file:infra/lib/email.ts",
+      "type": "configures",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "file:infra/vitest.config.mts",
+      "target": "file:infra/lib/host-init.ts",
+      "type": "configures",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "file:infra/vitest.config.mts",
+      "target": "file:infra/lib/host.ts",
+      "type": "configures",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "file:infra/vitest.config.mts",
+      "target": "file:infra/lib/monitoring.ts",
+      "type": "configures",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "file:infra/vitest.config.mts",
+      "target": "file:infra/lib/n8n-stack.ts",
+      "type": "configures",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "file:infra/vitest.config.mts",
+      "target": "file:infra/lib/network.ts",
+      "type": "configures",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "file:infra/vitest.config.mts",
+      "target": "file:infra/lib/secrets.ts",
+      "type": "configures",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "file:infra/lib/connect.ts",
+      "target": "file:n8n/init/lendloop-init.mjs",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "service:infra/host/docker-compose.yml",
+      "target": "service:infra/host/docker-compose.yml:n8n-init",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "service:infra/host/docker-compose.yml",
+      "target": "service:infra/host/docker-compose.yml:n8n",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "service:infra/host/docker-compose.yml",
+      "target": "service:infra/host/docker-compose.yml:caddy",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "service:infra/host/docker-compose.yml",
+      "target": "file:n8n/init/import.sh",
+      "type": "deploys",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "service:infra/host/docker-compose.yml",
+      "target": "file:n8n/init/lendloop-init.mjs",
+      "type": "deploys",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "service:infra/host/docker-compose.yml",
+      "target": "config:n8n/workflows/loan-notifications.json",
+      "type": "deploys",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "service:infra/host/docker-compose.yml",
+      "target": "config:n8n/workflows/overdue-reminders.json",
+      "type": "deploys",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "service:infra/host/docker-compose.yml",
+      "target": "config:n8n/workflows/error-handler.json",
+      "type": "deploys",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "service:infra/host/docker-compose.yml",
+      "target": "service:infra/host/Caddyfile",
+      "type": "depends_on",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "service:infra/host/docker-compose.yml",
+      "target": "file:infra/host/render-env.py",
+      "type": "depends_on",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "service:infra/host/docker-compose.yml",
+      "target": "file:infra/lib/host-init.ts",
+      "type": "depends_on",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "service:infra/host/docker-compose.yml",
+      "target": "service:docker-compose.yml",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "service:infra/host/docker-compose.yml",
+      "target": "file:infra/lib/network.ts",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "service:infra/host/docker-compose.yml",
+      "target": "file:infra/test/host-files.test.ts",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "service:infra/host/docker-compose.yml:n8n-init",
+      "target": "file:n8n/init/import.sh",
+      "type": "deploys",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "service:infra/host/docker-compose.yml:n8n-init",
+      "target": "file:infra/host/render-env.py",
+      "type": "depends_on",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "service:infra/host/docker-compose.yml:n8n",
+      "target": "file:infra/host/render-env.py",
+      "type": "depends_on",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "service:infra/host/docker-compose.yml:n8n",
+      "target": "service:infra/host/docker-compose.yml:n8n-init",
+      "type": "depends_on",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "service:infra/host/docker-compose.yml:caddy",
+      "target": "service:infra/host/docker-compose.yml:n8n",
+      "type": "depends_on",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "service:infra/host/Caddyfile",
+      "target": "service:infra/host/docker-compose.yml:caddy",
+      "type": "configures",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "service:infra/host/Caddyfile",
+      "target": "service:infra/host/docker-compose.yml:n8n",
+      "type": "routes",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "service:infra/host/Caddyfile",
+      "target": "endpoint:n8n/workflows/loan-notifications.json:POST-lendloop/loan-events",
+      "type": "routes",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "service:infra/host/Caddyfile",
+      "target": "file:infra/lib/monitoring.ts",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "service:infra/host/Caddyfile",
+      "target": "file:infra/lib/network.ts",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "service:infra/host/Caddyfile",
+      "target": "file:infra/lib/host-init.ts",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "service:infra/host/Caddyfile",
+      "target": "file:infra/test/host-files.test.ts",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:infra/host/render-env.py",
+      "target": "function:infra/host/render-env.py:read_settings",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:infra/host/render-env.py",
+      "target": "function:infra/host/render-env.py:read_secret",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:infra/host/render-env.py",
+      "target": "function:infra/host/render-env.py:ses_smtp_password",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:infra/host/render-env.py",
+      "target": "function:infra/host/render-env.py:write_private",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:infra/host/render-env.py",
+      "target": "function:infra/host/render-env.py:main",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "function:infra/host/render-env.py:main",
+      "target": "function:infra/host/render-env.py:read_settings",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:infra/host/render-env.py:main",
+      "target": "function:infra/host/render-env.py:read_secret",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:infra/host/render-env.py:main",
+      "target": "function:infra/host/render-env.py:ses_smtp_password",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:infra/host/render-env.py:main",
+      "target": "function:infra/host/render-env.py:write_private",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:infra/host/render-env.py",
+      "target": "file:infra/lib/host-init.ts",
+      "type": "depends_on",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "file:infra/host/render-env.py",
+      "target": "file:infra/lib/secrets.ts",
+      "type": "depends_on",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "file:infra/host/render-env.py",
+      "target": "config:n8n/.env.example",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:infra/host/render-env.py",
+      "target": "file:n8n/init/lendloop-init.mjs",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "service:infra/host/lendloop-n8n.service",
+      "target": "file:infra/host/render-env.py",
+      "type": "depends_on",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "service:infra/host/lendloop-n8n.service",
+      "target": "service:infra/host/docker-compose.yml",
+      "type": "depends_on",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "service:infra/host/lendloop-n8n.service",
+      "target": "service:infra/host/docker-compose.yml:n8n-init",
+      "type": "depends_on",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "service:infra/host/lendloop-n8n.service",
+      "target": "file:infra/host/install-compose.sh",
+      "type": "depends_on",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "service:infra/host/lendloop-n8n.service",
+      "target": "file:infra/lib/host-init.ts",
+      "type": "depends_on",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "service:infra/host/lendloop-n8n.service",
+      "target": "file:infra/test/host-files.test.ts",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:infra/host/associate-address.sh",
+      "target": "file:infra/lib/host-init.ts",
+      "type": "depends_on",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "file:infra/host/associate-address.sh",
+      "target": "file:infra/lib/host.ts",
+      "type": "depends_on",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "file:infra/host/associate-address.sh",
+      "target": "service:infra/host/Caddyfile",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:infra/host/install-compose.sh",
+      "target": "file:infra/lib/host-init.ts",
+      "type": "depends_on",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "file:infra/host/install-compose.sh",
+      "target": "file:infra/lib/constants.ts",
+      "type": "depends_on",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "config:infra/cdk.json",
+      "target": "file:infra/bin/n8n.ts",
+      "type": "configures",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "config:infra/cdk.json",
+      "target": "file:infra/lib/n8n-stack.ts",
+      "type": "configures",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "config:infra/cdk.json",
+      "target": "file:infra/test/support.ts",
+      "type": "configures",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "config:infra/package.json",
+      "target": "file:infra/bin/n8n.ts",
+      "type": "configures",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "config:infra/package.json",
+      "target": "file:infra/scripts/connect.ts",
+      "type": "configures",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "config:infra/package.json",
+      "target": "config:infra/cdk.json",
+      "type": "depends_on",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "config:infra/package.json",
+      "target": "config:infra/tsconfig.json",
+      "type": "depends_on",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "config:infra/package.json",
+      "target": "file:infra/vitest.config.mts",
+      "type": "depends_on",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "config:infra/package.json",
+      "target": "config:package.json",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "config:infra/tsconfig.json",
+      "target": "file:infra/bin/n8n.ts",
+      "type": "configures",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "config:infra/tsconfig.json",
+      "target": "file:infra/lib/n8n-stack.ts",
+      "type": "configures",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "config:infra/tsconfig.json",
+      "target": "file:infra/scripts/connect.ts",
+      "type": "configures",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "config:infra/tsconfig.json",
+      "target": "file:infra/vitest.config.mts",
+      "type": "configures",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "config:infra/tsconfig.json",
+      "target": "config:tsconfig.json",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "config:infra/deployment.example.json",
+      "target": "file:infra/lib/config.ts",
+      "type": "configures",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "config:infra/deployment.example.json",
+      "target": "file:infra/bin/n8n.ts",
+      "type": "configures",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "config:infra/deployment.example.json",
+      "target": "file:infra/test/support.ts",
+      "type": "configures",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "config:infra/deployment.example.json",
+      "target": "file:infra/test/config.test.ts",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:convex/automation/dispatch.ts",
+      "target": "file:convex/lib/webhookUrl.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "function:convex/automation/dispatch.ts:deliver",
+      "target": "function:convex/lib/webhookUrl.ts:webhookUrlProblem",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:convex/automation/dispatch.ts:deliver",
+      "target": "function:convex/lib/webhookUrl.ts:isRedirect",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:convex/lib/webhookUrl.ts",
+      "target": "function:convex/lib/webhookUrl.ts:webhookUrlProblem",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:convex/lib/webhookUrl.ts",
+      "target": "function:convex/lib/webhookUrl.ts:webhookUrlProblem",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:convex/lib/webhookUrl.ts",
+      "target": "function:convex/lib/webhookUrl.ts:isRedirect",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:convex/lib/webhookUrl.ts",
+      "target": "function:convex/lib/webhookUrl.ts:isRedirect",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:convex/lib/webhookUrl.ts",
+      "target": "file:convex/lib/webhookUrl.test.ts",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:convex/lib/webhookUrl.test.ts",
+      "target": "file:convex/lib/webhookUrl.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "pipeline:.github/workflows/ci.yml",
+      "target": "config:infra/package.json",
+      "type": "depends_on",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "pipeline:.github/workflows/ci.yml",
+      "target": "config:infra/tsconfig.json",
+      "type": "depends_on",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "pipeline:.github/workflows/ci.yml",
+      "target": "config:infra/cdk.json",
+      "type": "depends_on",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "pipeline:.github/workflows/ci.yml",
+      "target": "config:infra/deployment.example.json",
+      "type": "depends_on",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "pipeline:.github/workflows/ci.yml",
+      "target": "file:infra/test/config.test.ts",
+      "type": "triggers",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "pipeline:.github/workflows/ci.yml",
+      "target": "file:infra/test/connect.test.ts",
+      "type": "triggers",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "pipeline:.github/workflows/ci.yml",
+      "target": "file:infra/test/host-files.test.ts",
+      "type": "triggers",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "pipeline:.github/workflows/ci.yml",
+      "target": "file:infra/test/n8n-stack.test.ts",
+      "type": "triggers",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "pipeline:.github/workflows/ci.yml",
+      "target": "file:infra/bin/n8n.ts",
+      "type": "triggers",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "file:eslint.config.mjs",
+      "target": "file:infra/bin/n8n.ts",
+      "type": "configures",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "file:scripts/setup-automation.mts",
+      "target": "file:scripts/support/deployment-target.mts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "function:scripts/setup-automation.mts:main",
+      "target": "function:scripts/support/deployment-target.mts:refusal",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:scripts/setup-automation.mts:main",
+      "target": "function:scripts/support/deployment-target.mts:describeTarget",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:scripts/setup-automation.mts:main",
+      "target": "function:scripts/setup-automation.mts:createN8nEnv",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:scripts/setup-automation.mts:main",
+      "target": "function:scripts/setup-automation.mts:readSharedSecrets",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:scripts/setup-automation.mts",
+      "target": "file:infra/scripts/connect.ts",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:scripts/setup-clerk.mts",
+      "target": "file:scripts/support/deployment-target.mts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "function:scripts/setup-clerk.mts:main",
+      "target": "function:scripts/support/deployment-target.mts:refusal",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:scripts/setup-clerk.mts:main",
+      "target": "function:scripts/support/deployment-target.mts:describeTarget",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:scripts/setup-clerk.mts:main",
+      "target": "function:scripts/setup-clerk.mts:upsertJwtTemplate",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:scripts/setup-clerk.mts:upsertJwtTemplate",
+      "target": "function:scripts/setup-clerk.mts:clerkRequest",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:scripts/support/deployment-target.mts",
+      "target": "function:scripts/support/deployment-target.mts:productionSignals",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:scripts/support/deployment-target.mts",
+      "target": "function:scripts/support/deployment-target.mts:productionSignals",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:scripts/support/deployment-target.mts",
+      "target": "function:scripts/support/deployment-target.mts:describeTarget",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:scripts/support/deployment-target.mts",
+      "target": "function:scripts/support/deployment-target.mts:describeTarget",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:scripts/support/deployment-target.mts",
+      "target": "function:scripts/support/deployment-target.mts:refusal",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:scripts/support/deployment-target.mts",
+      "target": "function:scripts/support/deployment-target.mts:refusal",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:scripts/support/deployment-target.mts:refusal",
+      "target": "function:scripts/support/deployment-target.mts:productionSignals",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:scripts/support/deployment-target.mts",
+      "target": "file:scripts/support/deployment-target.test.ts",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:scripts/support/deployment-target.mts",
+      "target": "document:docs/production.md",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:scripts/support/deployment-target.mts",
+      "target": "document:docs/n8n-on-aws.md",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:scripts/support/deployment-target.test.ts",
+      "target": "file:scripts/support/deployment-target.mts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:vitest.config.mts",
+      "target": "file:scripts/support/deployment-target.test.ts",
+      "type": "configures",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "config:tsconfig.json",
+      "target": "file:scripts/setup-automation.mts",
+      "type": "configures",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "config:tsconfig.json",
+      "target": "file:scripts/setup-clerk.mts",
+      "type": "configures",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "config:tsconfig.json",
+      "target": "config:infra/tsconfig.json",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:README.md",
+      "target": "document:docs/n8n-on-aws.md",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:README.md",
+      "target": "file:infra/bin/n8n.ts",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:README.md",
+      "target": "file:infra/lib/n8n-stack.ts",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:README.md",
+      "target": "config:infra/package.json",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:README.md",
+      "target": "config:infra/deployment.example.json",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:README.md",
+      "target": "file:infra/test/n8n-stack.test.ts",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:README.md",
+      "target": "file:infra/test/config.test.ts",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:README.md",
+      "target": "file:infra/test/host-files.test.ts",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:README.md",
+      "target": "file:infra/test/connect.test.ts",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:README.md",
+      "target": "file:infra/host/render-env.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:docs/n8n-on-aws.md",
+      "target": "file:infra/bin/n8n.ts",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:docs/n8n-on-aws.md",
+      "target": "file:infra/lib/n8n-stack.ts",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:docs/n8n-on-aws.md",
+      "target": "file:infra/lib/config.ts",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:docs/n8n-on-aws.md",
+      "target": "file:infra/lib/constants.ts",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:docs/n8n-on-aws.md",
+      "target": "file:infra/lib/network.ts",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:docs/n8n-on-aws.md",
+      "target": "file:infra/lib/host.ts",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:docs/n8n-on-aws.md",
+      "target": "file:infra/lib/host-init.ts",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:docs/n8n-on-aws.md",
+      "target": "file:infra/lib/secrets.ts",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:docs/n8n-on-aws.md",
+      "target": "file:infra/lib/email.ts",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:docs/n8n-on-aws.md",
+      "target": "file:infra/lib/monitoring.ts",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:docs/n8n-on-aws.md",
+      "target": "file:infra/lib/connect.ts",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:docs/n8n-on-aws.md",
+      "target": "file:infra/scripts/connect.ts",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:docs/n8n-on-aws.md",
+      "target": "service:infra/host/docker-compose.yml",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:docs/n8n-on-aws.md",
+      "target": "service:infra/host/Caddyfile",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:docs/n8n-on-aws.md",
+      "target": "file:infra/host/render-env.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:docs/n8n-on-aws.md",
+      "target": "service:infra/host/lendloop-n8n.service",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:docs/n8n-on-aws.md",
+      "target": "file:infra/host/associate-address.sh",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:docs/n8n-on-aws.md",
+      "target": "file:infra/host/install-compose.sh",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:docs/n8n-on-aws.md",
+      "target": "config:infra/deployment.example.json",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:docs/n8n-on-aws.md",
+      "target": "config:infra/package.json",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:docs/n8n-on-aws.md",
+      "target": "service:docker-compose.yml",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:docs/n8n-on-aws.md",
+      "target": "file:n8n/init/import.sh",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:docs/n8n-on-aws.md",
+      "target": "file:n8n/init/lendloop-init.mjs",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:docs/n8n-on-aws.md",
+      "target": "config:n8n/workflows/loan-notifications.json",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:docs/n8n-on-aws.md",
+      "target": "config:n8n/workflows/overdue-reminders.json",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:docs/n8n-on-aws.md",
+      "target": "config:n8n/workflows/error-handler.json",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:docs/n8n-on-aws.md",
+      "target": "file:convex/automation/dispatch.ts",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:docs/n8n-on-aws.md",
+      "target": "document:n8n/README.md",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:docs/environment.md",
+      "target": "file:scripts/support/deployment-target.mts",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:docs/environment.md",
+      "target": "file:convex/lib/webhookUrl.ts",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:docs/environment.md",
+      "target": "file:infra/scripts/connect.ts",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:docs/environment.md",
+      "target": "file:infra/lib/connect.ts",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:docs/environment.md",
+      "target": "file:infra/host/render-env.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:docs/environment.md",
+      "target": "document:docs/n8n-on-aws.md",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:docs/production.md",
+      "target": "file:scripts/support/deployment-target.mts",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:docs/production.md",
+      "target": "file:convex/lib/webhookUrl.ts",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:docs/production.md",
+      "target": "file:infra/lib/n8n-stack.ts",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:docs/production.md",
+      "target": "service:infra/host/Caddyfile",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:docs/production.md",
+      "target": "service:infra/host/docker-compose.yml",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:docs/production.md",
+      "target": "file:infra/host/render-env.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:docs/production.md",
+      "target": "file:infra/lib/email.ts",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:docs/production.md",
+      "target": "file:infra/lib/secrets.ts",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:docs/production.md",
+      "target": "file:infra/lib/connect.ts",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:docs/production.md",
+      "target": "file:infra/scripts/connect.ts",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:docs/production.md",
+      "target": "document:docs/n8n-on-aws.md",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:n8n/README.md",
+      "target": "file:convex/automation/http.ts",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:n8n/README.md",
+      "target": "document:docs/n8n-on-aws.md",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.5
     }
   ],
   "layers": [
@@ -18928,7 +22877,7 @@
     {
       "id": "layer:automation-bridge",
       "name": "Convex Automation Bridge",
-      "description": "The Convex side of the n8n integration: the outbox worker that sends HMAC-signed loan events, the signed `/automation/v1/` HTTP routes that n8n calls, the cron jobs, and the signature module.",
+      "description": "The Convex side of the n8n integration: the outbox worker that sends HMAC-signed loan events, the rules for the webhook address, the signed `/automation/v1/` HTTP routes that n8n calls, the cron jobs, and the signature module.",
       "nodeIds": [
         "file:convex/automation/dispatch.ts",
         "file:convex/automation/http.ts",
@@ -18936,7 +22885,8 @@
         "file:convex/automation/maintenance.ts",
         "file:convex/crons.ts",
         "file:convex/http.ts",
-        "file:convex/lib/signature.ts"
+        "file:convex/lib/signature.ts",
+        "file:convex/lib/webhookUrl.ts"
       ]
     },
     {
@@ -18971,9 +22921,37 @@
       ]
     },
     {
+      "id": "layer:aws-infrastructure",
+      "name": "AWS Infrastructure for n8n",
+      "description": "The AWS CDK app in `infra/` that runs the n8n service in production: one CloudFormation stack with the network, the secrets, the Amazon SES identity, the EC2 host with its cfn-init configuration, and the monitoring; the files that run on the host (Docker Compose, Caddy, the systemd unit, and the setup scripts); and the connect step that gives n8n and Convex their shared secrets.",
+      "nodeIds": [
+        "file:infra/bin/n8n.ts",
+        "file:infra/lib/config.ts",
+        "file:infra/lib/constants.ts",
+        "file:infra/lib/network.ts",
+        "file:infra/lib/secrets.ts",
+        "file:infra/lib/email.ts",
+        "file:infra/lib/host-init.ts",
+        "file:infra/lib/host.ts",
+        "file:infra/lib/monitoring.ts",
+        "file:infra/lib/n8n-stack.ts",
+        "file:infra/lib/connect.ts",
+        "file:infra/scripts/connect.ts",
+        "service:infra/host/docker-compose.yml",
+        "service:infra/host/docker-compose.yml:n8n-init",
+        "service:infra/host/docker-compose.yml:n8n",
+        "service:infra/host/docker-compose.yml:caddy",
+        "service:infra/host/Caddyfile",
+        "file:infra/host/render-env.py",
+        "service:infra/host/lendloop-n8n.service",
+        "file:infra/host/associate-address.sh",
+        "file:infra/host/install-compose.sh"
+      ]
+    },
+    {
       "id": "layer:test",
       "name": "Tests",
-      "description": "The Vitest unit and component tests that sit next to the code in `convex/`, `shared/`, `src/`, and `e2e/support/`, the Playwright end-to-end specs in `e2e/`, and their setup and teardown files, fixtures, and helpers.",
+      "description": "The Vitest unit and component tests that sit next to the code in `convex/`, `shared/`, `src/`, `scripts/support/`, and `e2e/support/`, the tests of the CDK stack in `infra/test/`, the Playwright end-to-end specs in `e2e/`, and their setup and teardown files, fixtures, and helpers.",
       "nodeIds": [
         "file:convex/access.test.ts",
         "file:convex/admin.test.ts",
@@ -19025,13 +23003,21 @@
         "file:e2e/support/operator.ts",
         "file:e2e/support/target.test.ts",
         "file:e2e/support/target.ts",
-        "file:src/lib/authorized-parties.test.ts"
+        "file:src/lib/authorized-parties.test.ts",
+        "file:infra/test/support.ts",
+        "file:infra/test/run-program.ts",
+        "file:infra/test/config.test.ts",
+        "file:infra/test/connect.test.ts",
+        "file:infra/test/host-files.test.ts",
+        "file:infra/test/n8n-stack.test.ts",
+        "file:convex/lib/webhookUrl.test.ts",
+        "file:scripts/support/deployment-target.test.ts"
       ]
     },
     {
       "id": "layer:config",
       "name": "Configuration, Tooling & CI",
-      "description": "Repository and platform settings: the npm manifest, the TypeScript, ESLint, Prettier, Next.js, Vitest, and Playwright configs, the Convex app and auth config, the env templates, the CI workflow, and the setup scripts that connect Clerk and n8n to Convex.",
+      "description": "Repository and platform settings: the npm manifests, the TypeScript, ESLint, Prettier, Next.js, Vitest, and Playwright configs, the Convex app and auth config, the env templates, the CDK settings of `infra/`, the CI workflow, and the setup scripts that connect Clerk and n8n to Convex in development, with the guard that stops them for a production target.",
       "nodeIds": [
         "config:.env.example",
         "pipeline:.github/workflows/ci.yml",
@@ -19049,13 +23035,19 @@
         "file:scripts/setup-automation.mts",
         "file:scripts/setup-clerk.mts",
         "config:tsconfig.json",
-        "file:vitest.config.mts"
+        "file:vitest.config.mts",
+        "file:infra/vitest.config.mts",
+        "config:infra/cdk.json",
+        "config:infra/package.json",
+        "config:infra/tsconfig.json",
+        "config:infra/deployment.example.json",
+        "file:scripts/support/deployment-target.mts"
       ]
     },
     {
       "id": "layer:documentation",
       "name": "Documentation",
-      "description": "The README, the Convex-to-n8n automation contract, the design and production notes, the environment variable reference, the security decisions, the knowledge-graph guide, the n8n operator notes, the instruction files for AI coding agents, and the MIT license.",
+      "description": "The README, the Convex-to-n8n automation contract, the design and production notes, the guide to n8n on AWS, the environment variable reference, the security decisions, the knowledge-graph guide, the n8n operator notes, the instruction files for AI coding agents, and the MIT license.",
       "nodeIds": [
         "document:AGENTS.md",
         "document:CLAUDE.md",
@@ -19067,7 +23059,8 @@
         "document:LICENSE",
         "document:docs/environment.md",
         "document:docs/knowledge-graph.md",
-        "document:docs/security.md"
+        "document:docs/security.md",
+        "document:docs/n8n-on-aws.md"
       ]
     }
   ],
@@ -19247,8 +23240,21 @@
     },
     {
       "order": 15,
+      "title": "n8n on AWS",
+      "description": "Steps 10 to 14 are the same on a laptop and in production. This step shows where n8n runs when it is not on a laptop. `infra/` is an AWS CDK app with one stack, `N8nStack` in `infra/lib/n8n-stack.ts`: a VPC with one public subnet, one EC2 instance, four Secrets Manager secrets, an Amazon SES identity for the email, a DNS record, and alarms. `host-init.ts` builds the cfn-init configuration that turns a new instance into the server: it installs Docker, copies the files of `infra/host/` and the same `n8n/init` scripts and `n8n/workflows` files that local development uses, and starts a systemd unit. `infra/host/docker-compose.yml` then runs the one-shot init container, the n8n server, and Caddy. Caddy gets a Let's Encrypt certificate and passes only the webhook path and a health path, so the n8n editor is not public. The long-running n8n container holds one secret, the key of its database. `infra/lib/connect.ts` is the last step of a deployment: it writes two new HMAC secrets to Secrets Manager and to Convex, sets `N8N_WEBHOOK_URL`, and restarts n8n, and it never reads a secret back. `n8n-stack.test.ts` checks the synthesized template, with the AWS Solutions rules of cdk-nag, and `docs/n8n-on-aws.md` is the guide for an operator.",
+      "nodeIds": [
+        "file:infra/lib/n8n-stack.ts",
+        "file:infra/lib/host-init.ts",
+        "service:infra/host/docker-compose.yml",
+        "file:infra/lib/connect.ts",
+        "file:infra/test/n8n-stack.test.ts"
+      ],
+      "languageLesson": "A CDK app is TypeScript that writes a CloudFormation template. `cdk synth` runs the code, and this stack needs no AWS call for it because it does no lookups. cfn-init reads a configuration from the metadata of the instance resource and makes the machine match it. `cfn-signal` then tells CloudFormation if that worked, so a deployment fails when n8n does not start. `cfn-hup` runs on the instance and applies a later change of that metadata without a new instance."
+    },
+    {
+      "order": 16,
       "title": "Quality Gates and Production",
-      "description": "The tests from the earlier steps run under two tools. `vitest.config.mts` defines three projects, one for each runtime (`convex` in the edge runtime with `convex-test`, `shared` in Node.js, `ui` in jsdom), and it fails the run below 100% coverage of `convex/`, `shared/`, `src/lib/`, and `src/components/`. `ci.yml` runs the format check, the lint (with the raw-builder rule from Step 5), the type check, and these unit tests on each push to `main` and on each pull request; the Playwright specs need Clerk keys and a Convex deployment, so they do not run in CI, and `playwright.config.ts` runs them against the real Next.js, Clerk, and Convex stack on a developer machine. It refuses any other target before a server starts, with the checks in `e2e/support/target.ts`. `docs/production.md` says what the demonstration deployment runs today, lists the changes to make before real use, each with its reason, and ends with the design choices to keep.",
+      "description": "The tests from the earlier steps run under two tools. `vitest.config.mts` defines three projects, one for each runtime (`convex` in the edge runtime with `convex-test`, `shared` in Node.js, `ui` in jsdom), and it fails the run below 100% coverage of `convex/`, `shared/`, `src/lib/`, and `src/components/`. `ci.yml` runs the format check, the lint (with the raw-builder rule from Step 5), the type check, and these unit tests on each push to `main` and on each pull request; the Playwright specs need Clerk keys and a Convex deployment, so they do not run in CI, and `playwright.config.ts` runs them against the real Next.js, Clerk, and Convex stack on a developer machine. It refuses any other target before a server starts, with the checks in `e2e/support/target.ts`. A second job in `ci.yml` type-checks and tests `infra/` and synthesizes the stack from Step 15 with the example settings. `docs/production.md` says what the demonstration deployment runs today, lists the changes to make before real use, each with its reason, and ends with the design choices to keep.",
       "nodeIds": [
         "file:vitest.config.mts",
         "pipeline:.github/workflows/ci.yml",
