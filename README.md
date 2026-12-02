@@ -90,9 +90,11 @@ Use two terminals. Terminal A keeps Convex running. Terminal B does the rest.
 **1. Install the packages and create the settings file.**
 
 ```bash
-npm install
+npm ci
 cp .env.example .env.local
 ```
+
+`npm ci` installs the versions of the lockfile and does not change it.
 
 **2. Start Convex.** Run this command in terminal A and keep it open.
 
@@ -277,7 +279,7 @@ npm run test:e2e
 | `npm run lint`, `type-check`, `format:check`, `build` | Pass. The build prints one warning, which is in [Known limits](#known-issues-in-dependencies).                  | 2026-11-25 |
 | `npm run test:e2e` with the Docker stack running      | All 31 tests pass, the automation tests included, with the setup and the teardown                               | 2026-11-25 |
 | A new clone in an empty directory                     | `npm ci`, lint, type-check, and `npm test` pass. Setup steps 1, 2, 4, and the script of step 5 work as written. | 2026-11-22 |
-| `npm test` and `cdk synth --strict` in `infra/`       | 108 tests pass with 100% coverage. The stack passes the AWS Solutions rules of cdk-nag.                         | 2026-12-01 |
+| `npm test` and `cdk synth --strict` in `infra/`       | 111 tests pass with 100% coverage. The stack passes the AWS Solutions rules of cdk-nag.                         | 2026-12-01 |
 | GitHub Actions on Linux                               | Format, lint, type-check, and `npm test`, for the app and for `infra/`                                          | Every push |
 | Secrets                                               | No secret value and no key pattern is in a tracked file or in a commit                                          | 2026-11-25 |
 
@@ -648,7 +650,7 @@ for each item.
 | Issue                                                                                                                                                  | Status                    | Effect here                                                                                                                                 |
 | ------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
 | n8n Schedule Trigger can fire twice in the hour that repeats when daylight saving time ends ([n8n #42070](https://github.com/n8n-io/n8n/issues/42070)) | Closed as not planned     | None. The reminder runs at 09:00, outside that hour, and a second run sends nothing because Convex accepts one claim for each loan and day. |
-| n8n 2.48 logs that the internal task runner mode is deprecated                                                                                         | Open upstream             | None in development. Production uses external runners. See the production notes.                                                            |
+| n8n 2.48 logs that the internal task runner mode is deprecated                                                                                         | Open upstream             | None today. Local development and the AWS deployment both use the internal runner. External runners are in the production notes.            |
 | `npm audit` reports a moderate advisory in `minimatch` ([GHSA-g3hv-75wg-m249](https://github.com/advisories/GHSA-g3hv-75wg-m249))                      | No fix available upstream | None in production. It comes in through the lint tooling only. `npm audit --omit=dev` reports nothing.                                      |
 | Next.js warns that it has no fallback font metrics for Big Shoulders                                                                                   | Cosmetic                  | The headline can shift by a few pixels when the web font loads.                                                                             |
 
