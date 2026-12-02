@@ -40,6 +40,35 @@ jobs:
       - name: Run unit tests with coverage
         run: npm test
 
+  infra:
+    name: Infrastructure types, tests, synthesis
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: infra
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: infra/package-lock.json
+
+      - run: npm ci
+
+      - name: Check types
+        run: npm run type-check
+
+      # Needs no AWS account. Fails under 100% coverage of infra/lib.
+      - name: Run unit tests with coverage
+        run: npm test
+
+      # cdk-nag stops the synthesis for a finding that the stack does not accept.
+      - name: Synthesize the stack with the example settings
+        run: npx cdk synth --strict --quiet --no-lookups -c deployment=deployment.example.json
+
 # The end-to-end tests need Clerk keys and a Convex deployment, so they do not
 # run here. docs/production.md describes how to run them against a preview
 # deployment.

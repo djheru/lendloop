@@ -1,0 +1,58 @@
+# Caddy in front of n8n on the EC2 host. cfn-init writes this file to /opt/lendloop.
+#
+# Convex needs one address: the loan event webhook. Nothing else is public.
+# The n8n editor is not behind this proxy at all.
+
+{
+	# No listener on port 80. The security group has no rule for that port.
+	auto_https disable_redirects
+	# Nothing changes the configuration while Caddy runs.
+	admin off
+}
+
+{$N8N_HOSTNAME} {
+	tls {
+		issuer acme {
+			# Let's Encrypt proves control of the name over port 443 (TLS-ALPN-01).
+			disable_http_challenge
+		}
+	}
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		# The answer does not name the software in front of n8n.
+		-Server
+		-Via
+	}
+
+	# The webhook that Convex calls. n8n checks the signature of each request.
+	@webhook {
+		method POST
+		path /webhook/lendloop/*
+	}
+	handle @webhook {
+		request_body {
+			max_size 64KB
+		}
+		reverse_proxy n8n:5678
+	}
+
+	# For the Route 53 health check. The answer says "ok" and nothing else.
+	@health {
+		method GET HEAD
+		path /healthz
+	}
+	handle @health {
+		reverse_proxy n8n:5678
+	}
+
+	handle {
+		respond 404
+	}
+
+	log {
+		output stdout
+		format json
+	}
+}

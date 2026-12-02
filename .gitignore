@@ -48,6 +48,12 @@ next-env.d.ts
 /.convex/
 /.clerk/
 
+# AWS CDK: the synthesized templates, and the settings of one deployment, which name an AWS account
+/infra/node_modules
+/infra/cdk.out/
+/infra/cdk.context.json
+/infra/deployment.json
+
 # test output
 /playwright-report/
 /test-results/

@@ -1,0 +1,34 @@
+# The n8n stack of LendLoop: n8n behind Caddy. cfn-init installs this unit.
+#
+# Start: read the secrets into memory, run the one-shot init container, start
+# the containers, and wait until n8n is healthy. A failed start fails the
+# unit, and then cfn-init reports the failure to CloudFormation.
+
+[Unit]
+Description=LendLoop n8n stack (n8n behind Caddy)
+Requires=docker.service
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+WorkingDirectory=/opt/lendloop
+# AWS_REGION, LOG_GROUP, N8N_HOSTNAME, GENERIC_TIMEZONE: Compose reads them.
+EnvironmentFile=/opt/lendloop/host.env
+# /run/lendloop, in memory, for root only. systemd removes it when the unit stops.
+RuntimeDirectory=lendloop
+RuntimeDirectoryMode=0700
+ExecStartPre=/usr/bin/python3 /opt/lendloop/bin/render-env.py
+# "--rm" removes the init container, and with it the only copy of the HMAC
+# secrets and the SMTP password in the Docker container store.
+ExecStartPre=/usr/bin/docker compose --profile init run --rm n8n-init
+ExecStart=/usr/bin/docker compose up --detach --remove-orphans --wait
+# The init container is gone, so its file can go too.
+ExecStartPost=/usr/bin/rm -f /run/lendloop/init.env
+ExecStop=/usr/bin/docker compose down
+# The first start pulls two images.
+TimeoutStartSec=900
+
+[Install]
+WantedBy=multi-user.target

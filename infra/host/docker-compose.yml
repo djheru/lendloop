@@ -1,0 +1,122 @@
+# LendLoop n8n stack on the EC2 host. cfn-init writes this file to /opt/lendloop.
+#
+# It differs from the local docker-compose.yml in four ways:
+#
+# - Caddy is in front, with a certificate from Let's Encrypt. Only the webhook
+#   path is public. The n8n editor listens on the loopback address of the host,
+#   and a person reaches it through a Session Manager port forward.
+# - The long-running n8n container gets one secret: the key that encrypts the
+#   n8n database. The HMAC secrets and the SMTP password go to the one-shot
+#   init container only, which stores them as encrypted n8n credentials.
+# - Successful executions are not saved. They hold recipient addresses.
+# - The images are pinned by digest, and the logs go to CloudWatch.
+#
+# The systemd unit lendloop-n8n.service runs these commands, in this order:
+#
+#   docker compose run --rm n8n-init
+#   docker compose up --detach --wait
+#
+# The unit sets AWS_REGION, LOG_GROUP, N8N_HOSTNAME, and GENERIC_TIMEZONE from
+# /opt/lendloop/host.env. render-env.py writes the two files in /run/lendloop.
+
+name: lendloop
+
+x-n8n-image: &n8n-image n8nio/n8n:2.48.7@sha256:fabce3e9678a07d2dde83bd8f5124017f3ec457d0a3fc6b63bb4cec465d63861
+
+services:
+  # Creates the credentials, imports the workflows from the repository, and
+  # publishes them. It is in a profile, so "up" does not start it.
+  n8n-init:
+    image: *n8n-image
+    profiles: ["init"]
+    restart: "no"
+    env_file: /run/lendloop/init.env
+    environment:
+      N8N_DIAGNOSTICS_ENABLED: "false"
+      N8N_VERSION_NOTIFICATIONS_ENABLED: "false"
+    entrypoint: ["/bin/sh", "/opt/lendloop/init/import.sh"]
+    # Scratch space in memory. The generated credentials file never reaches a disk.
+    tmpfs:
+      - /run/lendloop:mode=0700,uid=1000,gid=1000
+    volumes:
+      - n8n_data:/home/node/.n8n
+      - /opt/lendloop/n8n/init:/opt/lendloop/init:ro
+      - /opt/lendloop/n8n/workflows:/opt/lendloop/workflows:ro
+    logging:
+      driver: awslogs
+      options:
+        awslogs-region: ${AWS_REGION}
+        awslogs-group: ${LOG_GROUP}
+        awslogs-stream: containers/n8n-init
+        # A CloudWatch outage must not stop a container.
+        mode: non-blocking
+
+  n8n:
+    image: *n8n-image
+    restart: unless-stopped
+    env_file: /run/lendloop/n8n.env
+    environment:
+      # Lets the Code node load node:crypto for crypto.timingSafeEqual. No other module is allowed.
+      NODE_FUNCTION_ALLOW_BUILTIN: crypto
+      # Workflows cannot read the container environment ($env).
+      N8N_BLOCK_ENV_ACCESS_IN_NODE: "true"
+      # In MiB. A loan event is under 1 KiB.
+      N8N_PAYLOAD_SIZE_MAX: "1"
+      N8N_DIAGNOSTICS_ENABLED: "false"
+      N8N_VERSION_NOTIFICATIONS_ENABLED: "false"
+      # The address in webhook URLs. Caddy ends TLS, so n8n itself speaks plain HTTP.
+      WEBHOOK_URL: https://${N8N_HOSTNAME}/
+      # One proxy, Caddy, is in front. n8n then reads the client address from its header.
+      N8N_PROXY_HOPS: "1"
+      GENERIC_TIMEZONE: ${GENERIC_TIMEZONE}
+      TZ: ${GENERIC_TIMEZONE}
+      # A successful execution holds the address of a recipient. Keep failures only, for one week.
+      EXECUTIONS_DATA_SAVE_ON_SUCCESS: none
+      EXECUTIONS_DATA_PRUNE: "true"
+      EXECUTIONS_DATA_MAX_AGE: "168"
+    ports:
+      # The editor. Loopback only: the security group has no rule for this port either.
+      - "127.0.0.1:5678:5678"
+    volumes:
+      - n8n_data:/home/node/.n8n
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:5678/healthz/readiness"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 60s
+    logging:
+      driver: awslogs
+      options:
+        awslogs-region: ${AWS_REGION}
+        awslogs-group: ${LOG_GROUP}
+        awslogs-stream: containers/n8n
+        mode: non-blocking
+
+  caddy:
+    image: caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+    restart: unless-stopped
+    depends_on:
+      n8n:
+        condition: service_healthy
+    environment:
+      N8N_HOSTNAME: ${N8N_HOSTNAME}
+    ports:
+      - "443:443"
+    volumes:
+      - /opt/lendloop/Caddyfile:/etc/caddy/Caddyfile:ro
+      # The certificate and its key. They stay when the container is replaced.
+      - caddy_data:/data
+      - caddy_config:/config
+    logging:
+      driver: awslogs
+      options:
+        awslogs-region: ${AWS_REGION}
+        awslogs-group: ${LOG_GROUP}
+        awslogs-stream: containers/caddy
+        mode: non-blocking
+
+volumes:
+  n8n_data:
+  caddy_data:
+  caddy_config:

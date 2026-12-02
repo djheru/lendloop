@@ -1,0 +1,15 @@
+{
+  "account": "123456789012",
+  "region": "us-east-1",
+  "hostedZoneId": "Z0123456789EXAMPLE",
+  "zoneName": "example.com",
+  "n8nSubdomain": "n8n",
+  "appUrl": "https://www.example.com",
+  "convexSiteUrl": "https://happy-otter-123.convex.site",
+  "emailFromName": "LendLoop",
+  "emailFromLocalPart": "no-reply",
+  "timezone": "America/New_York",
+  "alarmEmail": "ops@example.com",
+  "instanceType": "t4g.small",
+  "createDmarcRecord": false
+}

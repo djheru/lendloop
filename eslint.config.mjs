@@ -27,6 +27,8 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     "convex/_generated/**",
     ".ua/**",
+    "infra/cdk.out/**",
+    "infra/node_modules/**",
   ]),
   {
     rules: {

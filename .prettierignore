@@ -4,6 +4,9 @@ playwright-report
 test-results
 convex/_generated
 package-lock.json
+infra/package-lock.json
+infra/cdk.out
+infra/cdk.json
 n8n/workflows
 .ua
 AGENTS.md
