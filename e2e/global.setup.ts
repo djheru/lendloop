@@ -1,12 +1,11 @@
 import { randomUUID } from "node:crypto";
-import { mkdirSync } from "node:fs";
-import path from "node:path";
 import { createClerkClient } from "@clerk/backend";
 import { clerk, clerkSetup } from "@clerk/testing/playwright";
 import { expect, test as setup } from "@playwright/test";
 import { runInternal } from "./support/operator";
 import { ADMIN, PERSONAS } from "./support/personas";
 import type { Persona } from "./support/personas";
+import { saveSession } from "./support/session-files";
 
 /**
  * Runs one time before the tests. `playwright.config.ts` has already refused
@@ -47,8 +46,6 @@ setup("connect to Clerk and create the test accounts", async () => {
 
 for (const persona of PERSONAS) {
   setup(`sign in as the ${persona.key}`, async ({ page }) => {
-    mkdirSync(path.dirname(persona.storageState), { recursive: true });
-
     // The sign-in helper needs a page that has loaded Clerk.
     await page.goto("/");
     await clerk.signIn({ page, emailAddress: persona.email });
@@ -57,7 +54,8 @@ for (const persona of PERSONAS) {
     await page.goto("/browse");
     await expect(page.getByRole("heading", { name: "The board", level: 1 })).toBeVisible();
 
-    await page.context().storageState({ path: persona.storageState });
+    // Only the owner of the file can read it. See support/session-files.ts.
+    saveSession(persona.storageState, await page.context().storageState());
   });
 }
 

@@ -100,6 +100,10 @@ words can pass as a first name.
   browser from guessing a content type, and keep the full address out of the
   referrer that other sites see. The live site also sends HSTS, which
   Vercel adds (checked on 2026-11-25).
+- The end-to-end tests save a signed-in browser session for each test
+  account in `playwright/.clerk/`. Only the owner can open that folder and
+  read the files: the folder has mode 0700 and each file has mode 0600. Git
+  ignores the folder.
 - The end-to-end tests make a test account an admin, and their teardown
   takes the role away. Two checks keep that off a real deployment. Before
   anything starts, the tests refuse an app or a Convex deployment that is not
