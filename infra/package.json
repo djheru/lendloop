@@ -5,7 +5,7 @@
   "license": "MIT",
   "description": "AWS CDK app that runs the LendLoop n8n workflows on one EC2 instance",
   "engines": {
-    "node": ">=22.12"
+    "node": ">=22.18"
   },
   "scripts": {
     "type-check": "tsc --noEmit",
