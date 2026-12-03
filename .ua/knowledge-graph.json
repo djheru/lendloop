@@ -26,8 +26,8 @@
       "AWS CDK"
     ],
     "description": "LendLoop is a neighborhood tool-lending board where neighbors list tools, request loans from each other, and get notifications and overdue reminders from automated workflows.",
-    "analyzedAt": "2026-12-03T07:32:20.000Z",
-    "gitCommitHash": "e617cf38ee2526edaf035ba051e1dfaa92f0d592"
+    "analyzedAt": "2026-12-03T07:49:47.000Z",
+    "gitCommitHash": "0155e50836604fb1d203f7f211ba95189e3248a4"
   },
   "nodes": [
     {
@@ -6897,7 +6897,7 @@
       "type": "document",
       "name": "production.md",
       "filePath": "docs/production.md",
-      "summary": "Production notes for LendLoop. It describes the demonstration deployment that runs today: the app on Vercel, Convex, Clerk, and n8n with email on AWS (one EC2 instance and Amazon SES, made by the CDK app in `infra/`), the checks that GitHub runs before a merge to `main`, and the demo neighbors that an operator can put on the board. It lists what the AWS stack already does, and then the changes to make before real neighbors use it, each with its reason: hosting and identity, users and data, n8n, email, security, scale, and operations. It ends with the design choices to keep.",
+      "summary": "Production notes for LendLoop. It describes the demonstration deployment that runs today: the app on Vercel, Convex, Clerk, and n8n with email on AWS (one EC2 instance and Amazon SES, made by the CDK app in `infra/`), the checks that GitHub runs before a merge to `main`, the rule for which branches Vercel deploys, and the demo neighbors that an operator can put on the board. It lists what the AWS stack already does, and then the changes to make before real neighbors use it, each with its reason: hosting and identity, users and data, n8n, email, security, scale, and operations. It ends with the design choices to keep.",
       "tags": [
         "documentation",
         "production-readiness",
@@ -8732,7 +8732,7 @@
       "type": "config",
       "name": "vercel.json",
       "filePath": "vercel.json",
-      "summary": "Vercel project settings with one rule: `ignoreCommand` stops a build unless `VERCEL_ENV` is `production`. A branch or a pull request therefore gets no preview deployment, and the build command, which pushes the Convex functions, runs for `main` only.",
+      "summary": "Vercel project settings with one rule: `git.deploymentEnabled` turns the deployments off for each branch with a `/` in its name and names `main` as on. A branch of a pull request, for example `fix/...` or `dependabot/...`, therefore gets no preview deployment, and the build command, which pushes the Convex functions, runs for `main` only. The rule reads the name of the branch and no environment variable.",
       "tags": [
         "configuration",
         "deployment",
@@ -8740,7 +8740,7 @@
         "quality-gate"
       ],
       "complexity": "simple",
-      "languageNotes": "Vercel runs `ignoreCommand` before the install step. Exit code 0 skips the build, and exit code 1 lets it continue."
+      "languageNotes": "The keys of `deploymentEnabled` are branch patterns in minimatch syntax. `*/**` matches a name with at least one `/`, so it does not match `main`. A branch that no pattern names gets a deployment."
     },
     {
       "id": "document:SECURITY.md",
@@ -24392,7 +24392,7 @@
     {
       "id": "layer:config",
       "name": "Configuration, Tooling & CI",
-      "description": "Repository and platform settings: the npm manifests, the TypeScript, ESLint, Prettier, Next.js, Vitest, and Playwright configs, the Convex app and auth config, the env templates, the CDK settings of `infra/`, the two workflows that check a pull request, the Dependabot settings, the rule that lets Vercel build for production only, and the setup scripts that connect Clerk and n8n to Convex in development, with the guard that stops them for a production target.",
+      "description": "Repository and platform settings: the npm manifests, the TypeScript, ESLint, Prettier, Next.js, Vitest, and Playwright configs, the Convex app and auth config, the env templates, the CDK settings of `infra/`, the two workflows that check a pull request, the Dependabot settings, the rule for which branches Vercel deploys, and the setup scripts that connect Clerk and n8n to Convex in development, with the guard that stops them for a production target.",
       "nodeIds": [
         "config:.env.example",
         "pipeline:.github/workflows/ci.yml",
@@ -24635,7 +24635,7 @@
     {
       "order": 16,
       "title": "Quality Gates and Production",
-      "description": "The tests from the earlier steps run under two tools. `vitest.config.mts` defines three projects, one for each runtime (`convex` in the edge runtime with `convex-test`, `shared` in Node.js, `ui` in jsdom), and it fails the run below 100% coverage of `convex/`, `shared/`, `src/lib/`, and `src/components/`. `ci.yml` runs the format check, the lint (with the raw-builder rule from Step 5), the type check, and these unit tests on each pull request and on each push to `main`. A second job builds the app with placeholder settings, and a third job type-checks and tests `infra/` and synthesizes the stack from Step 15 with the example settings. `dependency-review.yml` fails a pull request that brings in a package version with a known vulnerability. A ruleset of the GitHub repository lets `main` change only through a pull request on which these jobs and CodeQL pass, and `vercel.json` lets Vercel build for `main` only, so the checks are the gate before production. The Playwright specs need Clerk keys and a Convex deployment, so they do not run in CI, and `playwright.config.ts` runs them against the real Next.js, Clerk, and Convex stack on a developer machine. It refuses any other target before a server starts, with the checks in `e2e/support/target.ts`. `docs/production.md` says what the demonstration deployment runs today, lists the changes to make before real use, each with its reason, and ends with the design choices to keep.",
+      "description": "The tests from the earlier steps run under two tools. `vitest.config.mts` defines three projects, one for each runtime (`convex` in the edge runtime with `convex-test`, `shared` in Node.js, `ui` in jsdom), and it fails the run below 100% coverage of `convex/`, `shared/`, `src/lib/`, and `src/components/`. `ci.yml` runs the format check, the lint (with the raw-builder rule from Step 5), the type check, and these unit tests on each pull request and on each push to `main`. A second job builds the app with placeholder settings, and a third job type-checks and tests `infra/` and synthesizes the stack from Step 15 with the example settings. `dependency-review.yml` fails a pull request that brings in a package version with a known vulnerability. A ruleset of the GitHub repository lets `main` change only through a pull request on which these jobs and CodeQL pass, and `vercel.json` turns the Vercel deployments of pull request branches off, so the checks are the gate before production. The Playwright specs need Clerk keys and a Convex deployment, so they do not run in CI, and `playwright.config.ts` runs them against the real Next.js, Clerk, and Convex stack on a developer machine. It refuses any other target before a server starts, with the checks in `e2e/support/target.ts`. `docs/production.md` says what the demonstration deployment runs today, lists the changes to make before real use, each with its reason, and ends with the design choices to keep.",
       "nodeIds": [
         "file:vitest.config.mts",
         "pipeline:.github/workflows/ci.yml",
