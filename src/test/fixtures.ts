@@ -15,7 +15,7 @@ export const toolView = (overrides: Partial<ToolView> = {}): ToolView => ({
   description: "18 V with two batteries.",
   availability: "available",
   onLoan: null,
-  owner: { firstName: "Mara", trustedLender: false },
+  owner: { firstName: "Mara", trustedLender: false, demo: false },
   isMine: false,
   ...overrides,
 });

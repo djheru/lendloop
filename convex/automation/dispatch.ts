@@ -12,6 +12,7 @@ import {
   webhookSigningString,
 } from "../lib/signature";
 import { isRedirect, webhookUrlProblem } from "../lib/webhookUrl";
+import { isDemoNeighbor } from "../model/demoNeighbors";
 
 /**
  * Delivery of loan events from Convex to n8n: the outbox worker.
@@ -85,6 +86,11 @@ export const getJob = internalQuery({
     ]);
     if (loan === null || recipient === null) {
       return { kind: "invalid" as const, reason: "The loan or the recipient no longer exists." };
+    }
+    // New events never get this far: see `enqueueLoanEvent`. This stops a row
+    // that an older version recorded, when an admin or the sweep sends it again.
+    if (isDemoNeighbor(recipient)) {
+      return { kind: "invalid" as const, reason: "The recipient is a demo neighbor, who gets no email." };
     }
 
     const counterpartId = recipient._id === loan.lenderId ? loan.borrowerId : loan.lenderId;

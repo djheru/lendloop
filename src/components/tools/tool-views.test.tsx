@@ -31,11 +31,37 @@ describe("ToolSummary", () => {
     expect(screen.getByText("Mara")).toBeInTheDocument();
     expect(screen.getByText("Free to borrow")).toBeInTheDocument();
     expect(screen.queryByText("Trusted lender")).not.toBeInTheDocument();
+    expect(screen.queryByText(/demo neighbor/i)).not.toBeInTheDocument();
   });
 
   it("shows the trusted mark of a trusted lender", () => {
-    render(<ToolSummary tool={toolView({ owner: { firstName: "Mara", trustedLender: true } })} />);
+    render(
+      <ToolSummary tool={toolView({ owner: { firstName: "Mara", trustedLender: true, demo: false } })} />,
+    );
     expect(screen.getByText("Trusted lender")).toBeInTheDocument();
+  });
+
+  it("says that a demo neighbor answers a request by itself", () => {
+    render(
+      <ToolSummary tool={toolView({ owner: { firstName: "Mara", trustedLender: false, demo: true } })} />,
+    );
+    expect(screen.getByText("Mara")).toBeInTheDocument();
+    expect(screen.getByText(/demo neighbor\. Your request gets an answer/)).toBeInTheDocument();
+  });
+
+  it("says that a demo neighbor declines a request while the tool is out", () => {
+    render(
+      <ToolSummary
+        tool={toolView({
+          owner: { firstName: "Mara", trustedLender: false, demo: true },
+          onLoan: { endDate: "2026-06-14", toViewer: false },
+        })}
+      />,
+    );
+    expect(
+      screen.getByText(/demo neighbor\. It declines a request while the tool is out/),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Your request gets an answer/)).not.toBeInTheDocument();
   });
 
   it("leaves out an empty description and names the reader as the lender of their own tool", () => {

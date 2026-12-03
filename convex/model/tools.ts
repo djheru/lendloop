@@ -10,6 +10,7 @@ import {
 } from "../../shared/catalog";
 import type { ToolCategory, ToolCondition } from "../../shared/catalog";
 import { toolAvailabilityValidator, toolCategoryValidator, toolConditionValidator } from "../validators";
+import { isDemoNeighbor } from "./demoNeighbors";
 import { appError } from "./errors";
 import { enqueueLoanEvent } from "./notifications";
 
@@ -148,13 +149,18 @@ export const toolViewValidator = v.object({
       toViewer: v.boolean(),
     }),
   ),
-  owner: v.object({ firstName: v.string(), trustedLender: v.boolean() }),
+  owner: v.object({
+    firstName: v.string(),
+    trustedLender: v.boolean(),
+    /** True for a demo neighbor of the seed, who answers a request by itself. */
+    demo: v.boolean(),
+  }),
   isMine: v.boolean(),
 });
 
 export type ToolView = Infer<typeof toolViewValidator>;
 
-const FORMER_MEMBER = { firstName: "A former member", trustedLender: false } as const;
+const FORMER_MEMBER = { firstName: "A former member", trustedLender: false, demo: false } as const;
 
 /** Builds the member view of a page of tools. Reads each owner one time. */
 export const toToolViews = async (
@@ -182,7 +188,9 @@ export const toToolViews = async (
               endDate: tool.activeLoan.endDate,
               toViewer: tool.activeLoan.borrowerId === viewer._id,
             },
-      owner: owner ? { firstName: owner.firstName, trustedLender: owner.trustedLender } : FORMER_MEMBER,
+      owner: owner
+        ? { firstName: owner.firstName, trustedLender: owner.trustedLender, demo: isDemoNeighbor(owner) }
+        : FORMER_MEMBER,
       isMine: tool.ownerId === viewer._id,
     };
   });

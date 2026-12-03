@@ -5,6 +5,7 @@ import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
 import type { LoanEventTemplate } from "../../shared/notifications";
 import { notificationStatusValidator, notificationTemplateValidator } from "../validators";
+import { isDemoNeighbor, reactToLoanEvent } from "./demoNeighbors";
 
 /** How many ledger entries one loan query reads. */
 export const ACTIVITY_LIMIT = 6;
@@ -25,11 +26,21 @@ export interface LoanEventInput {
  *
  * The key is random. It names the notification to n8n and says nothing about
  * the loan or the people.
+ *
+ * A demo neighbor is the one recipient that gets no message. It has no
+ * mailbox, so nothing is recorded and nothing goes to n8n. It reacts to the
+ * event by itself. See `./demoNeighbors.ts`.
  */
 export const enqueueLoanEvent = async (
   ctx: MutationCtx,
   input: LoanEventInput,
-): Promise<Id<"notifications">> => {
+): Promise<Id<"notifications"> | null> => {
+  const recipient = await ctx.db.get("users", input.recipientId);
+  if (recipient !== null && isDemoNeighbor(recipient)) {
+    await reactToLoanEvent(ctx, input);
+    return null;
+  }
+
   const notificationId = await ctx.db.insert("notifications", {
     key: crypto.randomUUID(),
     kind: "loan_event",

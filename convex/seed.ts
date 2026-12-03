@@ -4,19 +4,29 @@ import type { MutationCtx } from "./_generated/server";
 import { internalMutation } from "./_generated/server";
 import type { ToolCategory, ToolCondition } from "../shared/catalog";
 import { addDays, toIsoDate } from "../shared/dates";
+import { demoTokenIdentifier, isDemoNeighbor, listDemoNeighbors } from "./model/demoNeighbors";
+import { deleteToolAndCloseLoans } from "./model/tools";
 
 /**
- * Demo data for local development.
+ * Demo data, for local development and for a demonstration deployment.
  *
  *   npx convex run seed:demo
+ *   npx convex run seed:clear
  *   npx convex run seed:overdueLoan '{"borrowerEmail":"you@example.com"}'
  *
  * The functions are internal, so only a person with access to the deployment
- * can run them. The demo neighbors have no Clerk account and cannot sign in.
- * Their addresses use the reserved `example.com` domain.
+ * can run them: with the Convex CLI, or with **Run Function** on the
+ * Functions page of the Convex dashboard.
+ *
+ * The demo neighbors have no Clerk account and cannot sign in. Their
+ * addresses use the reserved `example.com` domain, and LendLoop sends them
+ * nothing. A demo neighbor answers a request by itself, so a visitor with one
+ * account sees a whole loan. See `./model/demoNeighbors.ts`.
+ *
+ * `seed:clear` takes the demo data out again. Run it before real neighbors
+ * use a deployment.
  */
 
-const SEED_ISSUER = "https://seed.lendloop.invalid";
 const MAX_DEMO_TOOLS_PER_NEIGHBOR = 20;
 
 interface DemoTool {
@@ -147,7 +157,7 @@ const ensureNeighbors = async (ctx: MutationCtx): Promise<SeedResult> => {
   const result: SeedResult = { neighbors: 0, tools: 0, ownerIds: [] };
 
   for (const neighbor of NEIGHBORS) {
-    const tokenIdentifier = `${SEED_ISSUER}|${neighbor.id}`;
+    const tokenIdentifier = demoTokenIdentifier(neighbor.id);
     const existing = await ctx.db
       .query("users")
       .withIndex("by_tokenIdentifier", (q) => q.eq("tokenIdentifier", tokenIdentifier))
@@ -186,16 +196,51 @@ export const demo = internalMutation({
   },
 });
 
+/** One read of the tools of a demo neighbor. The seed gives a neighbor fewer tools than the cap. */
+const toolsOf = (ctx: MutationCtx, ownerId: Id<"users">): Promise<Doc<"tools">[]> =>
+  ctx.db
+    .query("tools")
+    .withIndex("by_ownerId", (q) => q.eq("ownerId", ownerId))
+    .take(MAX_DEMO_TOOLS_PER_NEIGHBOR);
+
+/**
+ * Removes the demo neighbors and their tools. It works like an admin who
+ * removes a listing: an open request is declined and the member hears about
+ * it, a loan that is out ends, and the history of a member keeps the tool
+ * name. Members and their listings are not touched. Running it again
+ * removes nothing.
+ *
+ * The email about a declined request says "A neighbor declined", with no
+ * name: Convex builds the email after this function, and the demo neighbor
+ * is gone by then.
+ */
+export const clear = internalMutation({
+  args: {},
+  returns: v.object({ neighbors: v.number(), tools: v.number() }),
+  handler: async (ctx) => {
+    const neighbors = await listDemoNeighbors(ctx);
+    let tools = 0;
+
+    for (const neighbor of neighbors) {
+      // Read again until no tool is left, so that no tool stays on the board without its owner.
+      for (let listings = await toolsOf(ctx, neighbor._id); listings.length > 0;) {
+        for (const tool of listings) await deleteToolAndCloseLoans(ctx, tool, { closeActiveLoan: true });
+        tools += listings.length;
+        listings = await toolsOf(ctx, neighbor._id);
+      }
+      await ctx.db.delete("users", neighbor._id);
+    }
+    return { neighbors: neighbors.length, tools };
+  },
+});
+
 /**
  * A tool of a demo neighbor that is on the board. The helper below never
  * touches the listing of a real member, on any deployment.
  */
 const findFreeDemoTool = async (ctx: MutationCtx, ownerIds: Id<"users">[]): Promise<Doc<"tools"> | null> => {
   for (const ownerId of ownerIds) {
-    const tools = await ctx.db
-      .query("tools")
-      .withIndex("by_ownerId", (q) => q.eq("ownerId", ownerId))
-      .take(MAX_DEMO_TOOLS_PER_NEIGHBOR);
+    const tools = await toolsOf(ctx, ownerId);
     const free = tools.find((tool) => tool.availability === "available");
     if (free !== undefined) return free;
   }
@@ -231,6 +276,11 @@ export const overdueLoan = internalMutation({
       );
     }
     const borrower = borrowers[0];
+    if (isDemoNeighbor(borrower)) {
+      throw new Error(
+        "That address belongs to a demo neighbor, who cannot borrow. Use the address of a member.",
+      );
+    }
 
     const { ownerIds } = await ensureNeighbors(ctx);
     const tool = await findFreeDemoTool(ctx, ownerIds);

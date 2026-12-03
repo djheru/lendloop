@@ -142,7 +142,7 @@ describe("admin.setTrustedLender", () => {
 
     await root.as.mutation(api.admin.setTrustedLender, { userId: ada.userId, trusted: true });
     const marked = await sam.as.query(api.tools.browse, firstPage);
-    expect(marked.page[0].owner).toEqual({ firstName: "Ada", trustedLender: true });
+    expect(marked.page[0].owner).toEqual({ firstName: "Ada", trustedLender: true, demo: false });
 
     await root.as.mutation(api.admin.setTrustedLender, { userId: ada.userId, trusted: false });
     const unmarked = await sam.as.query(api.tools.browse, firstPage);

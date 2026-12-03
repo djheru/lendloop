@@ -44,11 +44,30 @@ interface MailpitSummary {
   To: Array<{ Address: string }>;
 }
 
-/** Every email in Mailpit for one recipient whose subject contains `subjectPart`. */
-export const findEmails = async (to: string, subjectPart: string): Promise<Email[]> => {
+interface MailpitSearch {
+  /** One page of the matches, newest first. */
+  messages: MailpitSummary[];
+  /** The number of all matches, also those that are not on this page. */
+  messages_count: number;
+}
+
+const searchEmails = async (to: string, subjectPart: string): Promise<MailpitSearch> => {
   const query = encodeURIComponent(`to:"${to}" subject:"${subjectPart}"`);
   const response = await fetch(`${MAILPIT_URL}/api/v1/search?query=${query}`);
-  const { messages } = (await response.json()) as { messages: MailpitSummary[] };
+  return (await response.json()) as MailpitSearch;
+};
+
+/**
+ * How many emails Mailpit holds for one recipient whose subject contains
+ * `subjectPart`. Use this to count: `findEmails` returns one page, and a
+ * subject with no run code in it gets one more email with each run.
+ */
+export const countEmails = async (to: string, subjectPart: string): Promise<number> =>
+  (await searchEmails(to, subjectPart)).messages_count;
+
+/** The newest emails in Mailpit for one recipient whose subject contains `subjectPart`: one page of them. */
+export const findEmails = async (to: string, subjectPart: string): Promise<Email[]> => {
+  const { messages } = await searchEmails(to, subjectPart);
 
   return await Promise.all(
     messages.map(async (summary) => {
@@ -69,6 +88,16 @@ export const expectOneEmail = async (to: string, subjectPart: string): Promise<E
     })
     .toBe(1);
   return (await findEmails(to, subjectPart))[0];
+};
+
+/** Waits until Mailpit holds exactly `count` matching emails. */
+export const expectEmailCount = async (to: string, subjectPart: string, count: number): Promise<void> => {
+  await expect
+    .poll(() => countEmails(to, subjectPart), {
+      message: `${count} emails to ${to} about "${subjectPart}"`,
+      timeout: EMAIL_TIMEOUT_MS,
+    })
+    .toBe(count);
 };
 
 /** Runs the daily reminder workflow now, the same way an operator does. */

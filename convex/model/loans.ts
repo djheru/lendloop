@@ -149,6 +149,14 @@ export const createRequest = async (
   return loanId;
 };
 
+/**
+ * True if a loan for these dates cannot start any more: its last day is
+ * before yesterday. Yesterday still counts, for the same reason as in
+ * `checkLoanWindow`: the server uses the UTC date.
+ */
+export const datesAreOver = (loan: Pick<Doc<"loans">, "endDate">, now: number): boolean =>
+  loan.endDate < addDays(toIsoDate(now), -START_DATE_GRACE_DAYS);
+
 /** The lender says no. The borrower hears about it. */
 export const declineRequest = async (ctx: MutationCtx, loan: Doc<"loans">): Promise<void> => {
   requireOpenRequest(loan);
@@ -178,7 +186,7 @@ export const approveRequest = async (ctx: MutationCtx, loan: Doc<"loans">): Prom
   }
 
   const now = Date.now();
-  if (loan.endDate < addDays(toIsoDate(now), -START_DATE_GRACE_DAYS)) {
+  if (datesAreOver(loan, now)) {
     throw appError("CONFLICT", "These dates have passed. Decline the request so the borrower can ask again.");
   }
 

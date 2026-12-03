@@ -3,6 +3,7 @@ import type { Infer } from "convex/values";
 import { internalMutation } from "../_generated/server";
 import { daysBetween, parseIsoDate, toIsoDate } from "../../shared/dates";
 import { applyReport, REMINDER_TEMPLATE } from "../../shared/notifications";
+import { isDemoNeighbor } from "../model/demoNeighbors";
 import { notificationStatusValidator, reportableStatusValidator } from "../validators";
 
 /**
@@ -75,7 +76,8 @@ export const prepareReminders = internalMutation({
         ctx.db.get("users", loan.lenderId),
       ]);
       const endDate = parseIsoDate(loan.endDate);
-      if (borrower === null || endDate === null) continue;
+      // A demo neighbor has no mailbox. The app never makes one a borrower, and this holds if a person does.
+      if (borrower === null || endDate === null || isDemoNeighbor(borrower)) continue;
 
       const key = reminder?.key ?? crypto.randomUUID();
       if (reminder === null) {

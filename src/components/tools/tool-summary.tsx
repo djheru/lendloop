@@ -32,6 +32,14 @@ export const ToolSummary = ({ tool }: ToolSummaryProps) => (
     <dd className="flex flex-wrap items-center gap-x-3 gap-y-1">
       {tool.isMine ? "You" : tool.owner.firstName}
       {tool.owner.trustedLender && <TrustedMark className="text-sm" />}
+      {/* The seed adds demo neighbors. No person reads their requests, so the page says what happens. */}
+      {tool.owner.demo && (
+        <span className="basis-full text-sm text-muted">
+          {tool.onLoan === null
+            ? "A demo neighbor. Your request gets an answer in less than a minute, and the loan ends by itself some minutes later."
+            : "A demo neighbor. It declines a request while the tool is out. Ask again in some minutes."}
+        </span>
+      )}
     </dd>
     <dt className="text-muted">Status</dt>
     <dd>{describeAvailability(tool)}</dd>

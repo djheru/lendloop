@@ -72,7 +72,7 @@ describe("tools.browse", () => {
         ...DRILL,
         availability: "available",
         onLoan: null,
-        owner: { firstName: "Ada", trustedLender: false },
+        owner: { firstName: "Ada", trustedLender: false, demo: false },
         isMine: false,
       },
     ]);
@@ -211,7 +211,11 @@ describe("tools.browse", () => {
     await t.run((ctx) => ctx.db.delete("users", ada.userId));
 
     const result = await sam.as.query(api.tools.browse, firstPage);
-    expect(result.page[0].owner).toEqual({ firstName: "A former member", trustedLender: false });
+    expect(result.page[0].owner).toEqual({
+      firstName: "A former member",
+      trustedLender: false,
+      demo: false,
+    });
   });
 });
 
