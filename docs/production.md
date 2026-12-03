@@ -7,14 +7,14 @@ reason decides the priority.
 
 ## What runs today
 
-| Part             | Where                                                                 | State                                                                                                                     |
-| ---------------- | --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| Next.js app      | Vercel, on `www.lendloop.app`                                         | Live. Each push to `main` makes a new deployment.                                                                         |
-| Convex           | A Convex production deployment                                        | Live. The Vercel build command builds the app, and then pushes the functions.                                             |
-| Sign-in          | A Clerk production instance, on `clerk.lendloop.app`                  | Live. Sign-up is open to anyone.                                                                                          |
-| n8n and email    | AWS: one EC2 instance and Amazon SES, made by the CDK app in `infra/` | Live at `n8n.lendloop.app`, and connected to Convex, since 2026-12-01. See [`n8n-on-aws.md`](n8n-on-aws.md).              |
-| End-to-end tests | A developer's machine                                                 | The tests refuse this deployment: its address is not local, and its Clerk key is a production key.                        |
-| Demo neighbors   | [`convex/seed.ts`](../convex/seed.ts)                                 | A person with access to the Convex deployment puts them on the board with `seed:demo` and removes them with `seed:clear`. |
+| Part             | Where                                                                 | State                                                                                                                                            |
+| ---------------- | --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Next.js app      | Vercel, on `www.lendloop.app`                                         | Live. Each push to `main` makes a new deployment.                                                                                                |
+| Convex           | A Convex production deployment                                        | Live. The Vercel build command builds the app, and then pushes the functions.                                                                    |
+| Sign-in          | A Clerk production instance, on `clerk.lendloop.app`                  | Live. Sign-up is open to anyone.                                                                                                                 |
+| n8n and email    | AWS: one EC2 instance and Amazon SES, made by the CDK app in `infra/` | Live at `n8n.lendloop.app`, and connected to Convex, since 2026-12-01. See [`n8n-on-aws.md`](n8n-on-aws.md).                                     |
+| End-to-end tests | A developer's machine                                                 | The tests refuse this deployment: its address is not local, and its Clerk key is a production key.                                               |
+| Demo neighbors   | [`convex/seed.ts`](../convex/seed.ts)                                 | On the board since 2026-12-02. A person with access to the Convex deployment removes them with `seed:clear` and puts them back with `seed:demo`. |
 
 The Vercel build command is `npx convex deploy --cmd 'npm run build'`. It
 runs the build of the app first. If that passes, it pushes the Convex

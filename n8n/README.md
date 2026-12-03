@@ -143,3 +143,4 @@ admin page.
 - n8n answers `422` to a request with `content-type: application/json` and a body that is not JSON. This happens before the workflow runs, so the answer is not `401`.
 - The loan webhook answers `400` to a request with a valid signature and a payload outside the contract, for example an unknown `type`.
 - n8n 2.48.7 runs Code nodes in the internal task runner and logs that this mode is deprecated. Only `LendLoop: loan notifications` has Code nodes.
+- At each start, n8n logs "Failed to start Python task runner in internal mode", because its image has no Python. No LendLoop workflow has Python code, so nothing is missing.
