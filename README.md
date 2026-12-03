@@ -733,9 +733,10 @@ the work, with the reason for each item.
 - **Names are filtered, not reviewed.** The filter refuses a link or an
   address, and a first name of more than three words. Apart from that, a tool
   name is free text that other members see.
-- **A demo neighbor is a script.** It approves every request for a tool that
-  is free. It takes the tool back 10 minutes after that approval, whatever
-  the dates of the loan are. It never asks to borrow.
+- **A demo neighbor is a script.** It approves each request that it can
+  approve, with no thought about who asks. It takes the tool back 10 minutes
+  after that approval, whatever the dates of the loan are. It never asks to
+  borrow.
 - **A member can learn when an approved loan starts, if it has not started.**
   The server accepts a request for earlier dates and refuses a request for
   dates inside the loan. The board shows the return date only.
