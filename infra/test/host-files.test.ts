@@ -1,9 +1,17 @@
 import { createHmac } from "node:crypto";
-import { chmodSync, mkdirSync, mkdtempSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import {
+  chmodSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { hostFile } from "../lib/constants";
+import { hostFile, repositoryDirectory } from "../lib/constants";
 
 /**
  * The files in `host/` run on the instance, where no test runs. These tests
@@ -55,6 +63,22 @@ describe("the Compose file of the host", () => {
     const n8n = service(compose, "n8n");
     expect(n8n).toContain("EXECUTIONS_DATA_SAVE_ON_SUCCESS: none");
     expect(n8n).toContain('N8N_BLOCK_ENV_ACCESS_IN_NODE: "true"');
+  });
+
+  it("gets no workflow that saves a successful execution in spite of that setting", () => {
+    // n8n lets a setting of a workflow win over the setting of the instance.
+    const directory = repositoryDirectory("n8n/workflows");
+    const files = readdirSync(directory).filter((name) => name.endsWith(".json"));
+    expect(files).toHaveLength(3);
+
+    for (const name of files) {
+      const workflow = JSON.parse(readFileSync(path.join(directory, name), "utf8")) as {
+        settings: Record<string, unknown>;
+      };
+      expect(workflow.settings, name).not.toHaveProperty("saveDataSuccessExecution");
+      // A failed execution must stay visible, on the instance and in local development.
+      expect(workflow.settings.saveDataErrorExecution, name).toBe("all");
+    }
   });
 
   it("does not let a CloudWatch outage stop a container", () => {

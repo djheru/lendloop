@@ -6,9 +6,12 @@
 #   path is public. The n8n editor listens on the loopback address of the host,
 #   and a person reaches it through a Session Manager port forward.
 # - The long-running n8n container gets one secret: the key that encrypts the
-#   n8n database. The HMAC secrets and the SMTP password go to the one-shot
-#   init container only, which stores them as encrypted n8n credentials.
-# - Successful executions are not saved. They hold recipient addresses.
+#   credentials in the n8n database. The HMAC secrets and the SMTP password go
+#   to the one-shot init container only, which stores them as encrypted n8n
+#   credentials.
+# - Successful executions are not saved. They hold recipient addresses. A
+#   workflow file must not set `saveDataSuccessExecution`: n8n lets a workflow
+#   setting win over the setting here. A test checks the files.
 # - The images are pinned by digest, and the logs go to CloudWatch.
 #
 # The systemd unit lendloop-n8n.service runs these commands, in this order:
