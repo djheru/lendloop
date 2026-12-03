@@ -1,7 +1,7 @@
 {
   "version": "1.0.0",
-  "gitCommitHash": "4f665cffb1cec38aafa7dd7d3a5d3bc65840daef",
-  "generatedAt": "2026-12-03T05:45:37.417Z",
+  "gitCommitHash": "e617cf38ee2526edaf035ba051e1dfaa92f0d592",
+  "generatedAt": "2026-12-03T07:32:20.656Z",
   "files": {
     ".env.example": {
       "filePath": ".env.example",
@@ -13,14 +13,34 @@
       "totalLines": 31,
       "hasStructuralAnalysis": true
     },
-    ".github/workflows/ci.yml": {
-      "filePath": ".github/workflows/ci.yml",
-      "contentHash": "6dac00b6c84aad31270d792b6e511f401f068906f27244e9ea4ad16ffd7de92b",
+    ".github/dependabot.yml": {
+      "filePath": ".github/dependabot.yml",
+      "contentHash": "9b15019686d39e1b2416846e4d40f7442e688f440833b327ec8d177c2b422a68",
       "functions": [],
       "classes": [],
       "imports": [],
       "exports": [],
-      "totalLines": 75,
+      "totalLines": 119,
+      "hasStructuralAnalysis": true
+    },
+    ".github/workflows/ci.yml": {
+      "filePath": ".github/workflows/ci.yml",
+      "contentHash": "3142e4e826085f16ceca6bcbfc50b2bbf0b0c6aed70ef53b348a95ee28ec6b22",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 117,
+      "hasStructuralAnalysis": true
+    },
+    ".github/workflows/dependency-review.yml": {
+      "filePath": ".github/workflows/dependency-review.yml",
+      "contentHash": "8a5692e752e8fffa08866b01b25746759de364c30f11a2788b49953c8b4c32ed",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 38,
       "hasStructuralAnalysis": true
     },
     ".nvmrc": {
@@ -55,22 +75,22 @@
     },
     "AGENTS.md": {
       "filePath": "AGENTS.md",
-      "contentHash": "51f3d8a8740c3186fe9c03ad26a33e351afbffb48abff55283ee7b6baa07ef1f",
+      "contentHash": "aa50bd57d31a7ee461a3aa49bb16c14fa986c219ff37c7fd9be46bbe71901704",
       "functions": [],
       "classes": [],
       "imports": [],
       "exports": [],
-      "totalLines": 43,
+      "totalLines": 56,
       "hasStructuralAnalysis": true
     },
     "CLAUDE.md": {
       "filePath": "CLAUDE.md",
-      "contentHash": "af5eb2e4d07da5aa99c0da07add21851801776378bdd2163e3c1ff0d1382bf06",
+      "contentHash": "17f510ebf27da769c424b6eb07c7d9020a76d9e9fa0d9502f77a8585f5c96769",
       "functions": [],
       "classes": [],
       "imports": [],
       "exports": [],
-      "totalLines": 33,
+      "totalLines": 46,
       "hasStructuralAnalysis": true
     },
     "LICENSE": {
@@ -85,12 +105,22 @@
     },
     "README.md": {
       "filePath": "README.md",
-      "contentHash": "a9c43f837806d648b074ba45a5bc26ed4ce33b7596fb5b394ebc1e4febd17c6a",
+      "contentHash": "fc8f2188fe0088f2042ecf65537eee3a3756f351de51dcd953476ca3c1863e64",
       "functions": [],
       "classes": [],
       "imports": [],
       "exports": [],
-      "totalLines": 757,
+      "totalLines": 803,
+      "hasStructuralAnalysis": true
+    },
+    "SECURITY.md": {
+      "filePath": "SECURITY.md",
+      "contentHash": "c87d88aaa8c1d9cef41a7381dd480af2d80a4445e98414674c02a86ec5f431ea",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 38,
       "hasStructuralAnalysis": true
     },
     "convex/access.test.ts": {
@@ -3429,42 +3459,42 @@
     },
     "docs/knowledge-graph.md": {
       "filePath": "docs/knowledge-graph.md",
-      "contentHash": "6502b83c97a27418ae636683e3975f6be66807841a7d67da383f43e1dcafb06a",
+      "contentHash": "b9d08e395bafb936127caf7fb6fea995dd60d4b7cc2b7a350c6965238f5ec089",
       "functions": [],
       "classes": [],
       "imports": [],
       "exports": [],
-      "totalLines": 89,
+      "totalLines": 94,
       "hasStructuralAnalysis": true
     },
     "docs/n8n-on-aws.md": {
       "filePath": "docs/n8n-on-aws.md",
-      "contentHash": "c00270b79d65b449c78543dc301a64b400864844ad27a96c24c6e72f0dd8bc79",
+      "contentHash": "d609d5871c5cb3f1cd9af7352fe734d1299142c304f59c077efe093cb6c6bc00",
       "functions": [],
       "classes": [],
       "imports": [],
       "exports": [],
-      "totalLines": 244,
+      "totalLines": 261,
       "hasStructuralAnalysis": true
     },
     "docs/production.md": {
       "filePath": "docs/production.md",
-      "contentHash": "9318d21e44aff40cf2a0cccf8ea9958727b9e1d363226594ef449207f5a8dcd1",
+      "contentHash": "8d1a20778d377017286277e1129d348714948b091ce3e59ce38ce2c10c912951",
       "functions": [],
       "classes": [],
       "imports": [],
       "exports": [],
-      "totalLines": 129,
+      "totalLines": 135,
       "hasStructuralAnalysis": true
     },
     "docs/security.md": {
       "filePath": "docs/security.md",
-      "contentHash": "9dffe763a0800bd8281961038205b448bc04f5f05802a7845395aa102ab58607",
+      "contentHash": "62da02936ad1f949ca5fcbeca735a9678b709b7bc20e488977c2d65135393cf7",
       "functions": [],
       "classes": [],
       "imports": [],
       "exports": [],
-      "totalLines": 203,
+      "totalLines": 248,
       "hasStructuralAnalysis": true
     },
     "e2e/automation.spec.ts": {
@@ -6300,12 +6330,12 @@
     },
     "n8n/README.md": {
       "filePath": "n8n/README.md",
-      "contentHash": "48f51cd3231b75fe30bf60b9cdc807f8d4fb6f63aa0181a53e4169686733a05f",
+      "contentHash": "b66e89c7f781fd8f692eaed526f44ba10d086a8753d5c41a8327086ebbc602b7",
       "functions": [],
       "classes": [],
       "imports": [],
       "exports": [],
-      "totalLines": 146,
+      "totalLines": 147,
       "hasStructuralAnalysis": true
     },
     "n8n/init/export.sh": {
@@ -11704,6 +11734,16 @@
       "imports": [],
       "exports": [],
       "totalLines": 38,
+      "hasStructuralAnalysis": true
+    },
+    "vercel.json": {
+      "filePath": "vercel.json",
+      "contentHash": "ce97fcdea480ead7e132377d3cb36a251e1f4573121c176d4c6580daa4fc227c",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 5,
       "hasStructuralAnalysis": true
     },
     "vitest.config.mts": {
