@@ -9,7 +9,7 @@ reason decides the priority.
 
 | Part                  | Where                                                                 | State                                                                                                                                            |
 | --------------------- | --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Next.js app           | Vercel, on `www.lendloop.app`                                         | Live. Each merge to `main` makes a new deployment. A branch gets no preview deployment.                                                          |
+| Next.js app           | Vercel, on `www.lendloop.app`                                         | Live. Each merge to `main` makes a new deployment. A branch of a pull request gets no preview deployment.                                        |
 | Convex                | A Convex production deployment                                        | Live. The Vercel build command builds the app, and then pushes the functions.                                                                    |
 | Sign-in               | A Clerk production instance, on `clerk.lendloop.app`                  | Live. Sign-up is open to anyone.                                                                                                                 |
 | n8n and email         | AWS: one EC2 instance and Amazon SES, made by the CDK app in `infra/` | Live at `n8n.lendloop.app`, and connected to Convex, since 2026-12-01. See [`n8n-on-aws.md`](n8n-on-aws.md).                                     |
@@ -23,11 +23,17 @@ functions. Keep the Convex deploy key and the Clerk production keys in the
 Production environment of the Vercel project only, and never in `.env.local`:
 the Convex CLI reads a deploy key before every other setting.
 
-[`vercel.json`](../vercel.json) tells Vercel to build for production only.
-A branch or a pull request gets no preview deployment. So the build command,
-which pushes the Convex functions, runs for `main` and for nothing else.
-And `main` changes only through a pull request whose checks passed on the
-same content, with the newest `main` merged in.
+[`vercel.json`](../vercel.json) tells Vercel which branches it deploys: `main`,
+and no branch with a `/` in its name. Each branch of this project has such a
+name, for example `fix/...`, and so does each branch of Dependabot. So a
+pull request gets no preview deployment, and the build command, which pushes
+the Convex functions, runs for `main` only. And `main` changes only through
+a pull request whose checks passed on the same content, with the newest
+`main` merged in.
+
+The rule reads the name of the branch and no environment variable. An
+earlier rule, on 2026-12-03, told Vercel to skip each build unless
+`VERCEL_ENV` was `production`. Vercel then skipped the production build too.
 
 The demo neighbors are there so that a visitor with one account sees a whole
 loan: a demo neighbor answers a request by itself and gets no email. The

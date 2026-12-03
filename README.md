@@ -724,12 +724,12 @@ decisions, are in [`docs/design.md`](docs/design.md).
 
 A demonstration runs at <https://www.lendloop.app>.
 
-| Part          | Where                                | State                                                                                                                                                                           |
-| ------------- | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Next.js app   | Vercel                               | Each merge to `main` deploys. The build command builds the app and then pushes the Convex functions. A branch gets no preview deployment.                                       |
-| Convex        | A production deployment              | Live                                                                                                                                                                            |
-| Sign-in       | A Clerk production instance          | Live. Anyone can sign up.                                                                                                                                                       |
-| n8n and email | AWS: one EC2 instance and Amazon SES | Live at `n8n.lendloop.app`, and connected to Convex, since 2026-12-01. The CDK app in [`infra/`](infra) makes it, and [`docs/n8n-on-aws.md`](docs/n8n-on-aws.md) has the steps. |
+| Part          | Where                                | State                                                                                                                                                                                               |
+| ------------- | ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Next.js app   | Vercel                               | Each merge to `main` deploys. The build command builds the app and then pushes the Convex functions. A branch of a pull request, such as `fix/...` or `dependabot/...`, gets no preview deployment. |
+| Convex        | A production deployment              | Live                                                                                                                                                                                                |
+| Sign-in       | A Clerk production instance          | Live. Anyone can sign up.                                                                                                                                                                           |
+| n8n and email | AWS: one EC2 instance and Amazon SES | Live at `n8n.lendloop.app`, and connected to Convex, since 2026-12-01. The CDK app in [`infra/`](infra) makes it, and [`docs/n8n-on-aws.md`](docs/n8n-on-aws.md) has the steps.                     |
 
 The demonstration is open. A stranger can sign up and list a tool, and the
 name of that tool then shows on the public page.
