@@ -94,6 +94,19 @@ describe("users.ensureCurrent", () => {
     },
   );
 
+  it("does not take a sentence with hyphens from the full name either", async () => {
+    const t = setup();
+    // Clerk builds the full name from the first name and the family name. So
+    // a first name that Convex refuses is also the first word of the full name.
+    const identity = {
+      ...IDENTITIES.sam,
+      name: "Your-account-is-locked Carter",
+      givenName: "Your-account-is-locked",
+    };
+    const user = await t.withIdentity(identity).mutation(api.users.ensureCurrent, {});
+    expect(user.firstName).toBe("Neighbor");
+  });
+
   it("falls back to the fixed name when no part of the Clerk name is usable", async () => {
     const t = setup();
     const identity = {

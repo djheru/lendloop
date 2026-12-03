@@ -95,10 +95,14 @@ const profileFromIdentity = (identity: UserIdentity): Profile => {
 
   // The fallback is a fixed word. It is never built from the email address,
   // which other members must not see.
+  //
+  // The first word of the full name gets the same limits as the given name.
+  // Clerk builds the full name from the given name, so without the word limit
+  // a given name that was refused came back through the full name.
   const name = cleanName(identity.name, NAME_MAX_LENGTH);
   const firstName =
     cleanName(identity.givenName, FIRST_NAME_MAX_LENGTH, FIRST_NAME_MAX_WORDS) ??
-    cleanName(name === null ? undefined : firstWord(name), FIRST_NAME_MAX_LENGTH) ??
+    cleanName(name === null ? undefined : firstWord(name), FIRST_NAME_MAX_LENGTH, FIRST_NAME_MAX_WORDS) ??
     FALLBACK_NAME;
   return { email, name: name ?? firstName, firstName };
 };
