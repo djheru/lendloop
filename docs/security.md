@@ -125,6 +125,51 @@ words can pass as a first name.
   one that the app does not use. An override exists for a deployment that
   holds no real data. It does not change the rule for the Clerk key.
 
+### The repository
+
+These rules are settings of the GitHub repository and files in
+[`.github/`](../.github). They are on since 2026-12-03.
+
+- `main` takes a change only through a pull request. A ruleset refuses a
+  direct push, a force push, and the deletion of the branch. Nobody is on
+  its bypass list, and that includes the owner. A merge to `main` is the
+  only thing that deploys, so the ruleset is the gate before production.
+- A pull request merges when four jobs pass on a branch that has the newest
+  `main`: the unit tests with the format, lint, and type checks, a build of
+  the app, the checks of `infra/`, and a review of the dependencies that the
+  pull request changes. CodeQL must also have read the pull request, with no
+  alert of high severity. Each open review thread must be resolved.
+- No workflow uses a secret, and the token of each job can only read the
+  repository. A pull request from a fork runs the same checks and can take
+  nothing. A person approves each run for a contributor from outside.
+- Each action in a workflow is pinned to a commit, because a tag can move to
+  other code. The repository runs only actions that GitHub makes.
+- Vercel builds for production only, which [`vercel.json`](../vercel.json)
+  sets. Code that is not on `main` never runs the build command, and that
+  command is what pushes the Convex functions.
+- GitHub scans the repository for secrets of the formats that it knows, and
+  refuses a push that contains one.
+- Dependabot reports a known vulnerability in a package of either lockfile
+  and opens a pull request with the fix. It also opens pull requests for
+  new versions, each Monday. A new version waits 7 days first, and a major
+  version waits 14 days, so a release that its authors take back does not
+  arrive here. Nothing merges by itself.
+- [`SECURITY.md`](../SECURITY.md) says how to report a vulnerability in
+  private.
+
+Where these rules stop:
+
+- The end-to-end tests are not among the checks. They need Clerk keys and a
+  Convex deployment.
+- A pull request needs no approval from a second person, because one person
+  maintains the project.
+- The owner can turn the ruleset off in the settings of the repository.
+- Dependabot does not update n8n. Both Compose files name the n8n image in
+  one field that the services refer to, and Dependabot cannot write that
+  line. [`n8n-on-aws.md`](n8n-on-aws.md#operate) says how to change it.
+- A merge of an update for `infra/` or for the Compose file of the host
+  changes nothing on AWS. That needs `npx cdk deploy`.
+
 ### Demo neighbors
 
 The seed in [`convex/seed.ts`](../convex/seed.ts) puts three demo neighbors

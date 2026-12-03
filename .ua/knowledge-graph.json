@@ -26,8 +26,8 @@
       "AWS CDK"
     ],
     "description": "LendLoop is a neighborhood tool-lending board where neighbors list tools, request loans from each other, and get notifications and overdue reminders from automated workflows.",
-    "analyzedAt": "2026-12-03T06:51:34.278Z",
-    "gitCommitHash": "45c6e42a4d0a43d69244b2ddd0cfeb5fb2ba98c6"
+    "analyzedAt": "2026-12-03T07:32:20.000Z",
+    "gitCommitHash": "e617cf38ee2526edaf035ba051e1dfaa92f0d592"
   },
   "nodes": [
     {
@@ -4709,16 +4709,18 @@
       "type": "pipeline",
       "name": "ci.yml",
       "filePath": ".github/workflows/ci.yml",
-      "summary": "GitHub Actions workflow with two jobs that runs on each push to `main` and on each pull request. The `check` job runs the `format:check`, `lint`, `type-check`, and `test` scripts of the root package. The `infra` job runs the type check, the unit tests, and a strict `cdk synth` with the example settings in `infra/`; no job runs the Playwright end-to-end tests.",
+      "summary": "GitHub Actions workflow with three jobs that runs on each pull request and on each push to `main`. The `check` job runs the `format:check`, `lint`, `type-check`, and `test` scripts of the root package. The `build` job runs `npm run build` with placeholder settings and no secret. The `infra` job runs the type check, the unit tests, and a strict `cdk synth` with the example settings in `infra/`. Each action is pinned to a commit, and the ruleset of `main` requires each job by its name; no job runs the Playwright end-to-end tests.",
       "tags": [
         "ci-cd",
         "github-actions",
         "quality-gate",
         "testing",
-        "aws-cdk"
+        "aws-cdk",
+        "build",
+        "supply-chain"
       ],
       "complexity": "moderate",
-      "languageNotes": "`concurrency` with `cancel-in-progress: true` cancels an older run on the same ref. `permissions: contents: read` gives the job token read-only access to the repository. `defaults.run.working-directory` starts each `run` step of the `infra` job in `infra/`."
+      "languageNotes": "`concurrency` with `cancel-in-progress: true` cancels an older run on the same ref. `permissions: contents: read` gives the job token read-only access to the repository. `defaults.run.working-directory` starts each `run` step of the `infra` job in `infra/`. `uses: owner/action@<commit> # vX.Y.Z` pins an action to a commit, which a moved tag cannot change. `persist-credentials: false` keeps the job token out of the Git settings of the checkout."
     },
     {
       "id": "config:.prettierrc.json",
@@ -4739,14 +4741,15 @@
       "type": "document",
       "name": "AGENTS.md",
       "filePath": "AGENTS.md",
-      "summary": "Instructions for AI coding agents, in three blocks. A block that `next dev` generates warns that this Next.js version has breaking changes and says to read the bundled Next.js docs first. A Convex block says to read the generated Convex guidelines before any work on Convex code. A knowledge graph block says what to do after an update of the graph in `.ua/`: run `npm run graph:finish`, then commit `.ua/` as a separate commit.",
+      "summary": "Instructions for AI coding agents, in four blocks. A block that `next dev` generates warns that this Next.js version has breaking changes and says to read the bundled Next.js docs first. A Convex block says to read the generated Convex guidelines before any work on Convex code. A knowledge graph block says what to do after an update of the graph in `.ua/`: run `npm run graph:finish`, then commit `.ua/` as a separate commit. The last block says that `main` takes a change only through a pull request, and that a merge deploys to production.",
       "tags": [
         "documentation",
         "ai-agent-instructions",
         "nextjs",
         "convex",
         "development",
-        "knowledge-graph"
+        "knowledge-graph",
+        "pull-requests"
       ],
       "complexity": "simple"
     },
@@ -4755,13 +4758,14 @@
       "type": "document",
       "name": "CLAUDE.md",
       "filePath": "CLAUDE.md",
-      "summary": "Instructions for Claude Code, in two blocks. The Convex block says to read the generated Convex guidelines before any work on Convex code, and to install the Convex agent skills with `npx convex ai-files install`. A knowledge graph block says what to do after an update of the graph in `.ua/`: run `npm run graph:finish`, then commit `.ua/` as a separate commit.",
+      "summary": "Instructions for Claude Code, in three blocks. The Convex block says to read the generated Convex guidelines before any work on Convex code, and to install the Convex agent skills with `npx convex ai-files install`. A knowledge graph block says what to do after an update of the graph in `.ua/`: run `npm run graph:finish`, then commit `.ua/` as a separate commit. The last block says that `main` takes a change only through a pull request, and that a merge deploys to production.",
       "tags": [
         "documentation",
         "ai-agent-instructions",
         "convex",
         "development",
-        "knowledge-graph"
+        "knowledge-graph",
+        "pull-requests"
       ],
       "complexity": "simple"
     },
@@ -6834,7 +6838,7 @@
       "type": "document",
       "name": "README.md",
       "filePath": "README.md",
-      "summary": "Project overview and operator guide for LendLoop. It maps each requirement of the brief to its source file, gives the local setup steps, describes the demo neighbors of the seed, and explains the tests and what was verified for the app and for the CDK package in `infra/`, the architecture, access control, the n8n automation, the security and data decisions, and the known limits. The Deployment section describes the demonstration on Vercel, Convex, and Clerk, with n8n and email on AWS (one EC2 instance and Amazon SES), and the document links to the detail documents.",
+      "summary": "Project overview and operator guide for LendLoop. It maps each requirement of the brief to its source file, gives the local setup steps, describes the demo neighbors of the seed, and explains the tests and what was verified for the app and for the CDK package in `infra/`, the architecture, access control, the n8n automation, the security and data decisions, and the known limits. The Deployment section describes the demonstration on Vercel, Convex, and Clerk, with n8n and email on AWS (one EC2 instance and Amazon SES), and the document links to the detail documents. The Tests section also lists the checks that a pull request must pass before a merge to `main`, and a merge is the only thing that deploys.",
       "tags": [
         "documentation",
         "entry-point",
@@ -6879,7 +6883,7 @@
       "type": "document",
       "name": "knowledge-graph.md",
       "filePath": "docs/knowledge-graph.md",
-      "summary": "Guide to the knowledge graph in `.ua/` and its local viewer. It says how to open the viewer with `/understand-dashboard`, how to use the tour, the layers, the search, and the path finder, and how the graph stays current: the plugin's auto-update, then `npm run graph:finish` and a separate commit of `.ua/`.",
+      "summary": "Guide to the knowledge graph in `.ua/` and its local viewer. It says how to open the viewer with `/understand-dashboard`, how to use the tour, the layers, the search, and the path finder, and how the graph stays current: the plugin's auto-update, then `npm run graph:finish` and a separate commit of `.ua/`. The commit of `.ua/` goes into the pull request of the change, and the pull request merges with a merge commit.",
       "tags": [
         "documentation",
         "knowledge-graph",
@@ -6893,7 +6897,7 @@
       "type": "document",
       "name": "production.md",
       "filePath": "docs/production.md",
-      "summary": "Production notes for LendLoop. It describes the demonstration deployment that runs today: the app on Vercel, Convex, Clerk, and n8n with email on AWS (one EC2 instance and Amazon SES, made by the CDK app in `infra/`), and the demo neighbors that an operator can put on the board. It lists what the AWS stack already does, and then the changes to make before real neighbors use it, each with its reason: hosting and identity, users and data, n8n, email, security, scale, and operations. It ends with the design choices to keep.",
+      "summary": "Production notes for LendLoop. It describes the demonstration deployment that runs today: the app on Vercel, Convex, Clerk, and n8n with email on AWS (one EC2 instance and Amazon SES, made by the CDK app in `infra/`), the checks that GitHub runs before a merge to `main`, and the demo neighbors that an operator can put on the board. It lists what the AWS stack already does, and then the changes to make before real neighbors use it, each with its reason: hosting and identity, users and data, n8n, email, security, scale, and operations. It ends with the design choices to keep.",
       "tags": [
         "documentation",
         "production-readiness",
@@ -6908,7 +6912,7 @@
       "type": "document",
       "name": "security.md",
       "filePath": "docs/security.md",
-      "summary": "The full list of the security decisions and the data minimization decisions of LendLoop, with the point where each rule stops. It covers authentication and authorization, the signed integration between Convex and n8n, the limits on text from members, the caps and the rate limit, secrets, the browser headers, the safeguards of the end-to-end tests, the rules for the demo neighbors, and the fields that each audience gets.",
+      "summary": "The full list of the security decisions and the data minimization decisions of LendLoop, with the point where each rule stops. It covers authentication and authorization, the signed integration between Convex and n8n, the limits on text from members, the caps and the rate limit, secrets, the browser headers, the safeguards of the end-to-end tests, the rules of the GitHub repository (a pull request with required checks for each change of `main`, pinned actions, secret scanning, and Dependabot), the rules for the demo neighbors, and the fields that each audience gets.",
       "tags": [
         "documentation",
         "security",
@@ -8372,7 +8376,7 @@
       "type": "document",
       "name": "n8n-on-aws.md",
       "filePath": "docs/n8n-on-aws.md",
-      "summary": "Deployment and operations guide for the AWS CDK app in `infra/`, which runs the LendLoop n8n workflows on one EC2 instance behind Caddy with HTTPS and sends email through Amazon SES. It lists what the stack makes and what it costs, gives the five steps (settings, deploy, connect n8n to Convex, Amazon SES sending, checks), and explains how to operate, replace, and remove the instance. It ends with the decisions and limits, for example one instance with no load balancer, no backup, and no scheduled secret rotation.",
+      "summary": "Deployment and operations guide for the AWS CDK app in `infra/`, which runs the LendLoop n8n workflows on one EC2 instance behind Caddy with HTTPS and sends email through Amazon SES. It lists what the stack makes and what it costs, gives the five steps (settings, deploy, connect n8n to Convex, Amazon SES sending, checks), and explains how to operate the instance, update a container image, and replace or remove the instance. It ends with the decisions and limits, for example one instance with no load balancer, no backup, and no scheduled secret rotation.",
       "tags": [
         "documentation",
         "deployment",
@@ -8690,6 +8694,67 @@
         94,
         101
       ]
+    },
+    {
+      "id": "pipeline:.github/workflows/dependency-review.yml",
+      "type": "pipeline",
+      "name": "dependency-review.yml",
+      "filePath": ".github/workflows/dependency-review.yml",
+      "summary": "GitHub Actions workflow with one job that runs on each pull request. It compares the dependencies of the pull request with those of its base branch, for both lockfiles, and fails if the pull request brings in a package version with a known vulnerability of moderate severity or higher that is not a development dependency. It needs no secret, and the ruleset of `main` requires the job by its name.",
+      "tags": [
+        "ci-cd",
+        "github-actions",
+        "quality-gate",
+        "security",
+        "dependencies"
+      ],
+      "complexity": "simple",
+      "languageNotes": "`fail-on-severity` sets the lowest severity that fails the job. `fail-on-scopes: runtime` leaves development dependencies out of that rule: the run lists them and does not fail for them."
+    },
+    {
+      "id": "config:.github/dependabot.yml",
+      "type": "config",
+      "name": "dependabot.yml",
+      "filePath": ".github/dependabot.yml",
+      "summary": "Dependabot settings with four update entries: the npm packages of the app, the npm packages of the CDK app in `infra/`, the actions of the workflows, and the container images of the two Compose files. The npm and action entries run each Monday, and the image entry runs each month. Minor and patch updates come in one pull request for each entry, a major update comes alone, and a new version waits 7 days (a major npm version 14 days) before Dependabot proposes it. The n8n image is ignored, because Dependabot cannot write the YAML anchor that names it.",
+      "tags": [
+        "configuration",
+        "dependabot",
+        "dependencies",
+        "security",
+        "automation"
+      ],
+      "complexity": "moderate",
+      "languageNotes": "`groups` with `update-types` puts the minor and patch updates of one entry into one pull request. `cooldown` makes a new release wait before Dependabot proposes it, and it does not apply to a security fix. `directories` applies one entry to several folders."
+    },
+    {
+      "id": "config:vercel.json",
+      "type": "config",
+      "name": "vercel.json",
+      "filePath": "vercel.json",
+      "summary": "Vercel project settings with one rule: `ignoreCommand` stops a build unless `VERCEL_ENV` is `production`. A branch or a pull request therefore gets no preview deployment, and the build command, which pushes the Convex functions, runs for `main` only.",
+      "tags": [
+        "configuration",
+        "deployment",
+        "vercel",
+        "quality-gate"
+      ],
+      "complexity": "simple",
+      "languageNotes": "Vercel runs `ignoreCommand` before the install step. Exit code 0 skips the build, and exit code 1 lets it continue."
+    },
+    {
+      "id": "document:SECURITY.md",
+      "type": "document",
+      "name": "SECURITY.md",
+      "filePath": "SECURITY.md",
+      "summary": "Security policy of the repository. It says how to report a vulnerability in private through the advisories of GitHub, what the one maintainer does with a report, what is in scope (the code and the demonstration at `www.lendloop.app`), the rules for a test on the demonstration, and where the known limits are written down.",
+      "tags": [
+        "documentation",
+        "security",
+        "vulnerability-reporting",
+        "policy"
+      ],
+      "complexity": "simple"
     }
   ],
   "edges": [
@@ -23918,6 +23983,160 @@
       "type": "documents",
       "direction": "forward",
       "weight": 0.5
+    },
+    {
+      "source": "pipeline:.github/workflows/ci.yml",
+      "target": "file:next.config.ts",
+      "type": "depends_on",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "pipeline:.github/workflows/dependency-review.yml",
+      "target": "config:package.json",
+      "type": "depends_on",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "pipeline:.github/workflows/dependency-review.yml",
+      "target": "config:infra/package.json",
+      "type": "depends_on",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "config:.github/dependabot.yml",
+      "target": "config:package.json",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "config:.github/dependabot.yml",
+      "target": "config:infra/package.json",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "config:.github/dependabot.yml",
+      "target": "pipeline:.github/workflows/ci.yml",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "config:.github/dependabot.yml",
+      "target": "pipeline:.github/workflows/dependency-review.yml",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "config:.github/dependabot.yml",
+      "target": "service:docker-compose.yml",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "config:.github/dependabot.yml",
+      "target": "service:infra/host/docker-compose.yml",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "config:vercel.json",
+      "target": "config:package.json",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:SECURITY.md",
+      "target": "document:docs/security.md",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:SECURITY.md",
+      "target": "document:docs/production.md",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:README.md",
+      "target": "config:.github/dependabot.yml",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:README.md",
+      "target": "pipeline:.github/workflows/dependency-review.yml",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:README.md",
+      "target": "document:SECURITY.md",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:docs/security.md",
+      "target": "pipeline:.github/workflows/ci.yml",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:docs/security.md",
+      "target": "pipeline:.github/workflows/dependency-review.yml",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:docs/security.md",
+      "target": "config:.github/dependabot.yml",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:docs/security.md",
+      "target": "config:vercel.json",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:docs/security.md",
+      "target": "document:SECURITY.md",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:docs/production.md",
+      "target": "config:vercel.json",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:docs/n8n-on-aws.md",
+      "target": "config:.github/dependabot.yml",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
     }
   ],
   "layers": [
@@ -24173,7 +24392,7 @@
     {
       "id": "layer:config",
       "name": "Configuration, Tooling & CI",
-      "description": "Repository and platform settings: the npm manifests, the TypeScript, ESLint, Prettier, Next.js, Vitest, and Playwright configs, the Convex app and auth config, the env templates, the CDK settings of `infra/`, the CI workflow, and the setup scripts that connect Clerk and n8n to Convex in development, with the guard that stops them for a production target.",
+      "description": "Repository and platform settings: the npm manifests, the TypeScript, ESLint, Prettier, Next.js, Vitest, and Playwright configs, the Convex app and auth config, the env templates, the CDK settings of `infra/`, the two workflows that check a pull request, the Dependabot settings, the rule that lets Vercel build for production only, and the setup scripts that connect Clerk and n8n to Convex in development, with the guard that stops them for a production target.",
       "nodeIds": [
         "config:.env.example",
         "pipeline:.github/workflows/ci.yml",
@@ -24197,13 +24416,16 @@
         "config:infra/package.json",
         "config:infra/tsconfig.json",
         "config:infra/deployment.example.json",
-        "file:scripts/support/deployment-target.mts"
+        "file:scripts/support/deployment-target.mts",
+        "pipeline:.github/workflows/dependency-review.yml",
+        "config:.github/dependabot.yml",
+        "config:vercel.json"
       ]
     },
     {
       "id": "layer:documentation",
       "name": "Documentation",
-      "description": "The README, the Convex-to-n8n automation contract, the design and production notes, the guide to n8n on AWS, the environment variable reference, the security decisions, the knowledge-graph guide, the n8n operator notes, the instruction files for AI coding agents, and the MIT license.",
+      "description": "The README, the Convex-to-n8n automation contract, the design and production notes, the guide to n8n on AWS, the environment variable reference, the security decisions, the security policy, the knowledge-graph guide, the n8n operator notes, the instruction files for AI coding agents, and the MIT license.",
       "nodeIds": [
         "document:AGENTS.md",
         "document:CLAUDE.md",
@@ -24216,7 +24438,8 @@
         "document:docs/environment.md",
         "document:docs/knowledge-graph.md",
         "document:docs/security.md",
-        "document:docs/n8n-on-aws.md"
+        "document:docs/n8n-on-aws.md",
+        "document:SECURITY.md"
       ]
     }
   ],
@@ -24412,13 +24635,15 @@
     {
       "order": 16,
       "title": "Quality Gates and Production",
-      "description": "The tests from the earlier steps run under two tools. `vitest.config.mts` defines three projects, one for each runtime (`convex` in the edge runtime with `convex-test`, `shared` in Node.js, `ui` in jsdom), and it fails the run below 100% coverage of `convex/`, `shared/`, `src/lib/`, and `src/components/`. `ci.yml` runs the format check, the lint (with the raw-builder rule from Step 5), the type check, and these unit tests on each push to `main` and on each pull request; the Playwright specs need Clerk keys and a Convex deployment, so they do not run in CI, and `playwright.config.ts` runs them against the real Next.js, Clerk, and Convex stack on a developer machine. It refuses any other target before a server starts, with the checks in `e2e/support/target.ts`. A second job in `ci.yml` type-checks and tests `infra/` and synthesizes the stack from Step 15 with the example settings. `docs/production.md` says what the demonstration deployment runs today, lists the changes to make before real use, each with its reason, and ends with the design choices to keep.",
+      "description": "The tests from the earlier steps run under two tools. `vitest.config.mts` defines three projects, one for each runtime (`convex` in the edge runtime with `convex-test`, `shared` in Node.js, `ui` in jsdom), and it fails the run below 100% coverage of `convex/`, `shared/`, `src/lib/`, and `src/components/`. `ci.yml` runs the format check, the lint (with the raw-builder rule from Step 5), the type check, and these unit tests on each pull request and on each push to `main`. A second job builds the app with placeholder settings, and a third job type-checks and tests `infra/` and synthesizes the stack from Step 15 with the example settings. `dependency-review.yml` fails a pull request that brings in a package version with a known vulnerability. A ruleset of the GitHub repository lets `main` change only through a pull request on which these jobs and CodeQL pass, and `vercel.json` lets Vercel build for `main` only, so the checks are the gate before production. The Playwright specs need Clerk keys and a Convex deployment, so they do not run in CI, and `playwright.config.ts` runs them against the real Next.js, Clerk, and Convex stack on a developer machine. It refuses any other target before a server starts, with the checks in `e2e/support/target.ts`. `docs/production.md` says what the demonstration deployment runs today, lists the changes to make before real use, each with its reason, and ends with the design choices to keep.",
       "nodeIds": [
         "file:vitest.config.mts",
         "pipeline:.github/workflows/ci.yml",
         "file:playwright.config.ts",
         "document:docs/production.md",
-        "file:e2e/support/target.ts"
+        "file:e2e/support/target.ts",
+        "pipeline:.github/workflows/dependency-review.yml",
+        "config:vercel.json"
       ],
       "languageLesson": "A Vitest `projects` array runs several configurations in one command, each with its own `environment`. The Convex tests use `edge-runtime` because the Convex runtime is not Node.js. In the GitHub Actions workflow, `concurrency` with `cancel-in-progress: true` stops an older run of the same branch when a new push arrives."
     }

@@ -1,0 +1,118 @@
+# Dependabot opens pull requests for new versions and for security fixes.
+# Reference: https://docs.github.com/en/code-security/dependabot/working-with-dependabot/dependabot-options-reference
+#
+# The rules of this file:
+#
+# - Minor and patch updates of one package come in one pull request for each
+#   schedule. A major update gets a pull request of its own, so that it gets a
+#   decision of its own. Packages that must have the same version get one
+#   pull request for a major update.
+# - A new version waits before Dependabot proposes it. A release that its
+#   authors take back in the first days does not reach this repository. The
+#   wait does not apply to a security fix.
+# - Nothing merges by itself. A merge to `main` deploys the app.
+version: 2
+
+updates:
+  # The app.
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "08:00"
+      timezone: America/Phoenix
+    cooldown:
+      default-days: 7
+      semver-major-days: 14
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "chore(deps)"
+    groups:
+      app-minor-and-patch:
+        applies-to: version-updates
+        update-types: [minor, patch]
+      # package.json pins each of these pairs to one exact version.
+      next-major:
+        applies-to: version-updates
+        patterns: ["next", "eslint-config-next"]
+        update-types: [major]
+      react-major:
+        applies-to: version-updates
+        patterns: ["react", "react-dom", "@types/react", "@types/react-dom"]
+        update-types: [major]
+      tailwind-major:
+        applies-to: version-updates
+        patterns: ["tailwindcss", "@tailwindcss/*"]
+        update-types: [major]
+    ignore:
+      # The Node.js types follow the Node.js version in .nvmrc.
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
+
+  # The AWS CDK app. A merge does not change the stack on AWS: that needs
+  # `npx cdk deploy`. Look at `npx cdk diff --method=template` before it.
+  - package-ecosystem: npm
+    directory: /infra
+    schedule:
+      interval: weekly
+      day: monday
+      time: "08:00"
+      timezone: America/Phoenix
+    cooldown:
+      default-days: 7
+      semver-major-days: 14
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "chore(deps)"
+    groups:
+      infra-minor-and-patch:
+        applies-to: version-updates
+        update-types: [minor, patch]
+    ignore:
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
+
+  # The actions of the workflows. Each one is pinned to a commit, and
+  # Dependabot changes the commit and the version comment together.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "08:00"
+      timezone: America/Phoenix
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: "chore(ci)"
+    groups:
+      actions:
+        applies-to: version-updates
+        patterns: ["*"]
+
+  # Mailpit for local development, and Caddy on the AWS host.
+  #
+  # n8n is not here. Both Compose files name the n8n image one time, in the
+  # field `x-n8n-image`, and each service refers to that field. Dependabot
+  # finds the image through the reference, and it cannot write the line that
+  # holds the name, so its update fails. Change n8n by hand, in both files in
+  # one commit. See docs/n8n-on-aws.md.
+  - package-ecosystem: docker-compose
+    directories:
+      - /
+      - /infra/host
+    schedule:
+      interval: monthly
+      time: "08:00"
+      timezone: America/Phoenix
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: "chore(deps)"
+    groups:
+      containers:
+        applies-to: version-updates
+        patterns: ["*"]
+    ignore:
+      - dependency-name: "n8nio/n8n"

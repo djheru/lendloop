@@ -177,6 +177,23 @@ is in the metadata of the instance, and that view leaves metadata out.
 `npx cdk diff --method=template` shows it, and `npx cdk deploy` applies it
 without a new instance.
 
+**Update an image.** The host Compose file pins each image with a tag and a
+digest. Dependabot opens a pull request each month for a new version of
+Caddy, and it changes the tag and the digest together. The merge changes the
+repository only. Run `npx cdk deploy` afterwards, as for a workflow.
+
+Dependabot does not update n8n. Both Compose files name the n8n image one
+time, in the field `x-n8n-image`, and Dependabot cannot write that line.
+Change it in both files in one commit: the tag in
+[`docker-compose.yml`](../docker-compose.yml), and the tag with the digest
+in [`infra/host/docker-compose.yml`](../infra/host/docker-compose.yml).
+`docker buildx imagetools inspect n8nio/n8n:<version>` prints the digest.
+Run the end-to-end tests with the local stack before you deploy.
+
+The same is true for a pull request that updates the packages of `infra/`:
+the merge does not change the stack. Look at `npx cdk diff --method=template`,
+and then run `npx cdk deploy`.
+
 **Restart n8n.** On the instance: `sudo systemctl restart lendloop-n8n`.
 
 **Replace the instance.** Set or change `amiId` in the settings, and deploy.

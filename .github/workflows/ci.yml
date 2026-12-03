@@ -1,5 +1,13 @@
 name: CI
 
+# These jobs need no secret, so they are safe for a pull request from a fork.
+#
+# Each action is pinned to a commit. A tag can move to other code, and a
+# commit cannot. The comment names the release. Dependabot updates both.
+#
+# The ruleset of `main` requires every job of this file. If you change the
+# `name` of a job, change the ruleset too, or no pull request can merge.
+
 on:
   push:
     branches: [main]
@@ -18,9 +26,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .nvmrc
           cache: npm
@@ -40,6 +50,36 @@ jobs:
       - name: Run unit tests with coverage
         run: npm test
 
+  build:
+    name: App build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci
+
+      # The build reads the Convex address and the Clerk publishable key, and it
+      # calls neither service. Both values here are placeholders that name no
+      # real deployment. A Clerk publishable key is `pk_test_` and the encoded
+      # host name of the Clerk instance, so the step makes one from a name
+      # that cannot exist.
+      - name: Build the app with placeholder settings
+        env:
+          NEXT_PUBLIC_CONVEX_URL: https://build-check.convex.cloud
+          NEXT_TELEMETRY_DISABLED: "1"
+        run: |
+          NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY="pk_test_$(printf 'build-check.clerk.accounts.dev$' | base64)"
+          export NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY
+          npm run build
+
   infra:
     name: Infrastructure types, tests, synthesis
     runs-on: ubuntu-latest
@@ -48,9 +88,11 @@ jobs:
       run:
         working-directory: infra
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .nvmrc
           cache: npm

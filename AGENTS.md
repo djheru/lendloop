@@ -40,3 +40,16 @@ or at the start of a session), do these steps:
    source changes.
 
 <!-- knowledge-graph-end -->
+
+<!-- pull-request-rules-start -->
+
+## Changes go through a pull request
+
+`main` takes no direct push. Work on a branch, open a pull request, and wait
+for the checks. The README section "Checks on a pull request" lists them. Put
+the commit that updates `.ua/` into the same pull request.
+
+A merge to `main` deploys the app to production. Ask the owner before you
+merge.
+
+<!-- pull-request-rules-end -->
