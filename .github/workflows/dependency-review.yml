@@ -1,0 +1,37 @@
+name: Dependency review
+
+# Compares the dependencies of a pull request with those of its base branch.
+# It fails if the pull request adds or changes a package that has a known
+# vulnerability of moderate severity or higher and that the app uses at run
+# time. A vulnerable package that only the tooling uses is in the summary of
+# the run and does not fail it.
+#
+# It reads both lockfiles, the one of the app and the one of `infra/`. It
+# needs no secret, so it is safe for a pull request from a fork.
+#
+# The ruleset of `main` requires this job by its `name`.
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dependency-review-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  review:
+    name: Dependency review
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
+        with:
+          fail-on-severity: moderate
+          fail-on-scopes: runtime
