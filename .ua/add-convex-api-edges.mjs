@@ -12,6 +12,9 @@
 // exports the function. It never removes or changes an edge that is present.
 // A second run adds nothing.
 //
+// A reference on a comment line names a function. It is not a call, so the
+// script does not read it.
+//
 // Usage:
 //   node .ua/add-convex-api-edges.mjs <graph.json | batch directory> [project root] [--dry-run]
 //
@@ -31,6 +34,8 @@ const OBJECT_REFERENCE_PATTERN = /(?<![\w$.])(api|internal)((?:\.[A-Za-z_$][\w$]
 // `"users:setRole"`, `"automation/dispatch:deliver"`: the form `npx convex run` takes.
 const STRING_REFERENCE_PATTERN = /["'`]([a-z]\w*(?:\/[a-z]\w*)*):([A-Za-z_]\w*)["'`]/g;
 const TYPEOF_PREFIX_PATTERN = /\btypeof\s+$/;
+// A line of a `//` comment, or a line of a block comment: `/**`, ` * text`, ` */`.
+const COMMENT_LINE_PATTERN = /^\s*(?:\/\/|\/\*|\*)/;
 const JSON_INDENT = 2;
 const WEIGHTS = { calls: 0.8, depends_on: 0.6 };
 
@@ -90,6 +95,11 @@ const resolveSegments = (segments) => {
 
 const lineOf = (source, index) => source.slice(0, index).split("\n").length;
 
+const isOnCommentLine = (source, index) => {
+  const lineStart = source.lastIndexOf("\n", index - 1) + 1;
+  return COMMENT_LINE_PATTERN.test(source.slice(lineStart, index));
+};
+
 const importedNames = (source) => {
   const names = new Set();
   for (const match of source.matchAll(GENERATED_IMPORT_PATTERN)) {
@@ -105,13 +115,14 @@ const findReferences = (filePath, source) => {
   const references = [];
   const names = importedNames(source);
   for (const match of source.matchAll(OBJECT_REFERENCE_PATTERN)) {
-    if (!names.has(match[1])) continue;
+    if (!names.has(match[1]) || isOnCommentLine(source, match.index)) continue;
     const resolved = resolveSegments(match[2].split(".").filter(Boolean));
     if (!resolved) continue;
     const typeOnly = TYPEOF_PREFIX_PATTERN.test(source.slice(0, match.index));
     references.push({ ...resolved, typeOnly, form: match[0], line: lineOf(source, match.index) });
   }
   for (const match of source.matchAll(STRING_REFERENCE_PATTERN)) {
+    if (isOnCommentLine(source, match.index)) continue;
     const resolved = resolveSegments([...match[1].split("/"), match[2]]);
     if (resolved?.verified) references.push({ ...resolved, form: match[0], line: lineOf(source, match.index) });
   }

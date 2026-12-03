@@ -26,8 +26,8 @@
       "AWS CDK"
     ],
     "description": "LendLoop is a neighborhood tool-lending board where neighbors list tools, request loans from each other, and get notifications and overdue reminders from automated workflows.",
-    "analyzedAt": "2026-12-02T06:52:09.750Z",
-    "gitCommitHash": "be4da14ce6fd8643e7ca467923712e7c11c8cdcd"
+    "analyzedAt": "2026-12-03T05:45:28.951Z",
+    "gitCommitHash": "4f665cffb1cec38aafa7dd7d3a5d3bc65840daef"
   },
   "nodes": [
     {
@@ -1702,7 +1702,7 @@
       "type": "file",
       "name": "dispatch.ts",
       "filePath": "convex/automation/dispatch.ts",
-      "summary": "Outbox worker that delivers queued loan-event notifications to n8n as HMAC-signed webhooks. It builds the payload at send time, refuses an unsafe `N8N_WEBHOOK_URL` and a redirect, schedules backoff retries up to five attempts, marks the row `undeliverable` after the last one, and sweeps events that lost their delivery run.",
+      "summary": "Outbox worker that delivers queued loan-event notifications to n8n as HMAC-signed webhooks. It builds the payload at send time, refuses an unsafe `N8N_WEBHOOK_URL` and a redirect, schedules backoff retries up to five attempts, marks the row `undeliverable` after the last one, and sweeps events that lost their delivery run. `getJob` answers `invalid` for a row whose recipient is a demo neighbor, so no email goes to an address that does not exist.",
       "tags": [
         "outbox",
         "webhook",
@@ -1751,7 +1751,7 @@
       "type": "file",
       "name": "inbound.ts",
       "filePath": "convex/automation/inbound.ts",
-      "summary": "Internal mutations behind the n8n HTTP API. They prepare the overdue-loan reminders of the day with stable random keys, apply a delivery report (`claimed`, `sent`, `failed`) to the notification ledger with replay-safe ordering, and record a failed n8n execution one time only.",
+      "summary": "Internal mutations behind the n8n HTTP API. They prepare the overdue-loan reminders of the day with stable random keys, apply a delivery report (`claimed`, `sent`, `failed`) to the notification ledger with replay-safe ordering, and record a failed n8n execution one time only. `prepareReminders` leaves out a loan whose borrower is a demo neighbor, because a demo neighbor has no mailbox.",
       "tags": [
         "convex-internal",
         "notifications",
@@ -1883,8 +1883,8 @@
       "name": "backoffMs",
       "filePath": "convex/automation/dispatch.ts",
       "lineRange": [
-        40,
-        41
+        41,
+        42
       ],
       "summary": "Returns the wait before the next delivery attempt: 30 seconds, multiplied by four for each earlier failure (30 s, 2 min, 8 min, 32 min).",
       "tags": [
@@ -1900,15 +1900,16 @@
       "name": "getJob",
       "filePath": "convex/automation/dispatch.ts",
       "lineRange": [
-        74,
-        109
+        75,
+        115
       ],
-      "summary": "Internal query that builds the webhook payload for one queued loan-event notification from current loan and user data. It answers `skip` or `invalid` when nothing can be sent.",
+      "summary": "Internal query that builds the webhook payload for one queued loan-event notification from current loan and user data. It answers `skip` when the row is not queued or is an overdue reminder, and `invalid` when the loan or the recipient no longer exists or the recipient is a demo neighbor. The demo neighbor check stops a row that an older version recorded, when an admin or the sweep sends it again.",
       "tags": [
         "convex-internal",
         "query",
         "outbox",
-        "payload"
+        "payload",
+        "demo-neighbors"
       ],
       "complexity": "moderate"
     },
@@ -1918,8 +1919,8 @@
       "name": "markDispatched",
       "filePath": "convex/automation/dispatch.ts",
       "lineRange": [
-        112,
-        127
+        118,
+        133
       ],
       "summary": "Internal mutation that moves a `queued` notification to `dispatched` after n8n accepted the webhook. It never moves a state backward.",
       "tags": [
@@ -1935,8 +1936,8 @@
       "name": "recordFailure",
       "filePath": "convex/automation/dispatch.ts",
       "lineRange": [
-        130,
-        166
+        136,
+        172
       ],
       "summary": "Internal mutation that records one failed delivery attempt. It schedules the next `deliver` run after the backoff, or marks the notification `undeliverable` when no retry is left.",
       "tags": [
@@ -1953,8 +1954,8 @@
       "name": "postWebhook",
       "filePath": "convex/automation/dispatch.ts",
       "lineRange": [
-        170,
-        194
+        176,
+        200
       ],
       "summary": "Posts the JSON payload to the n8n webhook URL with the timestamp and HMAC signature headers and a ten-second abort timeout. It sets `redirect: \"manual\"`, so the signed body goes to the configured address only.",
       "tags": [
@@ -1970,10 +1971,10 @@
       "name": "deliver",
       "filePath": "convex/automation/dispatch.ts",
       "lineRange": [
-        197,
-        244
+        203,
+        250
       ],
-      "summary": "Internal action that sends one signed webhook to n8n and records the outcome. It skips a row that is no longer queued, fails permanently on missing configuration, a refused webhook address, a redirect, or HTTP 400, 413, and 422, and lets every other failure be retried.",
+      "summary": "Internal action that sends one signed webhook to n8n and records the outcome. It skips a row that is no longer queued, fails permanently on an `invalid` job, missing configuration, a refused webhook address, a redirect, or HTTP 400, 413, and 422, and lets every other failure be retried.",
       "tags": [
         "convex-internal",
         "action",
@@ -1988,8 +1989,8 @@
       "name": "sweep",
       "filePath": "convex/automation/dispatch.ts",
       "lineRange": [
-        259,
-        281
+        265,
+        287
       ],
       "summary": "Internal mutation, run by a cron job, that starts a new delivery for up to 50 loan events that waited in `queued` longer than the longest backoff.",
       "tags": [
@@ -2110,15 +2111,16 @@
       "name": "prepareReminders",
       "filePath": "convex/automation/inbound.ts",
       "lineRange": [
-        50,
-        108
+        51,
+        110
       ],
-      "summary": "Internal mutation that lists the approved loans past their end date, most overdue first, and creates or reuses one reminder notification for each loan and day. It leaves out a loan whose reminder for today is already `claimed` or `sent`.",
+      "summary": "Internal mutation that lists the approved loans past their end date, most overdue first, and creates or reuses one reminder notification for each loan and day. It leaves out a loan whose reminder for today is already `claimed` or `sent`, and a loan whose borrower no longer exists or is a demo neighbor. One call returns at most 100 loans and reads at most 500.",
       "tags": [
         "convex-internal",
         "mutation",
         "overdue-reminders",
-        "idempotency"
+        "idempotency",
+        "demo-neighbors"
       ],
       "complexity": "moderate"
     },
@@ -2128,8 +2130,8 @@
       "name": "report",
       "filePath": "convex/automation/inbound.ts",
       "lineRange": [
-        126,
-        170
+        128,
+        172
       ],
       "summary": "Internal mutation that applies an n8n delivery report to a notification by key. It orders reports by their signed timestamp, repeats the answer for a repeated report, refuses an older one, and refuses a reminder claim when the loan is no longer approved.",
       "tags": [
@@ -2147,8 +2149,8 @@
       "name": "recordError",
       "filePath": "convex/automation/inbound.ts",
       "lineRange": [
-        176,
-        200
+        178,
+        202
       ],
       "summary": "Internal mutation that stores a failed n8n execution in `automationErrors`. The execution ID is the idempotency key.",
       "tags": [
@@ -2259,7 +2261,7 @@
       "type": "file",
       "name": "seed.test.ts",
       "filePath": "convex/seed.test.ts",
-      "summary": "Tests the internal seed functions. `seed.demo` adds three demo neighbors and thirteen tools one time only. `seed.overdueLoan` lends a free demo tool to a member with an end date in the past and rejects invalid input.",
+      "summary": "Tests the internal seed functions. `seed.demo` adds three demo neighbors and thirteen tools one time only. `seed.overdueLoan` lends a free demo tool to a member with an end date in the past, rejects invalid input, and refuses a demo neighbor as the borrower. `seed.clear` removes the demo neighbors and all their tools, declines or ends the loans on those tools, and leaves the members and their listings alone.",
       "tags": [
         "test",
         "seed-data",
@@ -2811,12 +2813,13 @@
       "type": "file",
       "name": "notifications.ts",
       "filePath": "convex/model/notifications.ts",
-      "summary": "The notification outbox for loan events. `enqueueLoanEvent` inserts a `queued` notification row and schedules `automation.dispatch.deliver` in the same transaction as the calling mutation, and `loadLoanActivity` returns the recent activity of one loan without contact data.",
+      "summary": "The notification outbox for loan events. `enqueueLoanEvent` inserts a `queued` notification row and schedules `automation.dispatch.deliver` in the same transaction as the calling mutation. A demo neighbor is the one recipient that gets no message: the function records nothing and calls `reactToLoanEvent`, so the demo neighbor reacts by itself. `loadLoanActivity` returns the recent activity of one loan without contact data.",
       "tags": [
         "notifications",
         "outbox",
         "event-driven",
         "automation",
+        "demo-neighbors",
         "tested"
       ],
       "complexity": "moderate",
@@ -2828,15 +2831,16 @@
       "name": "enqueueLoanEvent",
       "filePath": "convex/model/notifications.ts",
       "lineRange": [
-        29,
-        43
+        34,
+        54
       ],
-      "summary": "Inserts a `queued` loan-event notification with a random key and schedules `automation.dispatch.deliver` for it. Both commit with the calling mutation.",
+      "summary": "Inserts a `queued` loan-event notification with a random key and schedules `automation.dispatch.deliver` for it. Both commit with the calling mutation. If the recipient is a demo neighbor, it records nothing, calls `reactToLoanEvent`, and returns `null`.",
       "tags": [
         "notifications",
         "outbox",
         "event-driven",
-        "scheduling"
+        "scheduling",
+        "demo-neighbors"
       ],
       "complexity": "simple"
     },
@@ -2846,8 +2850,8 @@
       "name": "loadLoanActivity",
       "filePath": "convex/model/notifications.ts",
       "lineRange": [
-        60,
-        78
+        71,
+        89
       ],
       "summary": "Returns the recent notification activity of one loan, newest first, without contact data. It leaves out a reminder that is still `queued`.",
       "tags": [
@@ -2909,7 +2913,7 @@
       "type": "file",
       "name": "tool-summary.tsx",
       "filePath": "src/components/tools/tool-summary.tsx",
-      "summary": "React component `ToolSummary` and the text helpers `describeTool` and `describeAvailability`. They show the details of a listing: the description, the lender's first name with the trusted mark, and where the tool is now.",
+      "summary": "React component `ToolSummary` and the text helpers `describeTool` and `describeAvailability`. They show the details of a listing: the description, the lender's first name with the trusted mark, and where the tool is now. For a demo neighbor of the seed, the summary also says how the request will be answered.",
       "tags": [
         "component",
         "react",
@@ -3810,17 +3814,17 @@
       "type": "file",
       "name": "seed.ts",
       "filePath": "convex/seed.ts",
-      "summary": "Internal Convex mutations that seed demo data for local development: three demo neighbors with their tool listings, and an overdue loan to a real member so the reminder workflow has work to do. Seeding is idempotent and only ever lends from a demo neighbor's listings.",
+      "summary": "Internal Convex mutations for demo data, for local development and for a demonstration deployment. `demo` adds three demo neighbors with their 13 tool listings, `clear` removes the demo neighbors and their tools the way an admin removes a listing, and `overdueLoan` lends a demo tool to a real member with dates in the past, so the reminder workflow has work to do. A second run of `demo` or `clear` changes nothing, and no function touches the listing of a real member.",
       "tags": [
         "seed-data",
         "internal-mutation",
-        "convex",
+        "demo-neighbors",
         "local-development",
-        "demo",
+        "demonstration",
         "tested"
       ],
       "complexity": "moderate",
-      "languageNotes": "Both exports use Convex `internalMutation`, so clients cannot call them. A person with deployment access runs them with `npx convex run seed:demo` or `seed:overdueLoan`."
+      "languageNotes": "The three exports use Convex `internalMutation`, so clients cannot call them. A person with deployment access runs them with `npx convex run seed:demo`, `seed:clear`, or `seed:overdueLoan`, or with Run Function in the Convex dashboard."
     },
     {
       "id": "function:convex/seed.ts:ensureNeighbors",
@@ -3828,14 +3832,15 @@
       "name": "ensureNeighbors",
       "filePath": "convex/seed.ts",
       "lineRange": [
-        146,
-        177
+        156,
+        187
       ],
-      "summary": "Inserts each demo neighbor that is missing, found by a seed `tokenIdentifier`, together with that neighbor's tool listings. Returns the counts of new rows and the user ids of all demo neighbors, so a second run adds nothing.",
+      "summary": "Inserts each demo neighbor that is missing, found by its demo token identifier (`demoTokenIdentifier`), together with that neighbor's tool listings. It returns the counts of new rows and the user IDs of all demo neighbors, so a second run adds nothing.",
       "tags": [
         "seed-data",
         "idempotent",
-        "database-write"
+        "database-write",
+        "demo-neighbors"
       ],
       "complexity": "simple"
     },
@@ -3845,8 +3850,8 @@
       "name": "demo",
       "filePath": "convex/seed.ts",
       "lineRange": [
-        180,
-        187
+        190,
+        197
       ],
       "summary": "Internal mutation that adds three demo neighbors and their tools so the board is not empty, and returns how many neighbors and tools it created.",
       "tags": [
@@ -3862,10 +3867,10 @@
       "name": "findFreeDemoTool",
       "filePath": "convex/seed.ts",
       "lineRange": [
-        193,
-        203
+        241,
+        248
       ],
-      "summary": "Returns the first tool with `available` status that a demo neighbor owns, or `null` if none is free. It reads through the `by_ownerId` index and never touches the listing of a real member.",
+      "summary": "Returns the first tool with `available` status that a demo neighbor owns, or `null` if none is free. It reads through `toolsOf` and never touches the listing of a real member.",
       "tags": [
         "seed-data",
         "database-query",
@@ -3879,10 +3884,10 @@
       "name": "overdueLoan",
       "filePath": "convex/seed.ts",
       "lineRange": [
-        214,
-        258
+        259,
+        308
       ],
-      "summary": "Internal mutation that lends a free demo tool to a real member, found by email, and backdates the approved loan so it is overdue. It creates a state that the app refuses to create, so the overdue reminder workflow can be tested.",
+      "summary": "Internal mutation that lends a free demo tool to a real member, found by email, and backdates the approved loan so it is overdue. It refuses a demo neighbor as borrower, because a demo neighbor cannot borrow. It creates a state that the app refuses to create, so the overdue reminder workflow can be tested.",
       "tags": [
         "internal-mutation",
         "seed-data",
@@ -4206,16 +4211,17 @@
       "type": "file",
       "name": "automation.spec.ts",
       "filePath": "e2e/automation.spec.ts",
-      "summary": "Playwright spec that runs the n8n automation end to end with nothing mocked: a loan request, an approval, and a return each send exactly one email that Mailpit captures, and the loan row shows that the notice went out. It also proves that n8n rejects a webhook with a wrong signature, that a signed event Convex never issued sends no email and reaches the admin page as a failed run, and that an overdue loan gets only one reminder per day.",
+      "summary": "Playwright spec that runs the n8n automation end to end with nothing mocked: a loan request, an approval, and a return each send one email that Mailpit captures, and the loan row shows that the notice went out. It checks that n8n rejects a webhook with a wrong signature, that a signed event that Convex never issued sends no email and reaches the admin page as a failed run, and that an overdue loan gets only one reminder per day. The last test asks a demo neighbor for a tool and checks that no request notice goes out, that the approval arrives by itself through the live query, and that the borrower gets the approval email.",
       "tags": [
         "test",
         "e2e",
         "playwright",
         "n8n",
-        "automation"
+        "automation",
+        "demo-data"
       ],
       "complexity": "complex",
-      "languageNotes": "Uses `test.describe.serial` because the tests share one tool and depend on each other. A `test.skip` in `beforeAll` skips the whole suite when n8n and Mailpit are not running."
+      "languageNotes": "Uses `test.describe.serial` because the tests share one tool and depend on each other. A `test.skip` in `beforeAll` skips the whole suite when n8n and Mailpit are not running. The reminder test and the demo-neighbor test have subjects with no run code, so they count the emails before the action (`countEmails`) and expect one more. Each of the two closes its loan in a `finally` block, so the demo tool is free for the next run."
     },
     {
       "id": "file:e2e/lending.spec.ts",
@@ -4283,7 +4289,7 @@
       "type": "file",
       "name": "automation.ts",
       "filePath": "e2e/support/automation.ts",
-      "summary": "Helpers for the automation spec. They check that n8n and Mailpit are up, search Mailpit for captured emails, run the overdue-reminder workflow through `docker compose exec`, run internal Convex functions with `npx convex run`, and post an HMAC-signed loan event to the n8n webhook with the shared secret or a wrong one.",
+      "summary": "Helpers for the automation spec. They check that n8n and Mailpit are up, search Mailpit for captured emails and count all matches, run the overdue-reminder workflow through `docker compose exec`, run internal Convex functions with `npx convex run`, and post an HMAC-signed loan event to the n8n webhook with the shared secret or a wrong one.",
       "tags": [
         "test-helper",
         "e2e",
@@ -4291,7 +4297,8 @@
         "mailpit",
         "webhook"
       ],
-      "complexity": "moderate"
+      "complexity": "moderate",
+      "languageNotes": "A Mailpit search answers with one page of messages and with `messages_count`, the number of all matches. `findEmails` reads the page and `countEmails` reads the count."
     },
     {
       "id": "file:e2e/support/personas.ts",
@@ -4500,95 +4507,91 @@
       "type": "function",
       "name": "isAutomationRunning",
       "filePath": "e2e/support/automation.ts",
-      "lineRange": [
-        30,
-        33
-      ],
       "summary": "Returns true if the n8n health endpoint and the Mailpit API answer and the n8n env file exists. The automation spec skips itself otherwise.",
       "tags": [
         "test-helper",
         "health-check",
         "n8n"
       ],
-      "complexity": "simple"
+      "complexity": "simple",
+      "lineRange": [
+        30,
+        33
+      ]
     },
     {
       "id": "function:e2e/support/automation.ts:findEmails",
       "type": "function",
       "name": "findEmails",
       "filePath": "e2e/support/automation.ts",
-      "lineRange": [
-        48,
-        61
-      ],
-      "summary": "Searches Mailpit for every email to one recipient whose subject contains a given text. It returns the recipient, the subject, and the plain-text body of each one.",
+      "summary": "Searches Mailpit for the emails to one recipient whose subject contains a given text and returns one page of them, newest first. It reads each message a second time for its plain-text body and returns the recipient, the subject, and that body.",
       "tags": [
         "test-helper",
         "mailpit",
         "email"
       ],
-      "complexity": "simple"
+      "complexity": "simple",
+      "lineRange": [
+        69,
+        80
+      ]
     },
     {
       "id": "function:e2e/support/automation.ts:expectOneEmail",
       "type": "function",
       "name": "expectOneEmail",
       "filePath": "e2e/support/automation.ts",
-      "lineRange": [
-        64,
-        72
-      ],
       "summary": "Polls Mailpit until exactly one matching email exists, then returns that email.",
       "tags": [
         "test-helper",
         "mailpit",
         "polling"
       ],
-      "complexity": "simple"
+      "complexity": "simple",
+      "lineRange": [
+        83,
+        91
+      ]
     },
     {
       "id": "function:e2e/support/automation.ts:runOverdueReminders",
       "type": "function",
       "name": "runOverdueReminders",
       "filePath": "e2e/support/automation.ts",
-      "lineRange": [
-        75,
-        91
-      ],
       "summary": "Runs the n8n overdue-reminder workflow `lendloop-overdue` immediately through `docker compose exec`. A separate task-broker port keeps the run away from the running n8n.",
       "tags": [
         "test-helper",
         "n8n",
         "docker"
       ],
-      "complexity": "simple"
+      "complexity": "simple",
+      "lineRange": [
+        104,
+        120
+      ]
     },
     {
       "id": "function:e2e/support/automation.ts:convexRun",
       "type": "function",
       "name": "convexRun",
       "filePath": "e2e/support/automation.ts",
-      "lineRange": [
-        94,
-        95
-      ],
       "summary": "Runs an internal Convex function with `npx convex run` and returns the trimmed output.",
       "tags": [
         "test-helper",
         "convex",
         "cli"
       ],
-      "complexity": "simple"
+      "complexity": "simple",
+      "lineRange": [
+        123,
+        124
+      ]
     },
     {
       "id": "function:e2e/support/automation.ts:postLoanEvent",
       "type": "function",
       "name": "postLoanEvent",
       "filePath": "e2e/support/automation.ts",
-      "lineRange": [
-        109,
-        127
-      ],
       "summary": "Posts a loan event to the n8n webhook with a timestamp header and an HMAC-SHA256 signature in the format that Convex uses. With `validSignature: false` it signs with a wrong secret, as an attacker must.",
       "tags": [
         "test-helper",
@@ -4596,7 +4599,11 @@
         "hmac",
         "security"
       ],
-      "complexity": "simple"
+      "complexity": "simple",
+      "lineRange": [
+        138,
+        156
+      ]
     },
     {
       "id": "file:src/app/layout.tsx",
@@ -4887,7 +4894,8 @@
         "error-handling",
         "hmac-signature",
         "monitoring",
-        "data-redaction"
+        "data-redaction",
+        "tested"
       ],
       "complexity": "moderate",
       "languageNotes": "An n8n error workflow starts with the Error Trigger node. Other workflows select it by workflow ID in `settings.errorWorkflow`. The exported file has `active: false`, and n8n runs the workflow only after it is published."
@@ -4903,7 +4911,8 @@
         "webhook",
         "hmac-signature",
         "idempotency",
-        "email-notification"
+        "email-notification",
+        "tested"
       ],
       "complexity": "complex",
       "languageNotes": "The HMAC secrets stay in n8n Crypto node credentials. The Code nodes compare signatures but never read a secret. The Webhook node uses `responseMode: responseNode`, so the delivery steps run after the Respond to Webhook node returns 202."
@@ -4937,7 +4946,8 @@
         "scheduled-job",
         "hmac-signature",
         "idempotency",
-        "email-notification"
+        "email-notification",
+        "tested"
       ],
       "complexity": "complex",
       "languageNotes": "The Loop Over Items node (`splitInBatches`) has two outputs: `done` (index 0) and `loop` (index 1). A node with `onError: continueErrorOutput` sends a failure to a second output and does not stop the execution."
@@ -5516,7 +5526,7 @@
       "type": "file",
       "name": "loans.ts",
       "filePath": "convex/model/loans.ts",
-      "summary": "Loan domain logic: the party check (`requireLoanAccess`, `requireParty`), the state transitions (request, approve, decline, cancel, return) with their caps and date rules, and the loan view that each party sees. A new request also takes one unit of the borrower's `requestLoan` rate limit, and each transition writes a notification event through `enqueueLoanEvent`.",
+      "summary": "Loan domain logic: the party check (`requireLoanAccess`, `requireParty`), the state transitions (request, approve, decline, cancel, return) with their caps and date rules, and the loan view that each party sees. A new request also takes one unit of the borrower's `requestLoan` rate limit, and each transition writes a notification event through `enqueueLoanEvent`. `datesAreOver` is the shared rule for a request whose dates have passed: `approveRequest` uses it, and so does the demo neighbor that answers a request.",
       "tags": [
         "domain-logic",
         "loans",
@@ -5586,8 +5596,8 @@
       "name": "declineRequest",
       "filePath": "convex/model/loans.ts",
       "lineRange": [
-        153,
-        157
+        161,
+        165
       ],
       "summary": "Sets an open request to `declined` and queues a `loan.declined` event for the borrower.",
       "tags": [
@@ -5603,10 +5613,10 @@
       "name": "approveRequest",
       "filePath": "convex/model/loans.ts",
       "lineRange": [
-        168,
-        204
+        176,
+        212
       ],
-      "summary": "Approves an open request and puts the tool on loan, unless the tool has an active loan or the dates have passed. In the same transaction it queues a `loan.approved` event and declines the other open requests with overlapping dates.",
+      "summary": "Approves an open request and puts the tool on loan. It throws if the listing is gone, the tool has an active loan, or the dates are over (`datesAreOver`). In the same transaction it queues a `loan.approved` event and declines the other open requests with overlapping dates.",
       "tags": [
         "domain-logic",
         "loans",
@@ -5621,8 +5631,8 @@
       "name": "cancelRequest",
       "filePath": "convex/model/loans.ts",
       "lineRange": [
-        207,
-        211
+        215,
+        219
       ],
       "summary": "Sets an open request to `cancelled` and queues a `loan.cancelled` event for the lender.",
       "tags": [
@@ -5638,8 +5648,8 @@
       "name": "completeLoan",
       "filePath": "convex/model/loans.ts",
       "lineRange": [
-        214,
-        231
+        222,
+        239
       ],
       "summary": "Marks an approved loan as `returned`, makes the listing available again, and queues a `loan.returned` event for the borrower.",
       "tags": [
@@ -5655,8 +5665,8 @@
       "name": "toLoanView",
       "filePath": "convex/model/loans.ts",
       "lineRange": [
-        252,
-        276
+        260,
+        284
       ],
       "summary": "Builds the view of a loan for one side. The other party appears by first name only, and the view includes the automation activity that the viewer can see.",
       "tags": [
@@ -5672,8 +5682,8 @@
       "name": "loadByStatus",
       "filePath": "convex/model/loans.ts",
       "lineRange": [
-        278,
-        294
+        286,
+        302
       ],
       "summary": "Reads the viewer's loans of one status on one side through the matching index, newest first, up to the limit for that status in `LIST_LIMITS`.",
       "tags": [
@@ -5689,8 +5699,8 @@
       "name": "listLoansFor",
       "filePath": "convex/model/loans.ts",
       "lineRange": [
-        300,
-        307
+        308,
+        315
       ],
       "summary": "Returns the caller's loans on one side as loan views, grouped by status and newest first inside each status.",
       "tags": [
@@ -5805,7 +5815,7 @@
       "type": "file",
       "name": "tools.ts",
       "filePath": "convex/model/tools.ts",
-      "summary": "Tool listing domain logic: input normalization and validation, the ownership check, listing deletion that also closes the loans and requests for it, and the member view of a listing (`toolViewValidator`, `toToolViews`). It also defines the caps on listings for each member (50) and on open requests for each tool (20).",
+      "summary": "Tool listing domain logic: input normalization and validation, the ownership check, listing deletion that also closes the loans and requests for it, and the member view of a listing (`toolViewValidator`, `toToolViews`). The member view has `owner.demo`, which is true when the owner is a demo neighbor of the seed. The file also defines the caps on listings for each member (50) and on open requests for each tool (20).",
       "tags": [
         "domain-logic",
         "tools",
@@ -5822,8 +5832,8 @@
       "name": "normalizeToolInput",
       "filePath": "convex/model/tools.ts",
       "lineRange": [
-        32,
-        57
+        33,
+        58
       ],
       "summary": "Trims the text fields of a listing and collapses the whitespace in the name. It throws `INVALID_ARGUMENT` for a name that is out of range, a name that looks like a link or an email address, or a description that is too long.",
       "tags": [
@@ -5839,8 +5849,8 @@
       "name": "requireOwnedTool",
       "filePath": "convex/model/tools.ts",
       "lineRange": [
-        63,
-        72
+        64,
+        73
       ],
       "summary": "Loads a tool for a change by its owner. It throws `NOT_FOUND` if the tool is gone and `FORBIDDEN` if it belongs to another member.",
       "tags": [
@@ -5856,10 +5866,10 @@
       "name": "deleteToolAndCloseLoans",
       "filePath": "convex/model/tools.ts",
       "lineRange": [
-        87,
-        132
+        88,
+        133
       ],
-      "summary": "Deletes a listing in one transaction. It cancels the active loan if the caller allows that, declines the open requests and queues a `loan.declined` event for each borrower, and lowers the owner's listing count.",
+      "summary": "Deletes a listing in one transaction. If the tool is on loan, it cancels the active loan when `closeActiveLoan` is true and throws `CONFLICT` otherwise. It declines the open requests, queues a `loan.declined` event for each borrower, and lowers the owner's listing count.",
       "tags": [
         "domain-logic",
         "tools",
@@ -5874,14 +5884,15 @@
       "name": "toToolViews",
       "filePath": "convex/model/tools.ts",
       "lineRange": [
-        160,
-        189
+        166,
+        197
       ],
-      "summary": "Builds the member view of a page of tools. It reads each owner one time and shows the owner by first name only. For a tool on loan, it gives only the due date and whether the viewer is the borrower.",
+      "summary": "Builds the member view of a page of tools. It reads each owner one time, shows the owner by first name only, and sets `owner.demo` for a demo neighbor. For a tool on loan, it gives only the due date and whether the viewer is the borrower.",
       "tags": [
         "serialization",
         "tools",
-        "data-model"
+        "data-model",
+        "demo-neighbors"
       ],
       "complexity": "simple"
     },
@@ -6132,7 +6143,7 @@
       "type": "file",
       "name": "users.ts",
       "filePath": "convex/users.ts",
-      "summary": "User account functions: `ensureCurrent` creates or refreshes the caller's user row from the token claims, and `current` returns the signed-in member. The internal mutations `setRole` and `resetRateLimits` let an operator change a role or give a member's rate limit allowance back, by email address. The file accepts a name only if the name cannot read as a message or a link.",
+      "summary": "User account functions: `ensureCurrent` creates or refreshes the caller's user row from the token claims, and `current` returns the signed-in member. The internal mutations `setRole` and `resetRateLimits` let an operator change a role or give a member's rate limit allowance back, by email address. The file accepts a name only if the name cannot read as a message or a link, and it holds the first word of the full name to the same limits as the first name.",
       "tags": [
         "api-handler",
         "users",
@@ -6823,7 +6834,7 @@
       "type": "document",
       "name": "README.md",
       "filePath": "README.md",
-      "summary": "Project overview and operator guide for LendLoop. It maps each requirement of the brief to its source file, gives the local setup steps, and explains the tests and what was verified for the app and for the CDK package in `infra/`, the architecture, access control, the n8n automation, the security and data decisions, and the known limits. The Deployment section describes the demonstration on Vercel, Convex, and Clerk, with n8n and email on AWS (one EC2 instance and Amazon SES), and the document links to the detail documents.",
+      "summary": "Project overview and operator guide for LendLoop. It maps each requirement of the brief to its source file, gives the local setup steps, describes the demo neighbors of the seed, and explains the tests and what was verified for the app and for the CDK package in `infra/`, the architecture, access control, the n8n automation, the security and data decisions, and the known limits. The Deployment section describes the demonstration on Vercel, Convex, and Clerk, with n8n and email on AWS (one EC2 instance and Amazon SES), and the document links to the detail documents.",
       "tags": [
         "documentation",
         "entry-point",
@@ -6882,7 +6893,7 @@
       "type": "document",
       "name": "production.md",
       "filePath": "docs/production.md",
-      "summary": "Production notes for LendLoop. It describes the demonstration deployment that runs today: the app on Vercel, Convex, Clerk, and n8n with email on AWS (one EC2 instance and Amazon SES, made by the CDK app in `infra/`). It lists what the AWS stack already does, and then the changes to make before real neighbors use it, each with its reason: hosting and identity, users and data, n8n, email, security, scale, and operations. It ends with the design choices to keep.",
+      "summary": "Production notes for LendLoop. It describes the demonstration deployment that runs today: the app on Vercel, Convex, Clerk, and n8n with email on AWS (one EC2 instance and Amazon SES, made by the CDK app in `infra/`), and the demo neighbors that an operator can put on the board. It lists what the AWS stack already does, and then the changes to make before real neighbors use it, each with its reason: hosting and identity, users and data, n8n, email, security, scale, and operations. It ends with the design choices to keep.",
       "tags": [
         "documentation",
         "production-readiness",
@@ -6897,7 +6908,7 @@
       "type": "document",
       "name": "security.md",
       "filePath": "docs/security.md",
-      "summary": "The full list of the security decisions and the data minimization decisions of LendLoop, with the point where each rule stops. It covers authentication and authorization, the signed integration between Convex and n8n, the limits on text from members, the caps and the rate limit, secrets, the browser headers, the safeguards of the end-to-end tests, and the fields that each audience gets.",
+      "summary": "The full list of the security decisions and the data minimization decisions of LendLoop, with the point where each rule stops. It covers authentication and authorization, the signed integration between Convex and n8n, the limits on text from members, the caps and the rate limit, secrets, the browser headers, the safeguards of the end-to-end tests, the rules for the demo neighbors, and the fields that each audience gets.",
       "tags": [
         "documentation",
         "security",
@@ -6943,7 +6954,7 @@
       "type": "config",
       "name": "package.json",
       "filePath": "package.json",
-      "summary": "npm manifest for LendLoop. It declares the Next.js, React, Convex, Clerk, Zod, and Convex rate limiter dependencies, the Vitest, Playwright, ESLint, Prettier, and Tailwind tooling, and the npm scripts for dev, build, lint, format, type-check, tests, the two setup scripts, and the `graph:finish` step for the knowledge graph. It also names the MIT license and Node.js 22.12 as the minimum version.",
+      "summary": "npm manifest for LendLoop. It declares the Next.js, React, Convex, Clerk, Zod, and Convex rate limiter dependencies, the Vitest, Playwright, ESLint, Prettier, and Tailwind tooling, and the npm scripts for dev, build, lint, format, type-check, tests, the two setup scripts, and the `graph:finish` step for the knowledge graph. It also names the MIT license and Node.js 22.18 as the minimum version.",
       "tags": [
         "configuration",
         "build-system",
@@ -7556,15 +7567,17 @@
       "type": "file",
       "name": "host-files.test.ts",
       "filePath": "infra/test/host-files.test.ts",
-      "summary": "Vitest suite for the files in `infra/host/`, which run on the EC2 instance where no test runs. It reads the Compose file, the Caddyfile, and the systemd unit and checks their security properties, checks the two shell scripts with `bash -n`, and runs `render-env.py` against a stand-in for the AWS CLI. The checks include images pinned by digest, port 443 as the only public port, and secret files that only their owner can read.",
+      "summary": "Vitest suite for the files in `infra/host/`, which run on the EC2 instance where no test runs. It reads the Compose file, the Caddyfile, and the systemd unit and checks their security properties, checks the two shell scripts with `bash -n`, and runs `render-env.py` against a stand-in for the AWS CLI. The checks include images pinned by digest, port 443 as the only public port, and secret files that only their owner can read. It also reads the three workflow files in `n8n/workflows/` and checks that none sets `saveDataSuccessExecution`, because n8n lets a workflow setting win over the instance setting `EXECUTIONS_DATA_SAVE_ON_SUCCESS: none`, and that each keeps its failed executions.",
       "tags": [
         "test",
         "vitest",
         "security",
         "docker-compose",
-        "secrets-handling"
+        "secrets-handling",
+        "n8n"
       ],
-      "complexity": "complex"
+      "complexity": "complex",
+      "languageNotes": "`runProgram` is imported from `run-program.ts`, because the lint hook of the Convex plugin refuses the import that it needs in a file that it reads as Convex code."
     },
     {
       "id": "file:infra/test/n8n-stack.test.ts",
@@ -7875,27 +7888,23 @@
       "type": "function",
       "name": "fakeAws",
       "filePath": "infra/test/host-files.test.ts",
-      "lineRange": [
-        148,
-        160
-      ],
       "summary": "Returns the text of a Bash script that stands in for the AWS CLI. The script answers each `--secret-id` request with a fixed value and fails with `ResourceNotFoundException` for an unknown ID, so no real secret is in a test.",
       "tags": [
         "test",
         "test-helper",
         "mock"
       ],
-      "complexity": "simple"
+      "complexity": "simple",
+      "lineRange": [
+        172,
+        184
+      ]
     },
     {
       "id": "function:infra/test/host-files.test.ts:render",
       "type": "function",
       "name": "render",
       "filePath": "infra/test/host-files.test.ts",
-      "lineRange": [
-        162,
-        190
-      ],
       "summary": "Runs `render-env.py` in a temporary directory with the stand-in AWS CLI first on `PATH`, a settings file, and a `RUNTIME_DIRECTORY`. It returns the result of the program and a `values` function that reads a rendered env file as a map.",
       "tags": [
         "test",
@@ -7903,7 +7912,11 @@
         "child-process",
         "integration-test"
       ],
-      "complexity": "simple"
+      "complexity": "simple",
+      "lineRange": [
+        186,
+        214
+      ]
     },
     {
       "id": "service:infra/host/docker-compose.yml",
@@ -7916,7 +7929,8 @@
         "infrastructure",
         "containerization",
         "n8n",
-        "production"
+        "production",
+        "tested"
       ],
       "complexity": "moderate",
       "languageNotes": "The extension field `x-n8n-image` and a YAML anchor share one pinned image between two services. The Compose profile `init` keeps `n8n-init` out of `docker compose up`. The `${...}` values come from `/opt/lendloop/host.env` through the systemd unit."
@@ -7988,7 +8002,8 @@
         "tls",
         "routing",
         "security",
-        "infrastructure"
+        "infrastructure",
+        "tested"
       ],
       "complexity": "simple",
       "languageNotes": "`{$N8N_HOSTNAME}` is a Caddy environment placeholder. The Compose service `caddy` sets the variable. The named matchers `@webhook` and `@health` select the requests for each `handle` block, and `log_skip` keeps the Route 53 health check requests out of the access log."
@@ -8107,7 +8122,8 @@
         "infrastructure",
         "deployment",
         "orchestration",
-        "secrets-handling"
+        "secrets-handling",
+        "tested"
       ],
       "complexity": "simple",
       "languageNotes": "`RuntimeDirectory=lendloop` with mode 0700 makes `/run/lendloop` in memory for root only, and systemd removes it when the unit stops. `Type=oneshot` with `RemainAfterExit=yes` keeps the unit active after the start commands end. `EnvironmentFile` gives Docker Compose the values of `host.env`."
@@ -8165,7 +8181,7 @@
       "type": "config",
       "name": "package.json",
       "filePath": "infra/package.json",
-      "summary": "npm manifest of the private package `lendloop-infra`, the AWS CDK app that runs the LendLoop n8n workflows on one EC2 instance. It defines the scripts `type-check`, `test`, `synth`, `diff`, `deploy`, and `connect`. It depends on `aws-cdk-lib`, `constructs`, and `zod`, and has the CDK CLI, `cdk-nag`, `tsx`, Vitest, and three AWS SDK clients as development dependencies. It names Node.js 22.12 as the minimum version.",
+      "summary": "npm manifest of the private package `lendloop-infra`, the AWS CDK app that runs the LendLoop n8n workflows on one EC2 instance. It defines the scripts `type-check`, `test`, `synth`, `diff`, `deploy`, and `connect`. It depends on `aws-cdk-lib`, `constructs`, and `zod`, and has the CDK CLI, `cdk-nag`, `tsx`, Vitest, and three AWS SDK clients as development dependencies. It names Node.js 22.18 as the minimum version.",
       "tags": [
         "configuration",
         "build-system",
@@ -8412,6 +8428,268 @@
         "file-permissions"
       ],
       "complexity": "simple"
+    },
+    {
+      "id": "file:convex/demoNeighbors.ts",
+      "type": "file",
+      "name": "demoNeighbors.ts",
+      "filePath": "convex/demoNeighbors.ts",
+      "summary": "Two internal mutations that Convex schedules, so that a demo neighbor acts as a lender without a person. `answerRequest` approves a request, or declines it when approval is not possible, and `takeBack` marks the loan as returned some minutes later. Both act only on a loan whose lender is a demo neighbor, and both use the same model functions as a member's own action, so every loan rule holds and the borrower gets the same messages.",
+      "tags": [
+        "demo-neighbors",
+        "convex-internal",
+        "mutation",
+        "scheduled-job",
+        "loans",
+        "tested"
+      ],
+      "complexity": "moderate",
+      "languageNotes": "Both exports are Convex `internalMutation` functions. `ctx.scheduler.runAfter` starts them through `internal.demoNeighbors.*`, so no import statement links a caller to this file."
+    },
+    {
+      "id": "function:convex/demoNeighbors.ts:loadDemoLoan",
+      "type": "function",
+      "name": "loadDemoLoan",
+      "filePath": "convex/demoNeighbors.ts",
+      "lineRange": [
+        23,
+        32
+      ],
+      "summary": "Returns the loan if it has the expected status and its lender is a demo neighbor, and `null` otherwise. This guard makes the two scheduled mutations do nothing when a member or an admin acted first, when the demo data was removed, or when the loan belongs to a member.",
+      "tags": [
+        "demo-neighbors",
+        "guard",
+        "loans",
+        "database-query"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:convex/demoNeighbors.ts:answerRequest",
+      "type": "function",
+      "name": "answerRequest",
+      "filePath": "convex/demoNeighbors.ts",
+      "lineRange": [
+        40,
+        57
+      ],
+      "summary": "Internal mutation that answers a request for the tool of a demo neighbor. It declines the request if the listing is gone, the tool is on loan, or the dates are over, because `approveRequest` refuses these cases and a request must not stay open with nobody to answer it. Otherwise it approves the request and schedules `takeBack` after `DEMO_RETURN_DELAY_MS`.",
+      "tags": [
+        "demo-neighbors",
+        "convex-internal",
+        "mutation",
+        "scheduling",
+        "loans"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:convex/demoNeighbors.ts:takeBack",
+      "type": "function",
+      "name": "takeBack",
+      "filePath": "convex/demoNeighbors.ts",
+      "lineRange": [
+        60,
+        68
+      ],
+      "summary": "Internal mutation that marks an approved loan of a demo neighbor as returned through `completeLoan`, so the tool is free for the next visitor. It does nothing if the loan is no longer approved or its lender is not a demo neighbor.",
+      "tags": [
+        "demo-neighbors",
+        "convex-internal",
+        "mutation",
+        "loans"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:convex/model/demoNeighbors.ts",
+      "type": "file",
+      "name": "demoNeighbors.ts",
+      "filePath": "convex/model/demoNeighbors.ts",
+      "summary": "The rules for demo neighbors: the `users` rows that `seed:demo` adds, which have no Clerk account and no mailbox. It identifies one by the start of its token identifier (`isDemoNeighbor`), lists all of them with an index range query (`listDemoNeighbors`), and sets the two delays for the answer to a request (30 seconds) and for the return of a tool (10 minutes). `reactToLoanEvent` schedules the answer to a new request, because a demo neighbor gets no notification and no person reads the request.",
+      "tags": [
+        "demo-neighbors",
+        "domain-logic",
+        "seed-data",
+        "scheduling",
+        "notifications",
+        "tested"
+      ],
+      "complexity": "moderate",
+      "languageNotes": "The token prefix has an issuer in the reserved `.invalid` domain, so no sign-in provider can produce it. The range query on `by_tokenIdentifier` uses `}` as the upper bound, the character after `|`, so it matches every identifier that starts with the prefix."
+    },
+    {
+      "id": "function:convex/model/demoNeighbors.ts:demoTokenIdentifier",
+      "type": "function",
+      "name": "demoTokenIdentifier",
+      "filePath": "convex/model/demoNeighbors.ts",
+      "lineRange": [
+        46,
+        46
+      ],
+      "summary": "Builds the token identifier of a demo neighbor from its seed ID: the fixed demo issuer prefix, then the ID. The seed uses it to find or create the user row.",
+      "tags": [
+        "demo-neighbors",
+        "utility",
+        "identity"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:convex/model/demoNeighbors.ts:isDemoNeighbor",
+      "type": "function",
+      "name": "isDemoNeighbor",
+      "filePath": "convex/model/demoNeighbors.ts",
+      "lineRange": [
+        48,
+        49
+      ],
+      "summary": "Returns true if the token identifier of a user starts with the demo issuer prefix. This one rule decides who gets no notification, whose loans the scheduled mutations answer, and which owners the tool view marks with `demo`.",
+      "tags": [
+        "demo-neighbors",
+        "predicate",
+        "utility"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:convex/model/demoNeighbors.ts:listDemoNeighbors",
+      "type": "function",
+      "name": "listDemoNeighbors",
+      "filePath": "convex/model/demoNeighbors.ts",
+      "lineRange": [
+        52,
+        58
+      ],
+      "summary": "Returns every demo neighbor of the deployment, also one that a later version of the seed no longer has. It reads the `by_tokenIdentifier` index for the range of the demo prefix and takes at most 20 rows.",
+      "tags": [
+        "demo-neighbors",
+        "database-query",
+        "index-range"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:convex/model/demoNeighbors.ts:reactToLoanEvent",
+      "type": "function",
+      "name": "reactToLoanEvent",
+      "filePath": "convex/model/demoNeighbors.ts",
+      "lineRange": [
+        70,
+        75
+      ],
+      "summary": "Does what a demo neighbor does with a loan event in place of an email. For `loan.requested` it schedules `demoNeighbors.answerRequest` after `DEMO_ANSWER_DELAY_MS`. No other event needs an action.",
+      "tags": [
+        "demo-neighbors",
+        "scheduling",
+        "event-driven"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:convex/model/loans.ts:datesAreOver",
+      "type": "function",
+      "name": "datesAreOver",
+      "filePath": "convex/model/loans.ts",
+      "lineRange": [
+        157,
+        158
+      ],
+      "summary": "Returns true if a loan for these dates cannot start any more: its end date is before yesterday. Yesterday still counts, because the server uses the UTC date, the same reason as in `checkLoanWindow`. `approveRequest` and the demo neighbor's `answerRequest` share this rule.",
+      "tags": [
+        "loans",
+        "date-rule",
+        "predicate",
+        "validation"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:convex/seed.ts:toolsOf",
+      "type": "function",
+      "name": "toolsOf",
+      "filePath": "convex/seed.ts",
+      "lineRange": [
+        200,
+        204
+      ],
+      "summary": "Reads the tools of one demo neighbor through the `by_ownerId` index, at most 20 in one read. `clear` and `findFreeDemoTool` share it.",
+      "tags": [
+        "seed-data",
+        "database-query",
+        "helper"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:convex/seed.ts:clear",
+      "type": "function",
+      "name": "clear",
+      "filePath": "convex/seed.ts",
+      "lineRange": [
+        217,
+        235
+      ],
+      "summary": "Internal mutation that removes the demo neighbors and their tools. For each tool it calls `deleteToolAndCloseLoans` with `closeActiveLoan: true`, so an open request is declined, the member hears about it, and a loan that is out ends. It reads the tools again until none is left, deletes the user row, and returns the counts. Members and their listings are not touched.",
+      "tags": [
+        "internal-mutation",
+        "seed-data",
+        "demo-neighbors",
+        "cleanup",
+        "idempotent"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:convex/demoNeighbors.test.ts",
+      "type": "file",
+      "name": "demoNeighbors.test.ts",
+      "filePath": "convex/demoNeighbors.test.ts",
+      "summary": "Vitest suite with `convex-test` for the rules of demo neighbors, the user rows that `seed:demo` adds and that have no mailbox. It checks that no notification is recorded or sent to n8n for a demo neighbor (also not for a row that an older version queued, and not on the list of overdue reminders), and that a demo neighbor approves or declines a request after `DEMO_ANSWER_DELAY_MS` and takes the tool back after `DEMO_RETURN_DELAY_MS`. It also checks that `answerRequest` and `takeBack` do nothing for the loan of a member, also when an operator runs them by hand.",
+      "tags": [
+        "test",
+        "vitest",
+        "convex",
+        "demo-data",
+        "notifications",
+        "scheduled-functions"
+      ],
+      "complexity": "complex",
+      "languageNotes": "Uses Vitest fake timers with `finishInProgressScheduledFunctions` of `convex-test`. The test backend takes the due time of a scheduled function from its own clock, which is some milliseconds ahead of the fake clock, so a test looks a moment (`A_MOMENT_MS`) before a delay ends and a moment after it. `scheduledRunsFor` reads the system table `_scheduled_functions` to check how each scheduled run ended."
+    },
+    {
+      "id": "function:e2e/support/automation.ts:countEmails",
+      "type": "function",
+      "name": "countEmails",
+      "filePath": "e2e/support/automation.ts",
+      "summary": "Returns how many emails Mailpit holds for one recipient whose subject contains a given text. It reads `messages_count` of the search answer, which is the number of all matches and not of one page. A test needs this for a subject with no run code in it, which gets one more email with each run.",
+      "tags": [
+        "test-helper",
+        "mailpit",
+        "email"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        65,
+        66
+      ]
+    },
+    {
+      "id": "function:e2e/support/automation.ts:expectEmailCount",
+      "type": "function",
+      "name": "expectEmailCount",
+      "filePath": "e2e/support/automation.ts",
+      "summary": "Polls Mailpit with `countEmails` until it holds exactly the given number of matching emails. A test passes a count that it took before the action plus one, because emails of earlier runs can have the same subject.",
+      "tags": [
+        "test-helper",
+        "mailpit",
+        "polling"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        94,
+        101
+      ]
     }
   ],
   "edges": [
@@ -17126,20 +17404,6 @@
     },
     {
       "source": "function:convex/model/loans.ts:approveRequest",
-      "target": "function:shared/dates.ts:addDays",
-      "type": "calls",
-      "direction": "forward",
-      "weight": 0.8
-    },
-    {
-      "source": "function:convex/model/loans.ts:approveRequest",
-      "target": "function:shared/dates.ts:toIsoDate",
-      "type": "calls",
-      "direction": "forward",
-      "weight": 0.8
-    },
-    {
-      "source": "function:convex/model/loans.ts:approveRequest",
       "target": "function:shared/dates.ts:rangesOverlap",
       "type": "calls",
       "direction": "forward",
@@ -22877,6 +23141,783 @@
       "type": "related",
       "direction": "forward",
       "weight": 0.5
+    },
+    {
+      "source": "function:convex/automation/dispatch.ts:getJob",
+      "target": "function:convex/model/demoNeighbors.ts:isDemoNeighbor",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:convex/automation/inbound.ts:prepareReminders",
+      "target": "function:convex/model/demoNeighbors.ts:isDemoNeighbor",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:convex/demoNeighbors.ts",
+      "target": "function:convex/demoNeighbors.ts:loadDemoLoan",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:convex/demoNeighbors.ts",
+      "target": "function:convex/demoNeighbors.ts:answerRequest",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:convex/demoNeighbors.ts",
+      "target": "function:convex/demoNeighbors.ts:answerRequest",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:convex/demoNeighbors.ts",
+      "target": "function:convex/demoNeighbors.ts:takeBack",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:convex/demoNeighbors.ts",
+      "target": "function:convex/demoNeighbors.ts:takeBack",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:convex/demoNeighbors.ts:loadDemoLoan",
+      "target": "function:convex/model/demoNeighbors.ts:isDemoNeighbor",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:convex/demoNeighbors.ts:answerRequest",
+      "target": "function:convex/demoNeighbors.ts:loadDemoLoan",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:convex/demoNeighbors.ts:answerRequest",
+      "target": "function:convex/model/loans.ts:datesAreOver",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:convex/demoNeighbors.ts:answerRequest",
+      "target": "function:convex/model/loans.ts:declineRequest",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:convex/demoNeighbors.ts:answerRequest",
+      "target": "function:convex/model/loans.ts:approveRequest",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:convex/demoNeighbors.ts:answerRequest",
+      "target": "function:convex/demoNeighbors.ts:takeBack",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:convex/demoNeighbors.ts:takeBack",
+      "target": "function:convex/demoNeighbors.ts:loadDemoLoan",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:convex/demoNeighbors.ts:takeBack",
+      "target": "function:convex/model/loans.ts:completeLoan",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:convex/demoNeighbors.ts",
+      "target": "file:convex/schema.ts",
+      "type": "depends_on",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "file:convex/model/demoNeighbors.ts",
+      "target": "function:convex/model/demoNeighbors.ts:demoTokenIdentifier",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:convex/model/demoNeighbors.ts",
+      "target": "function:convex/model/demoNeighbors.ts:demoTokenIdentifier",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:convex/model/demoNeighbors.ts",
+      "target": "function:convex/model/demoNeighbors.ts:isDemoNeighbor",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:convex/model/demoNeighbors.ts",
+      "target": "function:convex/model/demoNeighbors.ts:isDemoNeighbor",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:convex/model/demoNeighbors.ts",
+      "target": "function:convex/model/demoNeighbors.ts:listDemoNeighbors",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:convex/model/demoNeighbors.ts",
+      "target": "function:convex/model/demoNeighbors.ts:listDemoNeighbors",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:convex/model/demoNeighbors.ts",
+      "target": "function:convex/model/demoNeighbors.ts:reactToLoanEvent",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:convex/model/demoNeighbors.ts",
+      "target": "function:convex/model/demoNeighbors.ts:reactToLoanEvent",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:convex/model/demoNeighbors.ts:reactToLoanEvent",
+      "target": "function:convex/demoNeighbors.ts:answerRequest",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:convex/model/demoNeighbors.ts",
+      "target": "file:convex/demoNeighbors.ts",
+      "type": "depends_on",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "file:convex/model/demoNeighbors.ts",
+      "target": "file:convex/schema.ts",
+      "type": "depends_on",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "file:convex/model/demoNeighbors.ts",
+      "target": "document:docs/automation-contract.md",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:convex/model/loans.ts",
+      "target": "function:convex/model/loans.ts:datesAreOver",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:convex/model/loans.ts",
+      "target": "function:convex/model/loans.ts:datesAreOver",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:convex/model/loans.ts:datesAreOver",
+      "target": "function:shared/dates.ts:addDays",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:convex/model/loans.ts:datesAreOver",
+      "target": "function:shared/dates.ts:toIsoDate",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:convex/model/loans.ts:approveRequest",
+      "target": "function:convex/model/loans.ts:datesAreOver",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:convex/model/notifications.ts:enqueueLoanEvent",
+      "target": "function:convex/model/demoNeighbors.ts:isDemoNeighbor",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:convex/model/notifications.ts:enqueueLoanEvent",
+      "target": "function:convex/model/demoNeighbors.ts:reactToLoanEvent",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:convex/model/tools.ts:toToolViews",
+      "target": "function:convex/model/demoNeighbors.ts:isDemoNeighbor",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:convex/seed.ts",
+      "target": "function:convex/seed.ts:toolsOf",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:convex/seed.ts",
+      "target": "function:convex/seed.ts:clear",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:convex/seed.ts",
+      "target": "function:convex/seed.ts:clear",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:convex/seed.ts:ensureNeighbors",
+      "target": "function:convex/model/demoNeighbors.ts:demoTokenIdentifier",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:convex/seed.ts:demo",
+      "target": "function:convex/seed.ts:ensureNeighbors",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:convex/seed.ts:clear",
+      "target": "function:convex/model/demoNeighbors.ts:listDemoNeighbors",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:convex/seed.ts:clear",
+      "target": "function:convex/seed.ts:toolsOf",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:convex/seed.ts:clear",
+      "target": "function:convex/model/tools.ts:deleteToolAndCloseLoans",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:convex/seed.ts:findFreeDemoTool",
+      "target": "function:convex/seed.ts:toolsOf",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:convex/seed.ts:overdueLoan",
+      "target": "function:convex/model/demoNeighbors.ts:isDemoNeighbor",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:convex/seed.ts:overdueLoan",
+      "target": "function:convex/seed.ts:ensureNeighbors",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:convex/seed.ts:overdueLoan",
+      "target": "function:convex/seed.ts:findFreeDemoTool",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:convex/automation/dispatch.ts",
+      "target": "file:convex/model/demoNeighbors.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:convex/automation/inbound.ts",
+      "target": "file:convex/model/demoNeighbors.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:convex/demoNeighbors.ts",
+      "target": "file:shared/loans.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:convex/demoNeighbors.ts",
+      "target": "file:convex/model/demoNeighbors.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:convex/demoNeighbors.ts",
+      "target": "file:convex/model/loans.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:convex/model/demoNeighbors.ts",
+      "target": "file:shared/notifications.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:convex/model/notifications.ts",
+      "target": "file:convex/model/demoNeighbors.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:convex/model/tools.ts",
+      "target": "file:convex/model/demoNeighbors.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:convex/seed.ts",
+      "target": "file:convex/model/demoNeighbors.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:convex/seed.ts",
+      "target": "file:convex/model/tools.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:convex/demoNeighbors.test.ts",
+      "target": "file:convex/lib/signature.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:convex/demoNeighbors.test.ts",
+      "target": "file:convex/model/demoNeighbors.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:convex/demoNeighbors.test.ts",
+      "target": "file:convex/test.setup.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:e2e/automation.spec.ts",
+      "target": "file:shared/catalog.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:e2e/support/automation.ts",
+      "target": "function:e2e/support/automation.ts:countEmails",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:e2e/support/automation.ts",
+      "target": "function:e2e/support/automation.ts:countEmails",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:e2e/support/automation.ts",
+      "target": "function:e2e/support/automation.ts:expectEmailCount",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:e2e/support/automation.ts",
+      "target": "function:e2e/support/automation.ts:expectEmailCount",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:convex/demoNeighbors.test.ts",
+      "target": "function:convex/test.setup.ts:setup",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:convex/demoNeighbors.test.ts",
+      "target": "function:convex/test.setup.ts:signIn",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:convex/demoNeighbors.test.ts",
+      "target": "function:convex/test.setup.ts:signInAdmin",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:convex/demoNeighbors.test.ts",
+      "target": "function:convex/test.setup.ts:listTool",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:e2e/automation.spec.ts",
+      "target": "function:e2e/support/app.ts:dateFromToday",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:e2e/automation.spec.ts",
+      "target": "function:e2e/support/app.ts:tagOf",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:e2e/automation.spec.ts",
+      "target": "function:e2e/support/automation.ts:countEmails",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:e2e/automation.spec.ts",
+      "target": "function:e2e/support/automation.ts:expectEmailCount",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:e2e/support/automation.ts:expectEmailCount",
+      "target": "function:e2e/support/automation.ts:countEmails",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:infra/test/host-files.test.ts",
+      "target": "function:infra/lib/constants.ts:hostFile",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:infra/test/host-files.test.ts",
+      "target": "function:infra/lib/constants.ts:repositoryDirectory",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:infra/test/host-files.test.ts",
+      "target": "function:infra/test/run-program.ts:runProgram",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:convex/demoNeighbors.test.ts",
+      "target": "file:convex/loans.ts",
+      "type": "depends_on",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "file:convex/demoNeighbors.test.ts",
+      "target": "file:convex/tools.ts",
+      "type": "depends_on",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "file:e2e/automation.spec.ts",
+      "target": "file:convex/tools.ts",
+      "type": "depends_on",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "function:e2e/support/automation.ts:runOverdueReminders",
+      "target": "config:n8n/workflows/overdue-reminders.json",
+      "type": "depends_on",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "function:e2e/support/automation.ts:runOverdueReminders",
+      "target": "service:docker-compose.yml:n8n",
+      "type": "depends_on",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "function:e2e/support/automation.ts:postLoanEvent",
+      "target": "endpoint:n8n/workflows/loan-notifications.json:POST-lendloop/loan-events",
+      "type": "depends_on",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "file:infra/test/host-files.test.ts",
+      "target": "config:n8n/workflows/error-handler.json",
+      "type": "depends_on",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "file:infra/test/host-files.test.ts",
+      "target": "config:n8n/workflows/loan-notifications.json",
+      "type": "depends_on",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "file:infra/test/host-files.test.ts",
+      "target": "config:n8n/workflows/overdue-reminders.json",
+      "type": "depends_on",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "file:convex/demoNeighbors.ts",
+      "target": "file:convex/demoNeighbors.test.ts",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:convex/model/demoNeighbors.ts",
+      "target": "file:convex/demoNeighbors.test.ts",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:convex/model/notifications.ts",
+      "target": "file:convex/demoNeighbors.test.ts",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:convex/automation/dispatch.ts",
+      "target": "file:convex/demoNeighbors.test.ts",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:convex/automation/inbound.ts",
+      "target": "file:convex/demoNeighbors.test.ts",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:convex/seed.ts",
+      "target": "file:convex/demoNeighbors.test.ts",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:convex/demoNeighbors.ts",
+      "target": "file:e2e/automation.spec.ts",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:convex/model/demoNeighbors.ts",
+      "target": "file:e2e/automation.spec.ts",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:src/app/(app)/browse/browse-screen.tsx",
+      "target": "file:e2e/automation.spec.ts",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:src/components/tools/tool-summary.tsx",
+      "target": "file:e2e/automation.spec.ts",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:src/components/tools/borrow-form.tsx",
+      "target": "file:e2e/automation.spec.ts",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:src/components/ui/category-filter.tsx",
+      "target": "file:e2e/automation.spec.ts",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:src/components/loans/loan-row.tsx",
+      "target": "file:e2e/automation.spec.ts",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "service:infra/host/docker-compose.yml",
+      "target": "file:infra/test/host-files.test.ts",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "service:infra/host/Caddyfile",
+      "target": "file:infra/test/host-files.test.ts",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "service:infra/host/lendloop-n8n.service",
+      "target": "file:infra/test/host-files.test.ts",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "config:n8n/workflows/error-handler.json",
+      "target": "file:infra/test/host-files.test.ts",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "config:n8n/workflows/loan-notifications.json",
+      "target": "file:infra/test/host-files.test.ts",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "config:n8n/workflows/overdue-reminders.json",
+      "target": "file:infra/test/host-files.test.ts",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:README.md",
+      "target": "file:convex/demoNeighbors.ts",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:README.md",
+      "target": "file:convex/model/demoNeighbors.ts",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:docs/security.md",
+      "target": "file:convex/seed.ts",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:docs/production.md",
+      "target": "file:convex/demoNeighbors.ts",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:docs/automation-contract.md",
+      "target": "file:convex/model/demoNeighbors.ts",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
     }
   ],
   "layers": [
@@ -22970,7 +24011,7 @@
     {
       "id": "layer:convex-model",
       "name": "Convex Domain Model & Schema",
-      "description": "Backend domain logic in `convex/model` (caller identity, loan transitions, tool listings, rate limits, pagination bounds, and the notification outbox) with the database schema, the validators, and the demo seed data.",
+      "description": "Backend domain logic in `convex/model` (caller identity, loan transitions, tool listings, rate limits, pagination bounds, the notification outbox, and the rule for demo neighbors) with the database schema, the validators, the demo seed data, and the two internal functions with which a demo neighbor answers a request by itself.",
       "nodeIds": [
         "file:convex/model/auth.ts",
         "file:convex/model/errors.ts",
@@ -22981,7 +24022,9 @@
         "file:convex/seed.ts",
         "file:convex/validators.ts",
         "file:convex/model/pagination.ts",
-        "file:convex/model/rateLimits.ts"
+        "file:convex/model/rateLimits.ts",
+        "file:convex/demoNeighbors.ts",
+        "file:convex/model/demoNeighbors.ts"
       ]
     },
     {
@@ -23123,7 +24166,8 @@
         "file:convex/lib/webhookUrl.test.ts",
         "file:scripts/support/deployment-target.test.ts",
         "file:e2e/support/session-files.ts",
-        "file:e2e/support/session-files.test.ts"
+        "file:e2e/support/session-files.test.ts",
+        "file:convex/demoNeighbors.test.ts"
       ]
     },
     {
@@ -23280,12 +24324,14 @@
     {
       "order": 9,
       "title": "Notification Outbox",
-      "description": "A mutation cannot call n8n, and it should not: a slow or broken n8n must not fail a person's click. So `enqueueLoanEvent` in `convex/model/notifications.ts` inserts a `queued` row in `notifications` and schedules `automation.dispatch.deliver` in the same transaction as the loan change; if the mutation fails, neither exists, and if it commits, the delivery is durable. The row holds a random `key` and references only (the loan ID and the recipient ID), so no copy of an email address waits in a queue. `shared/notifications.ts` defines the statuses (`queued`, `dispatched`, `claimed`, `sent`, `failed`, `undeliverable`) and `applyReport`, the state machine for the reports that n8n sends back; `docs/automation-contract.md` is the single source of truth for both sides, and `shared/notifications.test.ts` checks every combination of state and report against the table in that contract.",
+      "description": "A mutation cannot call n8n, and it should not: a slow or broken n8n must not fail a person's click. So `enqueueLoanEvent` in `convex/model/notifications.ts` inserts a `queued` row in `notifications` and schedules `automation.dispatch.deliver` in the same transaction as the loan change; if the mutation fails, neither exists, and if it commits, the delivery is durable. The row holds a random `key` and references only (the loan ID and the recipient ID), so no copy of an email address waits in a queue. One recipient gets no row: a demo neighbor, which `convex/seed.ts` puts on the board of a demonstration and which has no mailbox. For it, `enqueueLoanEvent` calls `reactToLoanEvent` in `convex/model/demoNeighbors.ts`, and Convex schedules `answerRequest` in `convex/demoNeighbors.ts`: the demo neighbor approves the request by itself 30 seconds later, or declines it, and takes the tool back after 10 minutes. `convex/demoNeighbors.test.ts` checks that no message goes to a demo neighbor and that these functions never act for a member. `shared/notifications.ts` defines the statuses (`queued`, `dispatched`, `claimed`, `sent`, `failed`, `undeliverable`) and `applyReport`, the state machine for the reports that n8n sends back; `docs/automation-contract.md` is the single source of truth for both sides, and `shared/notifications.test.ts` checks every combination of state and report against the table in that contract.",
       "nodeIds": [
         "file:convex/model/notifications.ts",
         "file:shared/notifications.ts",
         "file:shared/notifications.test.ts",
-        "document:docs/automation-contract.md"
+        "document:docs/automation-contract.md",
+        "file:convex/model/demoNeighbors.ts",
+        "file:convex/demoNeighbors.ts"
       ],
       "languageLesson": "This is the transactional outbox pattern. On AWS you would write the row and let DynamoDB Streams or EventBridge Pipes carry it to a consumer. In Convex, `ctx.scheduler.runAfter(0, internal.automation.dispatch.deliver, { notificationId })` is itself a write in the transaction of the mutation, so the row and the scheduled job commit together or not at all."
     },
@@ -23305,7 +24351,7 @@
     {
       "order": 11,
       "title": "n8n Notification Workflow",
-      "description": "n8n is a separate workflow service: `docker-compose.yml` runs it next to Mailpit, a local SMTP sink, and the one-shot `n8n-init` service runs `import.sh` to create the credentials and to import and publish the workflow files. No import connects n8n to Convex: the only link is the signed HTTP request from Step 10 to the webhook `POST lendloop/loan-events`. `loan-notifications.json` is a program of nodes that verifies the signature over the raw body, answers 202 (or 401 for a bad signature), and then reports `claimed` to Convex before it sends anything. It sends the email only if Convex answers `accepted: true`, and then it reports `sent` or `failed`; Convex accepts one claim for each `key`, so a webhook that arrives twice sends one email.",
+      "description": "n8n is a separate workflow service: `docker-compose.yml` runs it next to Mailpit, a local SMTP sink, and the one-shot `n8n-init` service runs `import.sh` to create the credentials and to import and publish the workflow files. No import connects n8n to Convex: the only link is the signed HTTP request from Step 10 to the webhook `POST lendloop/loan-events`. `loan-notifications.json` is a program of nodes that verifies the signature over the raw body, answers 202 (or 401 for a bad signature), and then reports `claimed` to Convex before it sends anything. It sends the email only if Convex answers `accepted: true`, and then it reports `sent` or `failed`; Convex accepts one claim for a `key` before a result, so a webhook that arrives twice sends one email.",
       "nodeIds": [
         "config:n8n/workflows/loan-notifications.json",
         "endpoint:n8n/workflows/loan-notifications.json:POST-lendloop/loan-events",
@@ -23353,7 +24399,7 @@
     {
       "order": 15,
       "title": "n8n on AWS",
-      "description": "Steps 10 to 14 are the same on a laptop and in production. This step shows where n8n runs when it is not on a laptop. `infra/` is an AWS CDK app with one stack, `N8nStack` in `infra/lib/n8n-stack.ts`: a VPC with one public subnet, one EC2 instance, four Secrets Manager secrets, an Amazon SES identity for the email, a DNS record, and alarms. `host-init.ts` builds the cfn-init configuration that turns a new instance into the server: it installs Docker, copies the files of `infra/host/` and the same `n8n/init` scripts and `n8n/workflows` files that local development uses, and starts a systemd unit. `infra/host/docker-compose.yml` then runs the one-shot init container, the n8n server, and Caddy. Caddy gets a Let's Encrypt certificate and passes only the webhook path and a health path, so the n8n editor is not public. The long-running n8n container holds one secret, the key of its database. `infra/lib/connect.ts` is the last step of a deployment: it writes two new HMAC secrets to Secrets Manager and to Convex, sets `N8N_WEBHOOK_URL`, and restarts n8n. Its own steps read no secret back; the Convex CLI that it calls lists the current variables first. `n8n-stack.test.ts` checks the synthesized template, with the AWS Solutions rules of cdk-nag, and `docs/n8n-on-aws.md` is the guide for an operator.",
+      "description": "Steps 10 to 14 are the same on a laptop and in production. This step shows where n8n runs when it is not on a laptop. `infra/` is an AWS CDK app with one stack, `N8nStack` in `infra/lib/n8n-stack.ts`: a VPC with one public subnet, one EC2 instance, four Secrets Manager secrets, an Amazon SES identity for the email, a DNS record, and alarms. `host-init.ts` builds the cfn-init configuration that turns a new instance into the server: it installs Docker, copies the files of `infra/host/` and the same `n8n/init` scripts and `n8n/workflows` files that local development uses, and starts a systemd unit. `infra/host/docker-compose.yml` then runs the one-shot init container, the n8n server, and Caddy. Caddy gets a Let's Encrypt certificate and passes only the webhook path and a health path, so the n8n editor is not public. The environment of the long-running n8n container holds one secret, the key that encrypts the credentials in its database. The host saves no successful execution, which would hold the address of a recipient, and a test checks that no workflow file overrides that setting. `infra/lib/connect.ts` is the last step of a deployment: it writes two new HMAC secrets to Secrets Manager and to Convex, sets `N8N_WEBHOOK_URL`, and restarts n8n. Its own steps read no secret back; the Convex CLI that it calls lists the current variables first. `n8n-stack.test.ts` checks the synthesized template, with the AWS Solutions rules of cdk-nag, and `docs/n8n-on-aws.md` is the guide for an operator.",
       "nodeIds": [
         "file:infra/lib/n8n-stack.ts",
         "file:infra/lib/host-init.ts",

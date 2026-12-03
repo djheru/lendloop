@@ -1,7 +1,7 @@
 {
   "version": "1.0.0",
-  "gitCommitHash": "be4da14ce6fd8643e7ca467923712e7c11c8cdcd",
-  "generatedAt": "2026-12-02T06:52:10.294Z",
+  "gitCommitHash": "4f665cffb1cec38aafa7dd7d3a5d3bc65840daef",
+  "generatedAt": "2026-12-03T05:45:37.417Z",
   "files": {
     ".env.example": {
       "filePath": ".env.example",
@@ -55,7 +55,7 @@
     },
     "AGENTS.md": {
       "filePath": "AGENTS.md",
-      "contentHash": "9b3734d4b3ea784bbb8326575d7379f491772d59a105fa4af748b0180e2e6fc6",
+      "contentHash": "51f3d8a8740c3186fe9c03ad26a33e351afbffb48abff55283ee7b6baa07ef1f",
       "functions": [],
       "classes": [],
       "imports": [],
@@ -65,7 +65,7 @@
     },
     "CLAUDE.md": {
       "filePath": "CLAUDE.md",
-      "contentHash": "9f1716d292e4e88de67f00338257cb5b9e3acb5532dff1b7caa45c322bd9db1b",
+      "contentHash": "af5eb2e4d07da5aa99c0da07add21851801776378bdd2163e3c1ff0d1382bf06",
       "functions": [],
       "classes": [],
       "imports": [],
@@ -85,12 +85,12 @@
     },
     "README.md": {
       "filePath": "README.md",
-      "contentHash": "457954de94622f3dbfe07b3348d3fd4512d60f6867ac9c29fa59d7e1c702bda3",
+      "contentHash": "a9c43f837806d648b074ba45a5bc26ed4ce33b7596fb5b394ebc1e4febd17c6a",
       "functions": [],
       "classes": [],
       "imports": [],
       "exports": [],
-      "totalLines": 661,
+      "totalLines": 757,
       "hasStructuralAnalysis": true
     },
     "convex/access.test.ts": {
@@ -239,7 +239,7 @@
     },
     "convex/admin.test.ts": {
       "filePath": "convex/admin.test.ts",
-      "contentHash": "eebe17d270ca8f7e6bbac331c36c9505b99b438946ef407bcb82a075d485a811",
+      "contentHash": "acffc467272d20e080687543e8bb91ba6b4de83a3520961f34f87a06d610263d",
       "functions": [
         {
           "name": "neighborhood",
@@ -457,7 +457,7 @@
     },
     "convex/automation/dispatch.test.ts": {
       "filePath": "convex/automation/dispatch.test.ts",
-      "contentHash": "2ba2fa2968f73279e75c3f46b6811982b13fb50bf6b0cb29e95d13e6fb3a0a00",
+      "contentHash": "314f53a1b0d5329ce57429da9e82db7e348233af947c027d8ef34da54200e18d",
       "functions": [
         {
           "name": "configure",
@@ -569,12 +569,12 @@
         }
       ],
       "exports": [],
-      "totalLines": 528,
+      "totalLines": 536,
       "hasStructuralAnalysis": true
     },
     "convex/automation/dispatch.ts": {
       "filePath": "convex/automation/dispatch.ts",
-      "contentHash": "96288bc61551a22a7568140db5e78f2055f64af1041855ae9de15458c29da0f4",
+      "contentHash": "976aaa26a524b06fd6a3fe62fe8aa4cebfe87a80be256fe47425f345276e544a",
       "functions": [
         {
           "name": "backoffMs",
@@ -664,6 +664,12 @@
             "isRedirect",
             "webhookUrlProblem"
           ]
+        },
+        {
+          "source": "../model/demoNeighbors",
+          "specifiers": [
+            "isDemoNeighbor"
+          ]
         }
       ],
       "exports": [
@@ -676,7 +682,7 @@
         "SWEEP_BATCH_SIZE",
         "sweep"
       ],
-      "totalLines": 282,
+      "totalLines": 288,
       "hasStructuralAnalysis": true
     },
     "convex/automation/http.test.ts": {
@@ -912,7 +918,7 @@
     },
     "convex/automation/inbound.ts": {
       "filePath": "convex/automation/inbound.ts",
-      "contentHash": "ba10a891f59f7602ddc611115f0f4da30226e1e04f1b8153f6d5f446f283ed80",
+      "contentHash": "a159ddde66cefd586aa95cccf02ce4db3f599120ed2f4c23b102ef6c8b78fb37",
       "functions": [],
       "classes": [],
       "imports": [
@@ -950,6 +956,12 @@
           ]
         },
         {
+          "source": "../model/demoNeighbors",
+          "specifiers": [
+            "isDemoNeighbor"
+          ]
+        },
+        {
           "source": "../validators",
           "specifiers": [
             "notificationStatusValidator",
@@ -964,7 +976,7 @@
         "report",
         "recordError"
       ],
-      "totalLines": 201,
+      "totalLines": 203,
       "hasStructuralAnalysis": true
     },
     "convex/automation/maintenance.test.ts": {
@@ -1132,6 +1144,265 @@
       ],
       "exports": [],
       "totalLines": 13,
+      "hasStructuralAnalysis": true
+    },
+    "convex/demoNeighbors.test.ts": {
+      "filePath": "convex/demoNeighbors.test.ts",
+      "contentHash": "23698be2749be3e5ee1ca00ebf827ba4df61442cc54248bc79fcd87fb1987569",
+      "functions": [
+        {
+          "name": "n8nAccepts",
+          "params": [],
+          "exported": false,
+          "lineCount": 7
+        },
+        {
+          "name": "wait",
+          "params": [
+            "t",
+            "ms"
+          ],
+          "returnType": "Promise<void>",
+          "exported": false,
+          "lineCount": 4
+        },
+        {
+          "name": "untilTheAnswer",
+          "params": [
+            "t"
+          ],
+          "returnType": "Promise<void>",
+          "exported": false,
+          "lineCount": 1
+        },
+        {
+          "name": "untilTheReturn",
+          "params": [
+            "t"
+          ],
+          "returnType": "Promise<void>",
+          "exported": false,
+          "lineCount": 1
+        },
+        {
+          "name": "demoTool",
+          "params": [
+            "member",
+            "name"
+          ],
+          "returnType": "Promise<Id<\"tools\">>",
+          "exported": false,
+          "lineCount": 4
+        },
+        {
+          "name": "askMara",
+          "params": [
+            "t"
+          ],
+          "exported": false,
+          "lineCount": 7
+        },
+        {
+          "name": "askAda",
+          "params": [
+            "t"
+          ],
+          "exported": false,
+          "lineCount": 7
+        },
+        {
+          "name": "getLoan",
+          "params": [
+            "t",
+            "loanId"
+          ],
+          "exported": false,
+          "lineCount": 1
+        },
+        {
+          "name": "getTool",
+          "params": [
+            "t",
+            "toolId"
+          ],
+          "exported": false,
+          "lineCount": 1
+        },
+        {
+          "name": "messagesFor",
+          "params": [
+            "t",
+            "loanId"
+          ],
+          "exported": false,
+          "lineCount": 8
+        },
+        {
+          "name": "scheduledRunsFor",
+          "params": [
+            "t",
+            "loanId"
+          ],
+          "exported": false,
+          "lineCount": 5
+        },
+        {
+          "name": "mara",
+          "params": [
+            "t"
+          ],
+          "exported": false,
+          "lineCount": 8
+        },
+        {
+          "name": "removeLender",
+          "params": [
+            "t",
+            "loanId"
+          ],
+          "exported": false,
+          "lineCount": 5
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "vitest",
+          "specifiers": [
+            "afterEach",
+            "describe",
+            "expect",
+            "it",
+            "vi"
+          ]
+        },
+        {
+          "source": "./_generated/api",
+          "specifiers": [
+            "api",
+            "internal"
+          ]
+        },
+        {
+          "source": "./_generated/dataModel",
+          "specifiers": [
+            "Id"
+          ]
+        },
+        {
+          "source": "./lib/signature",
+          "specifiers": [
+            "MIN_SECRET_LENGTH"
+          ]
+        },
+        {
+          "source": "./model/demoNeighbors",
+          "specifiers": [
+            "DEMO_ANSWER_DELAY_MS",
+            "DEMO_RETURN_DELAY_MS"
+          ]
+        },
+        {
+          "source": "./test.setup",
+          "specifiers": [
+            "IDENTITIES",
+            "JUNE_12_TO_14",
+            "JUNE_20_TO_22",
+            "listTool",
+            "setup",
+            "signIn",
+            "signInAdmin"
+          ]
+        },
+        {
+          "source": "./test.setup",
+          "specifiers": [
+            "Member",
+            "TestConvex"
+          ]
+        }
+      ],
+      "exports": [],
+      "totalLines": 410,
+      "hasStructuralAnalysis": true
+    },
+    "convex/demoNeighbors.ts": {
+      "filePath": "convex/demoNeighbors.ts",
+      "contentHash": "c108f753b3de72fcd12bc62235823c14ddd4dc7fe6da236671d3da3c3929110e",
+      "functions": [
+        {
+          "name": "loadDemoLoan",
+          "params": [
+            "ctx",
+            "loanId",
+            "status"
+          ],
+          "returnType": "Promise<Doc<\"loans\"> | null>",
+          "exported": false,
+          "lineCount": 10
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "convex/values",
+          "specifiers": [
+            "v"
+          ]
+        },
+        {
+          "source": "./_generated/api",
+          "specifiers": [
+            "internal"
+          ]
+        },
+        {
+          "source": "./_generated/dataModel",
+          "specifiers": [
+            "Doc",
+            "Id"
+          ]
+        },
+        {
+          "source": "./_generated/server",
+          "specifiers": [
+            "internalMutation"
+          ]
+        },
+        {
+          "source": "./_generated/server",
+          "specifiers": [
+            "MutationCtx"
+          ]
+        },
+        {
+          "source": "../shared/loans",
+          "specifiers": [
+            "LoanStatus"
+          ]
+        },
+        {
+          "source": "./model/demoNeighbors",
+          "specifiers": [
+            "DEMO_RETURN_DELAY_MS",
+            "isDemoNeighbor"
+          ]
+        },
+        {
+          "source": "./model/loans",
+          "specifiers": [
+            "approveRequest",
+            "completeLoan",
+            "datesAreOver",
+            "declineRequest"
+          ]
+        }
+      ],
+      "exports": [
+        "answerRequest",
+        "takeBack"
+      ],
+      "totalLines": 69,
       "hasStructuralAnalysis": true
     },
     "convex/functions.ts": {
@@ -1663,6 +1934,88 @@
       "totalLines": 46,
       "hasStructuralAnalysis": true
     },
+    "convex/model/demoNeighbors.ts": {
+      "filePath": "convex/model/demoNeighbors.ts",
+      "contentHash": "a21582b941665a84d543f42b25062646c60b0a88b740dde7cb598b9b17cc0950",
+      "functions": [
+        {
+          "name": "demoTokenIdentifier",
+          "params": [
+            "id"
+          ],
+          "returnType": "string",
+          "exported": true,
+          "lineCount": 1
+        },
+        {
+          "name": "isDemoNeighbor",
+          "params": [
+            "user"
+          ],
+          "returnType": "boolean",
+          "exported": true,
+          "lineCount": 2
+        },
+        {
+          "name": "listDemoNeighbors",
+          "params": [
+            "ctx"
+          ],
+          "returnType": "Promise<Doc<\"users\">[]>",
+          "exported": true,
+          "lineCount": 7
+        },
+        {
+          "name": "reactToLoanEvent",
+          "params": [
+            "ctx",
+            "event"
+          ],
+          "returnType": "Promise<void>",
+          "exported": true,
+          "lineCount": 6
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "../_generated/api",
+          "specifiers": [
+            "internal"
+          ]
+        },
+        {
+          "source": "../_generated/dataModel",
+          "specifiers": [
+            "Doc",
+            "Id"
+          ]
+        },
+        {
+          "source": "../_generated/server",
+          "specifiers": [
+            "MutationCtx",
+            "QueryCtx"
+          ]
+        },
+        {
+          "source": "../../shared/notifications",
+          "specifiers": [
+            "LoanEventTemplate"
+          ]
+        }
+      ],
+      "exports": [
+        "DEMO_ANSWER_DELAY_MS",
+        "DEMO_RETURN_DELAY_MS",
+        "demoTokenIdentifier",
+        "isDemoNeighbor",
+        "listDemoNeighbors",
+        "reactToLoanEvent"
+      ],
+      "totalLines": 76,
+      "hasStructuralAnalysis": true
+    },
     "convex/model/errors.ts": {
       "filePath": "convex/model/errors.ts",
       "contentHash": "9bd23966dcffb3cc6f1b19c0c0424155adade1056ee00a1ae0bc74e885ea07c2",
@@ -1703,7 +2056,7 @@
     },
     "convex/model/loans.ts": {
       "filePath": "convex/model/loans.ts",
-      "contentHash": "4a3f1ef42f21f8bae23ff0a2d46e09d7b6623fab5f52554b2169a03145feb110",
+      "contentHash": "3179d13867f4b4afc756381c6681c2322d0fe60f246d1e034a72eeecb00f6833",
       "functions": [
         {
           "name": "partyOf",
@@ -1756,6 +2109,16 @@
           "returnType": "Promise<Id<\"loans\">>",
           "exported": true,
           "lineCount": 69
+        },
+        {
+          "name": "datesAreOver",
+          "params": [
+            "loan",
+            "now"
+          ],
+          "returnType": "boolean",
+          "exported": true,
+          "lineCount": 2
         },
         {
           "name": "declineRequest",
@@ -1931,6 +2294,7 @@
         "requireLoanAccess",
         "requireParty",
         "createRequest",
+        "datesAreOver",
         "declineRequest",
         "approveRequest",
         "cancelRequest",
@@ -1938,12 +2302,12 @@
         "loanViewValidator",
         "listLoansFor"
       ],
-      "totalLines": 308,
+      "totalLines": 316,
       "hasStructuralAnalysis": true
     },
     "convex/model/notifications.ts": {
       "filePath": "convex/model/notifications.ts",
-      "contentHash": "334a144fe5a62f3951e8adec21bfe6c7cf5875750c7f3c428fda7c87511f3230",
+      "contentHash": "6895231f75fbe8042fe4a34364ef4502af0f208f93682fb6e5c41f19bb01a826",
       "functions": [
         {
           "name": "enqueueLoanEvent",
@@ -1951,9 +2315,9 @@
             "ctx",
             "input"
           ],
-          "returnType": "Promise<Id<\"notifications\">>",
+          "returnType": "Promise<Id<\"notifications\"> | null>",
           "exported": true,
-          "lineCount": 15
+          "lineCount": 21
         },
         {
           "name": "loadLoanActivity",
@@ -2013,6 +2377,13 @@
             "notificationStatusValidator",
             "notificationTemplateValidator"
           ]
+        },
+        {
+          "source": "./demoNeighbors",
+          "specifiers": [
+            "isDemoNeighbor",
+            "reactToLoanEvent"
+          ]
         }
       ],
       "exports": [
@@ -2021,7 +2392,7 @@
         "loanActivityValidator",
         "loadLoanActivity"
       ],
-      "totalLines": 79,
+      "totalLines": 90,
       "hasStructuralAnalysis": true
     },
     "convex/model/pagination.ts": {
@@ -2159,7 +2530,7 @@
     },
     "convex/model/tools.ts": {
       "filePath": "convex/model/tools.ts",
-      "contentHash": "6d07ef9ae6d7bac1a2bacbbcd33036f0fc27ce7237568a6ddccfd83b244f76b8",
+      "contentHash": "e303a4b45a4db3291d546f8412a68a43c08ef042d86ed01688385bbb45b06853",
       "functions": [
         {
           "name": "collapseWhitespace",
@@ -2210,7 +2581,7 @@
           ],
           "returnType": "Promise<ToolView[]>",
           "exported": true,
-          "lineCount": 30
+          "lineCount": 32
         }
       ],
       "classes": [],
@@ -2266,6 +2637,12 @@
           ]
         },
         {
+          "source": "./demoNeighbors",
+          "specifiers": [
+            "isDemoNeighbor"
+          ]
+        },
+        {
           "source": "./errors",
           "specifiers": [
             "appError"
@@ -2287,12 +2664,12 @@
         "toolViewValidator",
         "toToolViews"
       ],
-      "totalLines": 190,
+      "totalLines": 198,
       "hasStructuralAnalysis": true
     },
     "convex/schema.ts": {
       "filePath": "convex/schema.ts",
-      "contentHash": "bf6848a6ebe4e938670bb5d3566a2ac83ab7f6f2ff564fba02eee75739bc4fe6",
+      "contentHash": "d1971d9a51ca479b2bc7923985cceb510f03abc8a1677a44f1e283458e50d650",
       "functions": [],
       "classes": [],
       "imports": [
@@ -2324,12 +2701,12 @@
         }
       ],
       "exports": [],
-      "totalLines": 121,
+      "totalLines": 124,
       "hasStructuralAnalysis": true
     },
     "convex/seed.test.ts": {
       "filePath": "convex/seed.test.ts",
-      "contentHash": "64bfe4b89dd9bf0ff41817ad08b85647f84486fed10c5ef77eed68003fe55458",
+      "contentHash": "8cd31389afe0c33548e8717d3129564bec9c7f841766df96adace47a9f468390",
       "functions": [],
       "classes": [],
       "imports": [
@@ -2362,12 +2739,12 @@
         }
       ],
       "exports": [],
-      "totalLines": 148,
+      "totalLines": 303,
       "hasStructuralAnalysis": true
     },
     "convex/seed.ts": {
       "filePath": "convex/seed.ts",
-      "contentHash": "e98d6e1999c09d40d26455df3798a240c8a9e09e96b89cae0ada33104e429d8f",
+      "contentHash": "f61f5e60bf316c485f8146360c20da3c45a769c23d9cea3a315e91c3361935bf",
       "functions": [
         {
           "name": "ensureNeighbors",
@@ -2379,6 +2756,16 @@
           "lineCount": 32
         },
         {
+          "name": "toolsOf",
+          "params": [
+            "ctx",
+            "ownerId"
+          ],
+          "returnType": "Promise<Doc<\"tools\">[]>",
+          "exported": false,
+          "lineCount": 5
+        },
+        {
           "name": "findFreeDemoTool",
           "params": [
             "ctx",
@@ -2386,7 +2773,7 @@
           ],
           "returnType": "Promise<Doc<\"tools\"> | null>",
           "exported": false,
-          "lineCount": 11
+          "lineCount": 8
         }
       ],
       "classes": [],
@@ -2429,13 +2816,28 @@
             "addDays",
             "toIsoDate"
           ]
+        },
+        {
+          "source": "./model/demoNeighbors",
+          "specifiers": [
+            "demoTokenIdentifier",
+            "isDemoNeighbor",
+            "listDemoNeighbors"
+          ]
+        },
+        {
+          "source": "./model/tools",
+          "specifiers": [
+            "deleteToolAndCloseLoans"
+          ]
         }
       ],
       "exports": [
         "demo",
+        "clear",
         "overdueLoan"
       ],
-      "totalLines": 259,
+      "totalLines": 309,
       "hasStructuralAnalysis": true
     },
     "convex/test.setup.ts": {
@@ -2587,7 +2989,7 @@
     },
     "convex/tools.test.ts": {
       "filePath": "convex/tools.test.ts",
-      "contentHash": "a437fec961c97e7988155d24bbd667a8dfa5114acdace709521df1c47033d337",
+      "contentHash": "c5a7f94c58a43f758727c0d9e2e6c141aba7fcc2fc23119b73a922a06207260a",
       "functions": [],
       "classes": [],
       "imports": [
@@ -2646,7 +3048,7 @@
         }
       ],
       "exports": [],
-      "totalLines": 440,
+      "totalLines": 444,
       "hasStructuralAnalysis": true
     },
     "convex/tools.ts": {
@@ -2738,7 +3140,7 @@
     },
     "convex/users.test.ts": {
       "filePath": "convex/users.test.ts",
-      "contentHash": "b6534288c89e2402d6aa47ec712498043504e77e2546911b3a3f2970cd2794dd",
+      "contentHash": "728a653134def40f48dcbaf871252f966843b7d206d15384509dc48c46a501fd",
       "functions": [],
       "classes": [],
       "imports": [
@@ -2783,12 +3185,12 @@
         }
       ],
       "exports": [],
-      "totalLines": 247,
+      "totalLines": 260,
       "hasStructuralAnalysis": true
     },
     "convex/users.ts": {
       "filePath": "convex/users.ts",
-      "contentHash": "747055c34a15075b479ff182af18a925b925469f4b05abfa291b233e81798097",
+      "contentHash": "eefe2a7fff3c200fd0ac701b12ac6d44d34cc6fcff04478fc735db91881dabe4",
       "functions": [
         {
           "name": "wordCount",
@@ -2835,7 +3237,7 @@
           ],
           "returnType": "Profile",
           "exported": false,
-          "lineCount": 23
+          "lineCount": 27
         },
         {
           "name": "requireOneByEmail",
@@ -2931,7 +3333,7 @@
         "setRole",
         "resetRateLimits"
       ],
-      "totalLines": 206,
+      "totalLines": 210,
       "hasStructuralAnalysis": true
     },
     "convex/validators.ts": {
@@ -2997,77 +3399,77 @@
     },
     "docs/automation-contract.md": {
       "filePath": "docs/automation-contract.md",
-      "contentHash": "2afff5ab86e012ef31a0fec8b99c95e304644be3d7c984f0e6ffc0ced8c35c88",
+      "contentHash": "0b0e8b17056144b82b1c922ed713b43a1338b6361a747c2830c7c883d0842a79",
       "functions": [],
       "classes": [],
       "imports": [],
       "exports": [],
-      "totalLines": 337,
+      "totalLines": 359,
       "hasStructuralAnalysis": true
     },
     "docs/design.md": {
       "filePath": "docs/design.md",
-      "contentHash": "e311af7d52f3034220cc1583e8757a7a3932cc770c1a4fa7aedbf17118a779aa",
+      "contentHash": "977a282e317de680adbba4ec0cd327d6970832bdd1a42269a8e2f5b88b1f93de",
       "functions": [],
       "classes": [],
       "imports": [],
       "exports": [],
-      "totalLines": 134,
+      "totalLines": 151,
       "hasStructuralAnalysis": true
     },
     "docs/environment.md": {
       "filePath": "docs/environment.md",
-      "contentHash": "a9178303834b19c06f3a87da90a9f9cd0bb041f780d96bd218792a1aadd10ab6",
+      "contentHash": "5ba125d77da348a80102bd41a46705145b9622bc7b0fad5d28e8d11bb827395b",
       "functions": [],
       "classes": [],
       "imports": [],
       "exports": [],
-      "totalLines": 114,
+      "totalLines": 128,
       "hasStructuralAnalysis": true
     },
     "docs/knowledge-graph.md": {
       "filePath": "docs/knowledge-graph.md",
-      "contentHash": "75495d24871d6df7a7b3296b86d872360d789f8d523ee06150f34187685ea430",
+      "contentHash": "6502b83c97a27418ae636683e3975f6be66807841a7d67da383f43e1dcafb06a",
       "functions": [],
       "classes": [],
       "imports": [],
       "exports": [],
-      "totalLines": 86,
+      "totalLines": 89,
       "hasStructuralAnalysis": true
     },
     "docs/n8n-on-aws.md": {
       "filePath": "docs/n8n-on-aws.md",
-      "contentHash": "41c14bf8db094310ffec7d21655ce9c75fc9a2ad6b175dafbdc263eb74cf19f2",
+      "contentHash": "c00270b79d65b449c78543dc301a64b400864844ad27a96c24c6e72f0dd8bc79",
       "functions": [],
       "classes": [],
       "imports": [],
       "exports": [],
-      "totalLines": 223,
+      "totalLines": 244,
       "hasStructuralAnalysis": true
     },
     "docs/production.md": {
       "filePath": "docs/production.md",
-      "contentHash": "b74f353a461677c5147f48dfbadc1f4febbad2c2bd2eda69dcaca67f4448dbeb",
+      "contentHash": "9318d21e44aff40cf2a0cccf8ea9958727b9e1d363226594ef449207f5a8dcd1",
       "functions": [],
       "classes": [],
       "imports": [],
       "exports": [],
-      "totalLines": 119,
+      "totalLines": 129,
       "hasStructuralAnalysis": true
     },
     "docs/security.md": {
       "filePath": "docs/security.md",
-      "contentHash": "bf3c1f11c3a1b3bb8e6ff1e020cdcde4d2114795ce70d084408e66e1e056981b",
+      "contentHash": "9dffe763a0800bd8281961038205b448bc04f5f05802a7845395aa102ab58607",
       "functions": [],
       "classes": [],
       "imports": [],
       "exports": [],
-      "totalLines": 158,
+      "totalLines": 203,
       "hasStructuralAnalysis": true
     },
     "e2e/automation.spec.ts": {
       "filePath": "e2e/automation.spec.ts",
-      "contentHash": "6d83938db66d9bfba8b8a1d60bce8721ee2b422a1b09a0266372b03cf05b777e",
+      "contentHash": "a95105b6ee50c3e06a11c9c1c783b5c74ae0ed9cb7009eb04d5341448bcc198a",
       "functions": [],
       "classes": [],
       "imports": [
@@ -3097,14 +3499,22 @@
           ]
         },
         {
+          "source": "../shared/catalog",
+          "specifiers": [
+            "TOOL_CATEGORY_LABELS"
+          ]
+        },
+        {
           "source": "./support/app",
           "specifiers": [
             "askToBorrow",
             "convexAs",
+            "dateFromToday",
             "deleteListing",
             "listTool",
             "loanRow",
             "openAs",
+            "tagOf",
             "toolNameFor"
           ]
         },
@@ -3118,6 +3528,8 @@
           "source": "./support/automation",
           "specifiers": [
             "convexRun",
+            "countEmails",
+            "expectEmailCount",
             "expectOneEmail",
             "findEmails",
             "isAutomationRunning",
@@ -3135,7 +3547,7 @@
         }
       ],
       "exports": [],
-      "totalLines": 208,
+      "totalLines": 293,
       "hasStructuralAnalysis": true
     },
     "e2e/global.setup.ts": {
@@ -3568,7 +3980,7 @@
     },
     "e2e/support/automation.ts": {
       "filePath": "e2e/support/automation.ts",
-      "contentHash": "1c74f09914b7f2196f331e88f4e199eceeba7e56bcf5a33df0d152df2dc56ef1",
+      "contentHash": "553ac952cdc7c7b1259727543896592a9885f4242226540dbdb20236d6fdebeb",
       "functions": [
         {
           "name": "isUp",
@@ -3587,6 +3999,26 @@
           "lineCount": 4
         },
         {
+          "name": "searchEmails",
+          "params": [
+            "to",
+            "subjectPart"
+          ],
+          "returnType": "Promise<MailpitSearch>",
+          "exported": false,
+          "lineCount": 5
+        },
+        {
+          "name": "countEmails",
+          "params": [
+            "to",
+            "subjectPart"
+          ],
+          "returnType": "Promise<number>",
+          "exported": true,
+          "lineCount": 2
+        },
+        {
           "name": "findEmails",
           "params": [
             "to",
@@ -3594,7 +4026,7 @@
           ],
           "returnType": "Promise<Email[]>",
           "exported": true,
-          "lineCount": 14
+          "lineCount": 12
         },
         {
           "name": "expectOneEmail",
@@ -3605,6 +4037,17 @@
           "returnType": "Promise<Email>",
           "exported": true,
           "lineCount": 9
+        },
+        {
+          "name": "expectEmailCount",
+          "params": [
+            "to",
+            "subjectPart",
+            "count"
+          ],
+          "returnType": "Promise<void>",
+          "exported": true,
+          "lineCount": 8
         },
         {
           "name": "runOverdueReminders",
@@ -3671,13 +4114,15 @@
       ],
       "exports": [
         "isAutomationRunning",
+        "countEmails",
         "findEmails",
         "expectOneEmail",
+        "expectEmailCount",
         "runOverdueReminders",
         "convexRun",
         "postLoanEvent"
       ],
-      "totalLines": 128,
+      "totalLines": 157,
       "hasStructuralAnalysis": true
     },
     "e2e/support/operator.test.ts": {
@@ -4199,12 +4644,12 @@
     },
     "infra/host/docker-compose.yml": {
       "filePath": "infra/host/docker-compose.yml",
-      "contentHash": "c7cde2dce706c44887dbd1ee74892d09f3a24975a147fd4940e05d13e894ec70",
+      "contentHash": "b062887f20c63cb65eb23eb2ae80b0e0c1c32e6ee3e8ecba91ec49c92c8bcdc5",
       "functions": [],
       "classes": [],
       "imports": [],
       "exports": [],
-      "totalLines": 123,
+      "totalLines": 126,
       "hasStructuralAnalysis": true
     },
     "infra/host/install-compose.sh": {
@@ -5236,7 +5681,7 @@
     },
     "infra/package.json": {
       "filePath": "infra/package.json",
-      "contentHash": "b87cdc985713dd542a9c3ac73e13d812ef09d3053397b04e1d39c31fb66489a1",
+      "contentHash": "d1b54bf216694b11df4a2aaf058203d8383942f4288c7fbc9add5789241e74b5",
       "functions": [],
       "classes": [],
       "imports": [],
@@ -5516,7 +5961,7 @@
     },
     "infra/test/host-files.test.ts": {
       "filePath": "infra/test/host-files.test.ts",
-      "contentHash": "3c16b712d0f67095440a699230d4f6183571bf03ac0316917a1ded95ce6c0c30",
+      "contentHash": "538920a21d6acc18723842178808184b762b47611600e8b240bd17e586d2d63d",
       "functions": [
         {
           "name": "read",
@@ -5552,6 +5997,7 @@
             "chmodSync",
             "mkdirSync",
             "mkdtempSync",
+            "readdirSync",
             "readFileSync",
             "statSync",
             "writeFileSync"
@@ -5580,7 +6026,8 @@
         {
           "source": "../lib/constants",
           "specifiers": [
-            "hostFile"
+            "hostFile",
+            "repositoryDirectory"
           ]
         },
         {
@@ -5591,7 +6038,7 @@
         }
       ],
       "exports": [],
-      "totalLines": 247,
+      "totalLines": 271,
       "hasStructuralAnalysis": true
     },
     "infra/test/n8n-stack.test.ts": {
@@ -5853,12 +6300,12 @@
     },
     "n8n/README.md": {
       "filePath": "n8n/README.md",
-      "contentHash": "fd33163c60dc2db76c2ae522d24dfc1aa07da1ea05b64e454296165b384e561c",
+      "contentHash": "48f51cd3231b75fe30bf60b9cdc807f8d4fb6f63aa0181a53e4169686733a05f",
       "functions": [],
       "classes": [],
       "imports": [],
       "exports": [],
-      "totalLines": 137,
+      "totalLines": 146,
       "hasStructuralAnalysis": true
     },
     "n8n/init/export.sh": {
@@ -6075,32 +6522,32 @@
     },
     "n8n/workflows/error-handler.json": {
       "filePath": "n8n/workflows/error-handler.json",
-      "contentHash": "3261e2e05aa9b5903c603d4528ec9c5fbc193738db31c5f6723497edef097b92",
+      "contentHash": "05165bd13b9fa500932960c7ea01cba725bc0537a8e09c88f927dc1c6cbc27ad",
       "functions": [],
       "classes": [],
       "imports": [],
       "exports": [],
-      "totalLines": 275,
+      "totalLines": 274,
       "hasStructuralAnalysis": true
     },
     "n8n/workflows/loan-notifications.json": {
       "filePath": "n8n/workflows/loan-notifications.json",
-      "contentHash": "3d2cb1aa4187a23512e1032ceac53bd43ffd4ce08e265dbedb5f39876e26ba65",
+      "contentHash": "46b4f350f2b41f2c499db06972eb9d591528ade2f55318d75608b5d30d2c0f6c",
       "functions": [],
       "classes": [],
       "imports": [],
       "exports": [],
-      "totalLines": 755,
+      "totalLines": 754,
       "hasStructuralAnalysis": true
     },
     "n8n/workflows/overdue-reminders.json": {
       "filePath": "n8n/workflows/overdue-reminders.json",
-      "contentHash": "aea0a96eb1adfc68fc0e16e7cb91cbad8becc112977e51ba073a9f97b6b4b49e",
+      "contentHash": "f715c398c6b77be8833f8d8dec31fb660cfdfac858abdd70d7abf6575f523785",
       "functions": [],
       "classes": [],
       "imports": [],
       "exports": [],
-      "totalLines": 946,
+      "totalLines": 945,
       "hasStructuralAnalysis": true
     },
     "next.config.ts": {
@@ -6122,7 +6569,7 @@
     },
     "package.json": {
       "filePath": "package.json",
-      "contentHash": "0ee44125caa41b778e6cc7d239c61e3edfb6f2b6ecfdef8b63da6995daa3b84b",
+      "contentHash": "52e3cf264bd690209d2448948c53b8c51356999b0fca1071a66cf69f2a07c043",
       "functions": [],
       "classes": [],
       "imports": [],
@@ -9677,7 +10124,7 @@
     },
     "src/components/tools/tool-summary.tsx": {
       "filePath": "src/components/tools/tool-summary.tsx",
-      "contentHash": "693b2ce46943b9b09369759f8e7865d7b4b69977f1a52249986a2769f70abfe2",
+      "contentHash": "45c59fdd2e50f1882fea7660bbbe17dd1f5cb56d7bea214ee6f6254f12c2db43",
       "functions": [
         {
           "name": "describeTool",
@@ -9703,7 +10150,7 @@
             "{ tool }"
           ],
           "exported": true,
-          "lineCount": 17
+          "lineCount": 25
         }
       ],
       "classes": [],
@@ -9739,12 +10186,12 @@
         "describeAvailability",
         "ToolSummary"
       ],
-      "totalLines": 40,
+      "totalLines": 48,
       "hasStructuralAnalysis": true
     },
     "src/components/tools/tool-views.test.tsx": {
       "filePath": "src/components/tools/tool-views.test.tsx",
-      "contentHash": "babf827417e68838dfbcd20d06e6c3f4ae67aa08c18c99484d1f9b1828cf5608",
+      "contentHash": "4be60a23e6b629d1411ab8833e106178912ca92430d92bc0efac442d55bc223e",
       "functions": [],
       "classes": [],
       "imports": [
@@ -9792,7 +10239,7 @@
         }
       ],
       "exports": [],
-      "totalLines": 85,
+      "totalLines": 111,
       "hasStructuralAnalysis": true
     },
     "src/components/ui/button.tsx": {
@@ -11170,7 +11617,7 @@
     },
     "src/test/fixtures.ts": {
       "filePath": "src/test/fixtures.ts",
-      "contentHash": "b567fdd8b3c07691350891cf8b08616668bb917d2f20b59b68ff55d88955e058",
+      "contentHash": "976ec1ba5fe0de171585a07b62a02f802436ac477a556c67a1d0ddd00e238fb5",
       "functions": [
         {
           "name": "toolView",
