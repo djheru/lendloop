@@ -138,12 +138,20 @@ describe("delivery of a loan event to n8n", () => {
     await runScheduled(t);
 
     const sent = fetchMock.mock.calls.map(([, init]) => JSON.parse(init?.body as string));
-    expect(sent.map((body) => [body.type, body.recipient.firstName, body.loan.counterpartFirstName])).toEqual(
-      [
+    const addressed = sent.map((body) => [
+      body.type,
+      body.recipient.firstName,
+      body.loan.counterpartFirstName,
+    ]);
+    // The three deliveries run at the same time, and each one signs its body
+    // first. The order in which they reach n8n is not fixed, so it is not checked.
+    expect(addressed).toHaveLength(3);
+    expect(addressed).toEqual(
+      expect.arrayContaining([
         ["loan.requested", "Ada", "Sam"],
         ["loan.approved", "Sam", "Ada"],
         ["loan.returned", "Sam", "Ada"],
-      ],
+      ]),
     );
   });
 
