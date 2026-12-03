@@ -326,6 +326,44 @@ npm run test:e2e
 | [`e2e/roles.spec.ts`](e2e/roles.spec.ts)           | What a member and an admin can do. It also calls the backend directly with a member's real session token, the way an attacker with an account would.                                                       |
 | [`e2e/automation.spec.ts`](e2e/automation.spec.ts) | Real emails for a request and an approval, a forged webhook, a failed run that reaches the admin page, a reminder that is sent one time on two runs, and a demo neighbor that approves a request by itself |
 
+### Checks on a pull request
+
+`main` takes a change only through a pull request. A ruleset of the GitHub
+repository refuses a direct push, a force push, and the deletion of the
+branch. Nobody is on its bypass list, and that includes the owner. A merge to
+`main` deploys the app, so these checks are the gate before production.
+
+A pull request merges when each check passes on a branch that has the newest
+`main`:
+
+| Check                                  | What it does                                                                                                                                              |
+| -------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Format, lint, types, unit tests        | `format:check`, `lint`, `type-check`, and `npm test`, which fails under 100% coverage                                                                     |
+| App build                              | `npm run build` with placeholder settings                                                                                                                 |
+| Infrastructure types, tests, synthesis | `type-check` and `npm test` in `infra/`, and `cdk synth --strict` with the cdk-nag rules                                                                  |
+| Dependency review                      | Fails if the pull request brings in a package version with a known vulnerability of moderate severity or higher. A development dependency does not count. |
+| CodeQL                                 | GitHub reads the TypeScript, the Python script of the AWS host, and the workflows. An alert of high severity in the pull request blocks the merge.        |
+
+The first four are jobs in [`.github/workflows/`](.github/workflows). CodeQL
+runs from the settings of the repository. No job uses a secret, so a pull
+request from a fork and one from Dependabot run the same checks.
+
+The end-to-end tests are not among the checks, because they need Clerk keys
+and a Convex deployment. Run them on your machine before you open the pull
+request.
+
+The merge is a merge commit. The repository allows no squash and no rebase.
+Both give each commit a new ID, and [`.ua/meta.json`](.ua/meta.json) names
+the commit that the knowledge graph describes.
+
+[Dependabot](.github/dependabot.yml) opens pull requests for new versions:
+each Monday for the packages of both lockfiles and for the actions of the
+workflows, and each month for the container images of Mailpit and Caddy. A
+new version waits 7 days before Dependabot proposes it, and a major version
+of a package waits 14 days. A fix for a known vulnerability does not wait.
+Nothing merges by itself. Dependabot does not update n8n:
+[`docs/n8n-on-aws.md`](docs/n8n-on-aws.md#operate) says how to do that.
+
 ### What was verified, and how
 
 | Check                                                      | Result                                                                                                                                                                                                                                                                                                                                                                                                                      | Last run                                 |
@@ -337,7 +375,7 @@ npm run test:e2e
 | `npm test` and `cdk synth --strict` in `infra/`            | 112 tests pass with 100% coverage. The stack passes the AWS Solutions rules of cdk-nag, with seven findings that the stack accepts, each with its reason in the code.                                                                                                                                                                                                                                                       | 2026-12-02                               |
 | The n8n stack on AWS, from outside and through the AWS API | The health address answers 200, the editor address 404, and an unsigned webhook 401. The connect step changed both shared secrets and restarted n8n on 2026-12-01. A stack deployment on 2026-12-02 put the corrected workflow files on the host: n8n imported them, and no file on the host sets `saveDataSuccessExecution`. No alarm fires.                                                                               | 2026-12-02                               |
 | One loan on the live site, with a demo neighbor            | The owner of the site asked a demo neighbor for a tool. The demo neighbor approved the request and took the tool back 10 minutes later. For each of the two events, n8n accepted the signed webhook from Convex with status 202 and logged no error, and Amazon SES counted one email sent and one delivered in that minute, with no bounce. Both emails arrived in the inbox. The tool left the public page and came back. | 2026-12-02                               |
-| GitHub Actions on Linux                                    | Format, lint, type-check, and `npm test` for the app. Type-check, `npm test`, and `cdk synth` for `infra/`.                                                                                                                                                                                                                                                                                                                 | Every push to `main`, every pull request |
+| GitHub Actions on Linux                                    | Format, lint, type-check, `npm test`, and a build with placeholder settings for the app. Type-check, `npm test`, and `cdk synth` for `infra/`. On a pull request, also a review of the dependencies that it changes. See [Checks on a pull request](#checks-on-a-pull-request).                                                                                                                                             | Every push to `main`, every pull request |
 | Secrets                                                    | No secret value and no key pattern is in a tracked file or in a commit                                                                                                                                                                                                                                                                                                                                                      | 2026-12-01                               |
 
 AI review agents (Claude Code subagents) read the code after the tests were
@@ -424,6 +462,7 @@ n8n/                  Workflow JSON, init scripts, operator notes
 e2e/                  Playwright tests
 scripts/              Setup scripts for Clerk and for the automation
 infra/                AWS CDK app: n8n on one EC2 instance, with its own tests
+.github/              The workflows for a pull request, and the Dependabot settings
 docs/                 The contract, design notes, production notes
 .ua/                  A knowledge graph of this repository, made by a plugin
 ```
@@ -640,6 +679,10 @@ full list and says where each rule stops.
   credentials.
 - **Every response has headers** against framing, content type guessing, and
   referrer leaks. A content security policy for scripts is not done.
+- **`main` takes a change only through a pull request with green checks**,
+  and a merge to `main` is the only thing that deploys. See
+  [Checks on a pull request](#checks-on-a-pull-request). To report a
+  vulnerability in private, see [`SECURITY.md`](SECURITY.md).
 - **The end-to-end tests refuse a target that is not on the same machine.**
   Their setup makes a test account an admin, and the teardown takes the role
   away. An override exists for a deployment that holds no real data.
@@ -683,7 +726,7 @@ A demonstration runs at <https://www.lendloop.app>.
 
 | Part          | Where                                | State                                                                                                                                                                           |
 | ------------- | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Next.js app   | Vercel                               | Each push to `main` deploys. The build command builds the app and then pushes the Convex functions.                                                                             |
+| Next.js app   | Vercel                               | Each merge to `main` deploys. The build command builds the app and then pushes the Convex functions. A branch gets no preview deployment.                                       |
 | Convex        | A production deployment              | Live                                                                                                                                                                            |
 | Sign-in       | A Clerk production instance          | Live. Anyone can sign up.                                                                                                                                                       |
 | n8n and email | AWS: one EC2 instance and Amazon SES | Live at `n8n.lendloop.app`, and connected to Convex, since 2026-12-01. The CDK app in [`infra/`](infra) makes it, and [`docs/n8n-on-aws.md`](docs/n8n-on-aws.md) has the steps. |
@@ -706,8 +749,8 @@ Before real neighbors use it, a deployment needs these changes, among others:
 5. Rotate the shared secrets with an overlap window.
 6. Send alerts for undeliverable notifications and failed workflow runs.
 7. Add account deletion and data export for members.
-8. Run the end-to-end tests in CI against a preview deployment, and make the
-   production deployment wait for CI.
+8. Run the end-to-end tests in CI against a preview deployment, and make
+   them one of the [checks on a pull request](#checks-on-a-pull-request).
 
 [`docs/production.md`](docs/production.md) has the full list, in the order of
 the work, with the reason for each item.

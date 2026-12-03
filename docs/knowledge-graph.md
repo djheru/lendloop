@@ -76,6 +76,11 @@ After each update, do these steps. Claude Code does them by itself, because
    the analyzed commit in the graph file, where the viewer reads it.
 2. Commit the changes in `.ua/` as a separate commit.
 
+`main` takes a change only through a pull request, so that commit goes into
+the pull request of the change. The pull request merges with a merge commit.
+A squash or a rebase gives each commit a new ID, and then `.ua/meta.json`
+names a commit that is not in the history. The repository allows neither.
+
 Three things to know:
 
 - A language model wrote the summaries. If a summary and the code disagree,
