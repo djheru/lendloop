@@ -23,12 +23,13 @@ n8n on AWS and Amazon SES. See [Deployment](#deployment).
 
 - **The backend enforces every access rule, and a test proves it for each
   function.** Six builders name who can call a function. A test finds every
-  function that a browser can reach and calls it as a visitor, a member, and
-  an admin. See [Access control](#access-control).
-- **The n8n integration sends each message one time at most and shows every
-  miss.** Convex writes an outbox row in the same transaction as the change,
-  n8n must claim a message before it sends it, and each direction has its own
-  HMAC secret. See [Automation with n8n](#automation-with-n8n).
+  function that a browser can reach, and calls it as each kind of caller that
+  it must refuse. See [Access control](#access-control).
+- **The n8n integration never sends a message twice by itself, and an admin
+  sees each miss.** Convex writes an outbox row in the same transaction as
+  the change, n8n must claim a message before it sends it, and each direction
+  has its own HMAC secret. Only an admin can send a message again. See
+  [Automation with n8n](#automation-with-n8n).
 - **Each audience gets only the fields that its task needs.** The public page
   gets a name and a category. No query returns a member's stored email
   address to a browser. See [Security and privacy](#security-and-privacy).
@@ -82,7 +83,7 @@ brief to the code that does it.
 
 ## Run it locally
 
-You need Node.js 22.12 or later and Docker. You do not need a Convex account
+You need Node.js 22.18 or later and Docker. You do not need a Convex account
 or a Clerk account: both tools can create a local or temporary setup.
 
 Use two terminals. Terminal A keeps Convex running. Terminal B does the rest.
@@ -156,7 +157,8 @@ npm run dev
 
 ### Useful next steps
 
-Put some tools on the board:
+Put some tools on the board. [Demo neighbors](#demo-neighbors) says what
+this does.
 
 ```bash
 npx convex run seed:demo
@@ -172,19 +174,64 @@ The notes in [`n8n/README.md`](n8n/README.md) show how to see an overdue
 reminder, how to edit a workflow and export it without secrets, and what to
 change for a Convex cloud deployment or for Linux.
 
+### Demo neighbors
+
+A new board is empty, and a visitor with one account cannot see a whole loan:
+somebody else must approve the request. The seed solves both. It puts three
+demo neighbors and their 13 tools on the board.
+
+```bash
+npx convex run seed:demo     # adds what is missing. A second run adds nothing.
+npx convex run seed:clear    # removes the demo neighbors and their tools
+```
+
+A demo neighbor is a row in the `users` table with no Clerk account, so
+nobody can sign in as one. Three rules apply to it:
+
+- **No email.** LendLoop records no notification for a demo neighbor and
+  sends none. Its address is in the reserved `example.com` domain, where an
+  email would bounce.
+- **An answer without a person.** A demo neighbor answers a request after 30
+  seconds. It approves, or it declines if it cannot approve: the tool is out,
+  or the dates are over. It takes the tool back 10 minutes after the
+  approval. The member gets the same emails as from a member who lends, and
+  the page changes with no reload.
+- **A label.** The dialog of a tool says that its lender is a demo neighbor,
+  and what the answer will be, before the member asks.
+
+A demo neighbor never asks to borrow. To see the lender's side, with the
+request email and **Incoming requests**, use a second account.
+
+`seed:clear` works like an admin who removes a listing. It declines an open
+request and tells the member, cancels a loan that is out, and keeps the
+history of each member. It does not touch a member or a member's listing.
+
+Only a new request gets an answer. If your data has demo neighbors from an
+older version of the code, with requests that are still open, run
+`seed:clear` and then `seed:demo`.
+
+The functions are internal, so the app and the internet cannot call them. On
+a deployment, a person with access runs them: `npx convex run --prod seed:demo`
+in a folder that is linked to the Convex project, or **Run Function** on the
+Functions page of the Convex dashboard.
+
+The code is in [`convex/seed.ts`](convex/seed.ts),
+[`convex/demoNeighbors.ts`](convex/demoNeighbors.ts), and
+[`convex/model/demoNeighbors.ts`](convex/model/demoNeighbors.ts).
+
 ## Environment variables
 
 No secret is in the repository. `.env.local` and `n8n/.env` are in
 `.gitignore`. The setup steps create both files.
 
-| Place                 | Read by                            | Holds                                                 |
-| --------------------- | ---------------------------------- | ----------------------------------------------------- |
-| `.env.local`          | Next.js and the command-line tools | The Convex address and the Clerk keys                 |
-| The Convex deployment | Convex functions                   | The token issuer, the n8n address, two shared secrets |
-| `n8n/.env`            | Docker Compose                     | The same two secrets, the SMTP server, the time zone  |
+| Place                 | Read by                            | Holds                                                                                                                            |
+| --------------------- | ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `.env.local`          | Next.js and the command-line tools | The Convex address and the Clerk keys                                                                                            |
+| The Convex deployment | Convex functions                   | The token issuer, the n8n address, two shared secrets                                                                            |
+| `n8n/.env`            | Docker Compose                     | The n8n encryption key, the same two secrets, the addresses of Convex and of the app, the sender, the SMTP server, the time zone |
 
 [`docs/environment.md`](docs/environment.md) lists every variable: which one
-is a secret, which command sets it, and what it is for.
+is a secret, what sets it, and what it is for.
 
 ## Tests
 
@@ -201,16 +248,18 @@ npm run format:check  # Prettier
 
 `npm test` needs nothing running. It has three parts, one for each runtime:
 
-| Part     | Runs                                                                                                    | With                                                           |
-| -------- | ------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
-| `convex` | Every Convex function, HTTP action, and scheduled job                                                   | `convex-test`, an in-memory Convex backend in the edge runtime |
-| `shared` | Pure logic: dates, loan rules, the notification state machine, the target check of the end-to-end setup | Node.js                                                        |
-| `ui`     | Every React component in `src/components`                                                               | jsdom and Testing Library                                      |
+| Part     | Runs                                                                                                                                                                       | With                                                           |
+| -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| `convex` | Every Convex function, HTTP action, and scheduled job                                                                                                                      | `convex-test`, an in-memory Convex backend in the edge runtime |
+| `shared` | Pure logic: dates, loan rules, the notification state machine, the UI helpers in `src/lib`, the helpers of the end-to-end tests, and the target check of the setup scripts | Node.js                                                        |
+| `ui`     | Every React component in `src/components`, and the `useNow` hook                                                                                                           | jsdom and Testing Library                                      |
 
 Coverage is 100% of statements, branches, functions, and lines for
-`convex/`, `shared/`, `src/lib/`, and `src/components/`. The build fails below
-that. Pages and screens in `src/app/` only connect components to Convex
-queries. The end-to-end tests cover them.
+`convex/`, `shared/`, `src/lib/`, and `src/components/`. `npm test` fails
+below that, and so does the CI job. Five Convex configuration files hold no
+logic and are not counted: `auth.config.ts`, `convex.config.ts`, `crons.ts`,
+`http.ts`, and `schema.ts`. Pages and screens in `src/app/` only connect
+components to Convex queries. The end-to-end tests cover them.
 
 Two tests are worth a look:
 
@@ -218,8 +267,8 @@ Two tests are worth a look:
   modules and finds every function that a browser can call. It fails if a
   function has no access rule in the test, if a function returns an undeclared
   shape, or if a non-admin function takes a user ID. Then it calls every
-  function as a visitor, as a session without a user row, as a member, and as
-  an admin.
+  function as a visitor, every member and admin function as a session without
+  a user row, and every admin function as a member and as an admin.
 - [`shared/notifications.test.ts`](shared/notifications.test.ts) checks every
   combination of state and report against the table in the contract.
 
@@ -250,39 +299,43 @@ npm run test:e2e
 - Steps 1 to 4 of the local setup must be done. Playwright starts
   `npx convex dev` and `npm run dev` if they are not running.
 - The setup creates three Clerk test users with `+clerk_test` addresses and
-  signs them in with one-time tokens. No password is stored.
+  signs them in with one-time tokens. Each account gets a random password
+  that nobody keeps. The setup saves the three signed-in sessions in
+  `playwright/.clerk/`, where only the owner of the files can read them.
 - One test account is an admin during a run. The setup gives it the role,
   and the teardown takes the role away. A run that you stop by hand skips the
   teardown, and the account then stays an admin until the next run ends.
 - The tests refuse a target that is not your machine. Before anything starts,
   `playwright.config.ts` checks the app address, the Convex address, and the
-  Clerk key. Before the first write, the tests ask the Convex CLI which
-  deployment it selects. [`e2e/support/target.ts`](e2e/support/target.ts) has
+  Clerk key. Before the first write through the Convex CLI, the tests ask the
+  CLI which deployment it selects. [`e2e/support/target.ts`](e2e/support/target.ts) has
   both rules and the override.
 - The automation tests need step 5. They are skipped, with a message, if n8n
   and Mailpit do not answer.
 - The tests use your development data. They create tools with a unique code in
   the name and delete them at the end. Finished loans stay in the history.
+  Two automation tests use the demo neighbors and add them if they are
+  missing. The demo neighbors stay.
 
-| File                                               | Checks                                                                                                                                                  |
-| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [`e2e/public.spec.ts`](e2e/public.spec.ts)         | The public page, the redirect of signed-out visitors, and that the backend gives a visitor nothing but names and categories                             |
-| [`e2e/lending.spec.ts`](e2e/lending.spec.ts)       | One tool through its whole life, with a lender and a borrower in two browsers                                                                           |
-| [`e2e/roles.spec.ts`](e2e/roles.spec.ts)           | What a member and an admin can do. It also calls the backend directly with a member's real session token, the way an attacker with an account would.    |
-| [`e2e/automation.spec.ts`](e2e/automation.spec.ts) | Real emails for a request and an approval, a forged webhook, a failed run that reaches the admin page, and a reminder that is sent one time on two runs |
+| File                                               | Checks                                                                                                                                                                                                     |
+| -------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [`e2e/public.spec.ts`](e2e/public.spec.ts)         | The public page, the redirect of signed-out visitors, and that the backend gives a visitor nothing but names and categories                                                                                |
+| [`e2e/lending.spec.ts`](e2e/lending.spec.ts)       | One tool through its whole life, with a lender and a borrower in two browsers                                                                                                                              |
+| [`e2e/roles.spec.ts`](e2e/roles.spec.ts)           | What a member and an admin can do. It also calls the backend directly with a member's real session token, the way an attacker with an account would.                                                       |
+| [`e2e/automation.spec.ts`](e2e/automation.spec.ts) | Real emails for a request and an approval, a forged webhook, a failed run that reaches the admin page, a reminder that is sent one time on two runs, and a demo neighbor that approves a request by itself |
 
 ### What was verified, and how
 
-| Check                                                      | Result                                                                                                                                                                                                                      | Last run   |
-| ---------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
-| `npm test`                                                 | 701 unit tests pass with 100% coverage                                                                                                                                                                                      | 2026-12-01 |
-| `npm run lint`, `type-check`, `format:check`, `build`      | Pass. The build prints one warning, which is in [Known limits](#known-issues-in-dependencies).                                                                                                                              | 2026-12-01 |
-| `npm run test:e2e` with the Docker stack running           | All 31 tests pass, the automation tests included, with the setup and the teardown                                                                                                                                           | 2026-12-01 |
-| A new clone in an empty directory                          | `npm ci`, lint, type-check, and `npm test` pass. Setup steps 1, 2, 4, and the script of step 5 work as written.                                                                                                             | 2026-11-22 |
-| `npm test` and `cdk synth --strict` in `infra/`            | 111 tests pass with 100% coverage. The stack passes the AWS Solutions rules of cdk-nag.                                                                                                                                     | 2026-12-01 |
-| The n8n stack on AWS, from outside and through the AWS API | The health address answers 200, the editor address 404, and an unsigned webhook 401. The connect step changed both shared secrets and restarted n8n, and no alarm fires. A loan email on the live site was not checked yet. | 2026-12-01 |
-| GitHub Actions on Linux                                    | Format, lint, type-check, and `npm test`, for the app and for `infra/`                                                                                                                                                      | Every push |
-| Secrets                                                    | No secret value and no key pattern is in a tracked file or in a commit                                                                                                                                                      | 2026-12-01 |
+| Check                                                      | Result                                                                                                                                                                                                                                                                                                                                                                                         | Last run                                 |
+| ---------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------- |
+| `npm test`                                                 | 733 unit tests pass with 100% coverage                                                                                                                                                                                                                                                                                                                                                         | 2026-12-02                               |
+| `npm run lint`, `type-check`, `format:check`, `build`      | Pass. The build prints one warning, which is in [Known limits](#known-issues-in-dependencies).                                                                                                                                                                                                                                                                                                 | 2026-12-02                               |
+| `npm run test:e2e` with the Docker stack running           | All 32 tests pass, the automation tests included. Playwright counts 38, with the five steps of the setup and the teardown.                                                                                                                                                                                                                                                                     | 2026-12-02                               |
+| A new clone in an empty directory                          | `npm ci`, lint, type-check, and `npm test` pass. Setup steps 1, 2, 4, and the script of step 5 work as written.                                                                                                                                                                                                                                                                                | 2026-11-22                               |
+| `npm test` and `cdk synth --strict` in `infra/`            | 112 tests pass with 100% coverage. The stack passes the AWS Solutions rules of cdk-nag, with seven findings that the stack accepts, each with its reason in the code.                                                                                                                                                                                                                          | 2026-12-02                               |
+| The n8n stack on AWS, from outside and through the AWS API | The health address answers 200, the editor address 404, and an unsigned webhook 401. The connect step changed both shared secrets and restarted n8n on 2026-12-01, and no alarm fires. A loan email on the live site was not checked yet. The host has the workflow files of 2026-12-01, which save successful executions for one week. A deployment of the stack applies the corrected files. | 2026-12-02                               |
+| GitHub Actions on Linux                                    | Format, lint, type-check, and `npm test` for the app. Type-check, `npm test`, and `cdk synth` for `infra/`.                                                                                                                                                                                                                                                                                    | Every push to `main`, every pull request |
+| Secrets                                                    | No secret value and no key pattern is in a tracked file or in a commit                                                                                                                                                                                                                                                                                                                         | 2026-12-01                               |
 
 AI review agents (Claude Code subagents) read the code after the tests were
 green: three reviews on 2026-11-22, and on 2026-11-25 two security audits, a
@@ -292,6 +345,19 @@ without limit, that the name rules accepted a sentence, and that the test
 setup checked the app address only. The last review found three gaps in the
 fixes. All of that is fixed, with tests. What remains is in
 [Known limits](#known-limits) and in the [production notes](docs/production.md).
+
+On 2026-12-02, six review agents compared every document with the code,
+statement by statement. They reported about 100 statements that were wrong,
+out of date, or stronger than the code. Each report was checked against the
+code before a change, and two were not errors. The others are corrected. Two
+reports were about the code and not about the text: a first name with hyphens
+passed the word limit through the full name, and the workflow files told n8n
+on AWS to save successful executions. Both are fixed, each with a test that
+failed first. One more agent then reviewed the code of the demo neighbors. It
+found no way for a browser to reach that code and no way for a member to
+count as a demo neighbor. It found two more places that pick the recipient of
+an email, and a request that could stay open with nobody to answer it. Those
+are fixed in the same way.
 
 ## Architecture
 
@@ -331,8 +397,10 @@ flowchart LR
 Convex owns all state and all rules. The browser calls Convex functions
 directly over a WebSocket, and every query is live: when a lender approves a
 request, the borrower's page changes without a reload. Next.js renders the
-pages and holds no data of its own. n8n holds no state either. It delivers
-messages and asks Convex before each one.
+pages and holds no data of its own. Its server calls one Convex function, the
+public query `tools:listAvailable`, to put the first tools into the public
+page. n8n keeps no record that a decision depends on. It delivers messages
+and asks Convex before each one.
 
 ### Repository layout
 
@@ -341,6 +409,7 @@ convex/               The backend. Everything here runs inside Convex.
   functions.ts        The builders that state who can call a function
   schema.ts           Tables and indexes
   tools.ts loans.ts users.ts admin.ts   The public API, thin
+  seed.ts demoNeighbors.ts              Demo data and demo neighbors. Internal functions only.
   model/              Domain logic and access checks
   automation/         Outbox dispatcher, HTTP API for n8n, retention job
   lib/signature.ts    HMAC signing and verification
@@ -361,7 +430,7 @@ docs/                 The contract, design notes, production notes
 | Table              | Holds                                     | Notes                                                                              |
 | ------------------ | ----------------------------------------- | ---------------------------------------------------------------------------------- |
 | `users`            | One row for each person who signed in     | Clerk owns the credentials. This table owns the role.                              |
-| `tools`            | Listings                                  | `availability` and a copy of the active loan, so list queries need one read        |
+| `tools`            | Listings                                  | `availability` and a copy of the active loan, so list queries do not read `loans`  |
 | `loans`            | A borrow request and the loan it becomes  | `status` is the life cycle. Keeps a copy of the tool name for history.             |
 | `notifications`    | Every message that n8n sends for LendLoop | The outbox, the idempotency record, and the source of the activity shown on a loan |
 | `automationErrors` | Failed n8n executions                     | Written by the n8n error workflow                                                  |
@@ -374,22 +443,25 @@ stateDiagram-v2
   requested --> approved: lender approves
   requested --> declined: lender declines
   requested --> cancelled: borrower cancels
-  approved --> returned: lender marks returned
+  approved --> returned: lender or admin marks returned
+  approved --> cancelled: admin removes the listing
   declined --> [*]
   cancelled --> [*]
   returned --> [*]
 ```
 
-A tool has one approved loan at most. From approval until the lender marks the
-loan as returned, the tool is `on_loan` and its tag on the board is an
-outline. Requests for later dates stay possible. When a lender approves a
-request, open requests for overlapping dates are declined in the same
-transaction.
+A tool has one approved loan at most. From approval until the lender or an
+admin marks the loan as returned, the tool is `on_loan` and its tag on the
+board is an outline. Requests for later dates stay possible.
+
+A request is also declined without the lender's word in two cases, each in
+the same transaction as its cause: the lender approves another request for
+overlapping dates, or the listing is deleted.
 
 Each transition is one Convex mutation, and a Convex mutation is a
-serializable transaction. Two lenders' clicks, or one double click, cannot
-both approve: one commits, and Convex reruns the other, which then fails with
-a clear message.
+serializable transaction. Two approvals for one tool, or one double click,
+cannot both succeed: one commits, and Convex reruns the other, which then
+fails with a clear message.
 
 "Overdue" is not a stored state. A loan is overdue if it is `approved` and its
 end date is before today.
@@ -434,11 +506,13 @@ How the code enforces them:
    a browser can call has no access rule in the test.
 2. **The caller's identity comes from the verified token only.** No function
    takes a user ID to say who is calling.
-3. **A role check is not an ownership check.** Each handler also loads the
-   document and compares its owner with the caller. An admin is still not the
-   lender: an admin cannot approve a request or edit another person's listing.
-4. **A loan is private to its two parties.** A third member who guesses a loan
-   ID gets `NOT_FOUND`, the same answer as for an ID that does not exist.
+3. **A role check is not an ownership check.** Each member function that
+   changes a document also loads it and compares its owner with the caller.
+   An admin is still not the lender: an admin cannot approve a request or
+   edit another person's listing.
+4. **A loan is private to its two parties and to admins.** Another member who
+   guesses a loan ID gets `NOT_FOUND`, the same answer as for an ID that does
+   not exist.
 5. **The role lives in the Convex `users` table**, not in the token. A role
    change takes effect on the next call, and the check reads the role in the
    same transaction as the data it guards.
@@ -451,15 +525,19 @@ clarity only. The tests call the backend directly to prove that the rules hold
 without the UI.
 
 Next.js adds two more layers that are conveniences, not the guard: each page
-in the signed-in area calls Clerk's `auth.protect()`, and the app frame sends
-a signed-out browser to the sign-in page.
+in the signed-in area calls Clerk's `auth.protect()`, and each page renders
+its content inside `MemberGate`, which sends a signed-out browser to the
+sign-in page.
 
 ## Automation with n8n
 
 The full contract, with every field and status code, is in
 [`docs/automation-contract.md`](docs/automation-contract.md).
 
-### Workflow 1: request notification
+### Workflow 1: loan notifications
+
+This is the request notification of the brief. The same workflow sends the
+four other loan events: approved, declined, cancelled, and returned.
 
 ```mermaid
 sequenceDiagram
@@ -489,7 +567,7 @@ n8n cannot fail or slow a person's click.
 
 ```mermaid
 sequenceDiagram
-  participant N as n8n, daily at 09:00
+  participant N as n8n, daily at 09:00 in its time zone
   participant CX as Convex
   participant M as Email
 
@@ -497,7 +575,7 @@ sequenceDiagram
   CX-->>N: Loans that still need a reminder today
   loop each loan
     N->>CX: POST status "claimed"
-    CX-->>N: accepted true, one time for each loan and day
+    CX-->>N: accepted true, one time before a result
     N->>M: Send reminder
     N->>CX: POST status "sent" or "failed"
   end
@@ -518,7 +596,9 @@ the next day brings a new reminder anyway.
   admin page shows the notification as undeliverable, with the reason, and an
   admin can send it again.
 - **An event arrives twice, or a workflow runs twice.** n8n must claim each
-  message before it sends it, and Convex accepts one claim.
+  message before it sends it, and Convex accepts one claim before a result.
+  After a send that failed, a new claim is possible. After a send that
+  worked, none is.
 - **n8n stops between the claim and the send.** The admin page shows the
   message after 10 minutes. It may have gone out, so a person decides.
 - **The tool comes back during the reminder run.** Convex refuses the claim
@@ -535,20 +615,23 @@ full list and says where each rule stops.
   conveniences. See [Access control](#access-control).
 - **Every public function declares the exact shape that it returns.** Convex
   rejects a response with an extra field, so a later change cannot leak one.
-- **A member exists only for a verified email address.** The Clerk token for
-  Convex carries five claims and lives for 5 minutes.
+- **A person can sign in only with a verified email address.** The Clerk
+  token for Convex lives for 5 minutes, and its template adds five claims.
 - **Convex and n8n sign every request**, with HMAC-SHA256, a timestamp, and
-  one secret for each direction. A signature for a read cannot authorize a
-  write.
-- **n8n has no power over state.** It cannot create a notification, and it
-  cannot mark a message as sent that it did not claim.
+  one secret for each direction. A signature for one endpoint is not valid
+  for another.
+- **n8n has narrow power over state.** It cannot create a notification. It
+  can claim one that Convex created, and then report it as sent or failed.
 - **Text from members is limited before it goes into an email.** A first name
-  is letters, three words at most. A name with a link or an address is
-  refused, also when the host name is not in Latin letters. A tool name is
-  still free text.
-- **Abuse has two bounds.** Caps keep every query bounded: 50 listings and 20
-  open requests. A rate limit stops a loop of ask and cancel, or of list and
-  delete: 10 in one go, 20 more over a day. It counts accounts, not people.
+  is letters and a few marks, three words at most. A name or a tool name with
+  a link or an address is not accepted, also when the host name is not in
+  Latin letters. Apart from that, a tool name is free text.
+- **Abuse has two bounds.** Caps limit what one member holds: 50 listings and
+  20 open requests. A rate limit stops a loop of ask and cancel, or of list
+  and delete: 10 in one go, 20 more over a day. It counts accounts, not
+  people.
+- **Demo neighbors get no email and cannot sign in.** See
+  [Demo neighbors](#demo-neighbors).
 - **No secret is in the repository or in a workflow file.** The setup scripts
   generate the secrets and never print them. n8n keeps them in encrypted
   credentials.
@@ -562,15 +645,15 @@ full list and says where each rule stops.
 
 Each audience gets the fields that its task needs.
 
-| Audience                         | Gets                                                                                                 | Does not get                                                                            |
-| -------------------------------- | ---------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| Visitor, public page             | Tool name and category                                                                               | Owner, description, condition, IDs, tools on loan                                       |
-| Member, the board                | Tool details, the owner's first name, the Trusted Lender mark, the return date of a tool on loan     | Family names, email addresses, who has a tool that is on loan and since when            |
-| The two parties of a loan        | The other party's first name                                                                         | The other party's email address and family name                                         |
-| Admin                            | Full names, all loans and listings, automation failures                                              | Email addresses, message recipients                                                     |
-| n8n, loan event                  | The recipient's email address and first name, the tool name, the dates, the other party's first name | User IDs, the loan ID, family names, the description, the other party's contact details |
-| n8n, overdue list                | The same, for the borrower only, with a random key                                                   | The loan ID, the lender's contact details                                               |
-| Convex, from an n8n error report | Workflow name, node name, and the error text. n8n replaces each email address in the text first.     | Execution data, recipients                                                              |
+| Audience                         | Gets                                                                                                                                   | Does not get                                                                            |
+| -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| Visitor, public page             | Tool name and category                                                                                                                 | Owner, description, condition, IDs, tools on loan                                       |
+| Member, the board                | Tool details, the owner's first name, the Trusted Lender mark, whether the owner is a demo neighbor, the return date of a tool on loan | Family names, email addresses, who has a tool that is on loan and since when            |
+| The two parties of a loan        | The other party's first name                                                                                                           | The other party's email address and family name                                         |
+| Admin                            | Full names, all loans and listings, automation failures                                                                                | Email addresses, message recipients                                                     |
+| n8n, loan event                  | The recipient's email address and first name, the tool name, the dates, the other party's first name, a random key                     | User IDs, the loan ID, family names, the description, the other party's contact details |
+| n8n, overdue list                | The borrower's email address and first name, the tool name, the end date, the days overdue, the lender's first name, a random key      | User IDs, the loan ID, the start date, the lender's contact details                     |
+| Convex, from an n8n error report | The n8n execution ID, the workflow name, the node name, and the error text. n8n replaces each email address in the text first.         | Execution data, recipients                                                              |
 
 No query returns a member's stored email address to a browser, not even to
 its owner or to an admin. A display name never comes from an email address.
@@ -597,7 +680,7 @@ A demonstration runs at <https://www.lendloop.app>.
 
 | Part          | Where                                | State                                                                                                                                                                           |
 | ------------- | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Next.js app   | Vercel                               | Each push to `main` deploys. The build pushes the Convex functions first.                                                                                                       |
+| Next.js app   | Vercel                               | Each push to `main` deploys. The build command builds the app and then pushes the Convex functions.                                                                             |
 | Convex        | A production deployment              | Live                                                                                                                                                                            |
 | Sign-in       | A Clerk production instance          | Live. Anyone can sign up.                                                                                                                                                       |
 | n8n and email | AWS: one EC2 instance and Amazon SES | Live at `n8n.lendloop.app`, and connected to Convex, since 2026-12-01. The CDK app in [`infra/`](infra) makes it, and [`docs/n8n-on-aws.md`](docs/n8n-on-aws.md) has the steps. |
@@ -605,20 +688,26 @@ A demonstration runs at <https://www.lendloop.app>.
 The demonstration is open. A stranger can sign up and list a tool, and the
 name of that tool then shows on the public page.
 
-Before real neighbors use it, the first changes are:
+A person with access to the Convex deployment can put the
+[demo neighbors](#demo-neighbors) on the board of a deployment. A visitor
+with one account then sees a request, an approval, and a return, with the
+emails.
 
-1. Handle bounces and complaints from Amazon SES.
-2. Limit who can sign up.
-3. Sync users from Clerk with a webhook, so that a profile change or an
-   account deletion reaches Convex without a sign-in.
-4. Rotate the shared secrets with an overlap window.
-5. Send alerts for undeliverable notifications and failed workflow runs.
-6. Add account deletion and data export for members.
-7. Run the end-to-end tests in CI against a preview deployment, and make the
+Before real neighbors use it, a deployment needs these changes, among others:
+
+1. Remove the demo neighbors.
+2. Handle bounces and complaints from Amazon SES.
+3. Limit who can sign up.
+4. Sync users from Clerk with a webhook, so that a profile change or an
+   account deletion reaches Convex when the person does not open the app.
+5. Rotate the shared secrets with an overlap window.
+6. Send alerts for undeliverable notifications and failed workflow runs.
+7. Add account deletion and data export for members.
+8. Run the end-to-end tests in CI against a preview deployment, and make the
    production deployment wait for CI.
 
-[`docs/production.md`](docs/production.md) has the full list with the reason
-for each item.
+[`docs/production.md`](docs/production.md) has the full list, in the order of
+the work, with the reason for each item.
 
 ## Known limits
 
@@ -634,26 +723,32 @@ for each item.
   handles the next 100, up to 500 a day.
 - **A failed loan notification waits for an admin.** n8n tries the email
   three times. After that, nothing sends it again until an admin does.
-- **Member lists are bounded.** "My requests" shows the newest 30 open, 30
-  active, and 35 finished loans.
+- **Member lists are bounded.** "My requests" and "Incoming requests" each
+  show the newest 30 open and 30 active loans, and the newest 15 returned, 10
+  declined, and 10 cancelled ones.
 - **Local n8n on Linux needs a different network setup.** See
   [`n8n/README.md`](n8n/README.md#if-your-setup-is-different).
 - **The rate limit counts accounts, not people.** Sign-up is open, and each
   new account has its own allowance.
-- **Names are filtered, not reviewed.** The filter removes links and
-  sentences. A tool name is still free text that other members see.
+- **Names are filtered, not reviewed.** The filter refuses a link or an
+  address, and a first name of more than three words. Apart from that, a tool
+  name is free text that other members see.
+- **A demo neighbor is a script.** It approves every request for a tool that
+  is free. It takes the tool back 10 minutes after that approval, whatever
+  the dates of the loan are. It never asks to borrow.
 - **A member can learn when an approved loan starts, if it has not started.**
   The server accepts a request for earlier dates and refuses a request for
   dates inside the loan. The board shows the return date only.
 
 ### Known issues in dependencies
 
-| Issue                                                                                                                                                  | Status                    | Effect here                                                                                                                                 |
-| ------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| n8n Schedule Trigger can fire twice in the hour that repeats when daylight saving time ends ([n8n #42070](https://github.com/n8n-io/n8n/issues/42070)) | Closed as not planned     | None. The reminder runs at 09:00, outside that hour, and a second run sends nothing because Convex accepts one claim for each loan and day. |
-| n8n 2.48 logs that the internal task runner mode is deprecated                                                                                         | Open upstream             | None today. Local development and the AWS deployment both use the internal runner. External runners are in the production notes.            |
-| `npm audit` reports a moderate advisory in `minimatch` ([GHSA-g3hv-75wg-m249](https://github.com/advisories/GHSA-g3hv-75wg-m249))                      | No fix available upstream | None in production. It comes in through the lint tooling only. `npm audit --omit=dev` reports nothing.                                      |
-| Next.js warns that it has no fallback font metrics for Big Shoulders                                                                                   | Cosmetic                  | The headline can shift by a few pixels when the web font loads.                                                                             |
+| Issue                                                                                                                                                                                                           | Status                                             | Effect here                                                                                                                                                                                                                                                                              |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| n8n Schedule Trigger can fire twice in the hour that repeats when daylight saving time ends ([n8n #42070](https://github.com/n8n-io/n8n/issues/42070))                                                          | Closed as not planned                              | None. The reminder runs at 09:00, outside that hour, and a second run sends nothing, because Convex accepts no claim for a reminder that was sent.                                                                                                                                       |
+| n8n 2.48 logs that the internal task runner mode is deprecated                                                                                                                                                  | Open upstream                                      | None today. Local development and the AWS deployment both use the internal runner. External runners are in the production notes.                                                                                                                                                         |
+| `npm audit` reports a high advisory in `ws` ([GHSA-37g9-w4hg-h9qr](https://github.com/advisories/GHSA-37g9-w4hg-h9qr)). The `convex` package 1.51.1 pins the affected version.                                  | No Convex release with the fix on 2026-12-02       | None in the app. Only the Convex command-line tool loads `ws`, and it connects to your own Convex deployment. The browser uses its own WebSocket, and the Next.js server calls Convex over HTTP. `npm audit --omit=dev` still reports it, because `convex` is not a development package. |
+| `npm audit` reports two moderate advisories in `minimatch` ([GHSA-g3hv-75wg-m249](https://github.com/advisories/GHSA-g3hv-75wg-m249), [GHSA-c859-jr93-m5j4](https://github.com/advisories/GHSA-c859-jr93-m5j4)) | Waits for a release of `@convex-dev/eslint-plugin` | None in production. The affected copy comes in through the lint tooling only.                                                                                                                                                                                                            |
+| Next.js warns that it has no fallback font metrics for Big Shoulders                                                                                                                                            | Cosmetic                                           | The headline can shift by a few pixels when the web font loads.                                                                                                                                                                                                                          |
 
 ## License
 

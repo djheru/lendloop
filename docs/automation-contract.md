@@ -12,8 +12,9 @@ implement the other side. Change this file first, then change both sides.
 | Convex | All state. Loans, the notification ledger, idempotency. |
 | n8n    | Delivery to a person, schedules, retries of delivery.   |
 
-n8n holds no durable state. Convex decides whether a message may be sent.
-n8n asks first (`claimed`), sends, and then reports the result.
+n8n keeps no record that a decision depends on. Convex decides whether a
+message may be sent. n8n asks first (`claimed`), sends, and then reports the
+result.
 
 Convex creates every notification and gives it a random `key`. n8n cannot
 create one. A report for a key that Convex did not issue gets `404`.
@@ -58,7 +59,10 @@ The receiver must:
 1. Reject a request whose timestamp is more than 300 seconds from its own clock.
 2. Compute the HMAC over the signed string with the secret for that direction.
 3. Compare the two signatures in constant time.
-4. Verify the signature against the raw request bytes, before any JSON parsing.
+4. Verify the signature against the raw request bytes, and use no field of
+   the body before that check. Convex checks before it parses the body. n8n
+   parses a JSON body before a workflow starts, so the workflow checks the raw
+   bytes that n8n kept.
 
 Signed string, Convex to n8n:
 
@@ -87,7 +91,7 @@ Convex sends one request for each loan event that a person must hear about.
 ```text
 POST {N8N_WEBHOOK_URL}
 content-type: application/json
-x-lendloop-timestamp: 1795000000000
+x-lendloop-timestamp: 1795370651420
 x-lendloop-signature: v1=5f1c...
 ```
 
@@ -123,34 +127,47 @@ Who receives which event:
 | `loan.cancelled` | Lender    | The borrower cancelled the request.                     |
 | `loan.returned`  | Borrower  | The lender marked the tool as returned.                 |
 
+One recipient gets no event: a demo neighbor of the seed. It has no mailbox,
+so Convex records no notification for it and sends nothing to n8n. For the
+same reason, a loan whose borrower is a demo neighbor is never in the list of
+overdue loans. See `convex/model/demoNeighbors.ts`.
+
 The payload has no user IDs, no loan ID, no family names, no tool description,
 and no contact details of the counterpart.
 
-The first names and the tool name come from members. Convex accepts a name
-only if it is made of letters, and a tool name only if it has no link and no
-address in it. n8n cuts each field to one line of 120 characters. Treat these
-fields as text from a stranger anyway: never build a URL, a header, or HTML
-from them.
+The first names and the tool name come from members. Convex accepts a first
+name only if it is letters, with spaces, periods, apostrophes, and hyphens
+inside, has three words at most, and has no link and no address in it. It
+accepts a tool name only if it has no link and no address in it. n8n cuts each
+field to one line of 120 characters. Treat these fields as text from a
+stranger anyway: never build a URL, a header, or HTML from them.
 
 n8n answers, and Convex reacts:
 
-| Status                                     | When                                                                        | Convex                                              |
-| ------------------------------------------ | --------------------------------------------------------------------------- | --------------------------------------------------- |
-| `2xx`                                      | The signature is valid and n8n accepted the event.                          | Marks the notification `dispatched`.                |
-| `401`                                      | The signature or the timestamp is not valid.                                | Retries. A clock that was wrong can be right later. |
-| `400`, `413`, `422`                        | The request itself is wrong: not JSON, too large, or outside this contract. | Does not retry. The same bytes cannot succeed.      |
-| Any other status, a timeout, no connection | n8n restarts, or the workflow is not published yet.                         | Retries.                                            |
+| Status                                     | When                                                                                                            | Convex                                              |
+| ------------------------------------------ | --------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
+| `2xx`                                      | The signature is valid and n8n accepted the event.                                                              | Marks the notification `dispatched`.                |
+| `401`                                      | The signature or the timestamp is not valid. The workflow gives the same answer for a body of more than 64 KiB. | Retries. A clock that was wrong can be right later. |
+| `400`, `413`, `422`                        | The request itself is wrong: not JSON, outside this contract, or larger than the 1 MiB that n8n reads.          | Does not retry. The same bytes cannot succeed.      |
+| A redirect                                 | n8n or a proxy in front of it points at another address.                                                        | Does not retry. Convex does not follow a redirect.  |
+| Any other status, a timeout, no connection | n8n restarts, or the workflow is not published yet.                                                             | Retries.                                            |
 
 Convex retries with exponential backoff (30 s, 2 min, 8 min, 32 min), at most
-5 attempts. After the last attempt, or after a `400`, `413`, or `422`, the
-notification becomes `undeliverable` and an admin sees it in the app with the
-reason. Convex can send the same `key` more than one time. The `claimed` step
-below makes that safe.
+5 attempts. After the last attempt, or after an answer that Convex does not
+retry, the notification becomes `undeliverable` and an admin sees it in the
+app with the reason. Convex can send the same `key` more than one time. The
+`claimed` step below makes that safe.
+
+Convex also gives up at once, and sends no request, in three cases:
+`N8N_WEBHOOK_URL` or `LENDLOOP_WEBHOOK_SECRET` is not set or the secret is too
+short, the address uses plain HTTP to a host that is not local, or the loan or
+the recipient no longer exists.
 
 ## n8n to Convex: HTTP API
 
 Base URL: the Convex site URL, for example `http://127.0.0.1:3211` in local
-development or `https://<deployment>.convex.site` in the cloud.
+development or `https://<deployment>.convex.site` in the cloud. n8n in Docker
+reaches the local one as `http://host.docker.internal:3211`.
 
 Common responses:
 
@@ -162,9 +179,10 @@ Common responses:
 | `413`  | `{"error":"payload_too_large"}`              | The body is larger than 16 KiB.                                                                                       |
 | `503`  | `{"error":"automation_not_configured"}`      | `LENDLOOP_API_SECRET` is not set on the Convex deployment, or it is shorter than 32 characters. The API stays closed. |
 
-Each `issues` entry has a `path` and a `message`, for example
-`{"path":"status","message":"Invalid option"}`. The `401` body gives no reason
-on purpose. Convex logs the reason.
+Each `issues` entry has a `path` and a `message`. For a `status` that is not
+in the list, the entry is
+`{"path":"status","message":"Invalid option: expected one of \"claimed\"|\"sent\"|\"failed\""}`.
+The `401` body gives no reason on purpose. Convex logs the reason.
 
 ### `GET /automation/v1/overdue-loans`
 
@@ -214,11 +232,11 @@ and for overdue reminders.
 { "key": "7c1d2a90-41c4-4c0b-8a55-0d3f6f1b2e9a", "status": "failed", "error": "SMTP timeout" }
 ```
 
-| Field    | Rule                                                                       |
-| -------- | -------------------------------------------------------------------------- |
-| `key`    | Required. The `key` from the webhook or from the overdue list.             |
-| `status` | Required. `claimed`, `sent`, or `failed`.                                  |
-| `error`  | Optional. Short text, at most 300 characters. Convex stores it for admins. |
+| Field    | Rule                                                                                   |
+| -------- | -------------------------------------------------------------------------------------- |
+| `key`    | Required. At most 200 characters. The `key` from the webhook or from the overdue list. |
+| `status` | Required. `claimed`, `sent`, or `failed`.                                              |
+| `error`  | Optional. Short text, at most 300 characters. Convex stores it for admins.             |
 
 The body has no other field. An unknown field is an error.
 
@@ -228,8 +246,8 @@ Response, status `200`:
 { "accepted": true, "status": "claimed" }
 ```
 
-`accepted` tells n8n whether this call changed the state. `status` is the state
-after the call.
+`accepted` is `true` if this report changed the state, or if it repeats the
+report that did. `status` is the state after the call.
 
 | Current state                    | Report             | Result    | `accepted` |
 | -------------------------------- | ------------------ | --------- | ---------- |
@@ -250,9 +268,10 @@ Two more rules:
   - The same report with the same timestamp gets the same answer again. An
     HTTP retry after a lost response never turns an accepted claim into a
     refusal.
-  - A report with an older timestamp is refused. A captured request that
-    someone sends again later does nothing, and neither does a late retry from
-    a run that a newer run replaced.
+  - A report with an older timestamp is refused, and so is a report with the
+    same timestamp and another status. A captured request that someone sends
+    again later does nothing, and neither does a late retry from a run that a
+    newer run replaced.
 
 Rules for n8n:
 
@@ -288,25 +307,28 @@ The n8n error workflow reports a failed execution.
 
 ```json
 {
-  "executionId": "231",
-  "workflowName": "LendLoop: overdue reminders",
-  "nodeName": "Send reminder email",
-  "message": "connect ECONNREFUSED 172.18.0.3:1025"
+  "executionId": "151",
+  "workflowName": "LendLoop: loan notifications",
+  "nodeName": "Report claimed to Convex",
+  "message": "The resource you are requesting could not be found - unknown_key"
 }
 ```
 
-| Field          | Rule                                                                                                                                                                                                          |
-| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `executionId`  | Required. Convex uses it to drop duplicates. An error with no execution, such as a trigger that fails to activate, has none. n8n then sends `error-handler-` and the ID of the error handler's own execution. |
-| `workflowName` | Required. At most 120 characters.                                                                                                                                                                             |
-| `nodeName`     | Optional. At most 120 characters.                                                                                                                                                                             |
-| `message`      | Required. Convex keeps the first 500 characters.                                                                                                                                                              |
+| Field          | Rule                                                                                                                                                                                                                                  |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `executionId`  | Required. At most 100 characters. Convex uses it to drop duplicates. An error with no execution, such as a trigger that fails to activate, has none. n8n then sends `error-handler-` and the ID of the error handler's own execution. |
+| `workflowName` | Required. At most 120 characters.                                                                                                                                                                                                     |
+| `nodeName`     | Optional. 1 to 120 characters.                                                                                                                                                                                                        |
+| `message`      | Required. At most 5,000 characters. Convex keeps the first 500. The n8n error workflow sends 500 at most.                                                                                                                             |
 
 Response, status `200`: `{"recorded": true}`, or `{"recorded": false}` for a
 duplicate `executionId`.
 
 Do not put recipient data in `message`. The n8n error workflow replaces every
 email address in the error text with `[redacted]`.
+
+A failed email send is not in this list of errors. The send node passes its
+error to the workflow, which reports `failed` for the notification.
 
 ## Failure modes
 
@@ -317,9 +339,9 @@ the next day brings a new reminder anyway.
 | Risk                                                      | What happens                                                                                                                                                                                                        |
 | --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | n8n is down when a loan changes                           | Convex tries the webhook 5 times and waits longer after each failure: 30 s, 2 min, 8 min, 32 min. Then the notification is `undeliverable` and the admin page shows it with the reason. An admin can send it again. |
-| Convex sends the same event twice                         | n8n must claim each key before it sends. Convex accepts one claim. The second run sends nothing.                                                                                                                    |
+| Convex sends the same event twice                         | n8n must claim each key before it sends. Convex accepts one claim before a result. The second run sends nothing.                                                                                                    |
 | n8n retries a write-back                                  | The same report gets the same answer again, so a retry after a lost response still leads to one send. A report that is older than the last one is refused.                                                          |
-| The reminder workflow runs twice on one day               | Convex keeps one reminder for each loan and day, and it accepts one claim for it. The second run gets an empty list or a refused claim.                                                                             |
+| The reminder workflow runs twice on one day               | Convex keeps one reminder for each loan and day. After `claimed` or `sent`, the second run gets an empty list or a refused claim. After `failed`, it claims the reminder again and sends it.                        |
 | The email server fails                                    | The email node tries 3 times. Then n8n reports `failed`. A reminder is tried again on the next run. For a loan event, an admin can send it again.                                                                   |
 | A Convex call from n8n fails                              | The HTTP node tries 3 times. Then the execution fails, the error workflow reports it, and the admin page shows it. In the reminder loop, one failing loan does not stop the others.                                 |
 | n8n stops between the claim and the result                | The notification stays `claimed`. After 10 minutes the admin page shows it. The message may have gone out, so a person decides whether to send again.                                                               |

@@ -3,8 +3,9 @@
 The folder [`.ua/`](../.ua) holds a knowledge graph of this repository. The
 [Understand-Anything](https://github.com/Egonex-AI/Understand-Anything) plugin
 for Claude Code made it from the code, the documents, and the n8n workflows.
-Each file is a node with a summary. Each link is a relation: an import, a
-call, a test, or a document that describes the file.
+Each file and each function is a node with a summary. Each link is a
+relation, for example an import, a call, a test, or a document that describes
+the file.
 
 ![The graph viewer with the file dispatch.ts selected. The panel on the right shows the summary, the tags, and the functions of the file.](images/knowledge-graph.png)
 
@@ -31,17 +32,17 @@ repository was not tested with it.
 
 ## Find your way
 
-| To do this                            | Do this                                                                                                                             |
-| ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| Learn the system in order             | Select **Start Tour** in the right panel. Each step explains one part, names its files, and names the test that proves the claim.   |
-| Follow one loan event to n8n and back | Read the tour steps about the outbox, the dispatcher, the n8n workflow, and the callback routes.                                    |
-| See what a layer holds                | Select a layer card, for example **Convex Automation Bridge**. Press `Esc` to go back.                                              |
-| Read about one file                   | Select its node. The right panel shows the summary, the functions in the file, and each connection. **Open code** shows the source. |
-| Find a file or a topic                | Type in the search box. It matches names, summaries, and tags.                                                                      |
-| Find how two files connect            | Select **Path** in the top bar. It finds a path between two nodes.                                                                  |
-| Show fewer nodes                      | Use the type buttons, for example **Code** and **Docs**, or select **Filter**.                                                      |
-| Change the view                       | **Learn** shows the layers. **Overview** shows the whole graph. **Deep Dive** shows statistics by node type and by complexity.      |
-| See the keyboard shortcuts            | Press `?`.                                                                                                                          |
+| To do this                            | Do this                                                                                                                                         |
+| ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| Learn the system in order             | Select **Start Tour** in the right panel. Each step explains one part and names its files. Most steps also name the test that proves the claim. |
+| Follow one loan event to n8n and back | Read the tour steps about the outbox, the dispatcher, the n8n workflow, and the callback routes.                                                |
+| See what a layer holds                | Select a layer card, for example **Convex Automation Bridge**. Press `Esc` to go back.                                                          |
+| Read about one file                   | Select its node. The right panel shows the summary, the functions in the file, and each connection. **Open code** shows the source.             |
+| Find a file or a topic                | Type in the search box. It matches names, summaries, and tags.                                                                                  |
+| Find how two files connect            | Select **Path** in the top bar. It finds a path between two nodes.                                                                              |
+| Show fewer nodes                      | Use the type buttons, for example **Code** and **Docs**, or select **Filter**.                                                                  |
+| Change the view                       | **Learn** shows the layers. **Overview** shows the whole graph. **Deep Dive** shows statistics by node type and by complexity.                  |
+| See the keyboard shortcuts            | Press `?`.                                                                                                                                      |
 
 ## Keep the graph current
 
@@ -68,10 +69,11 @@ model call. For other commits, the plugin analyzes only the changed files.
 After each update, do these steps. Claude Code does them by itself, because
 [`CLAUDE.md`](../CLAUDE.md) tells it to.
 
-1. Run `npm run graph:finish`. It adds the links from each screen to the
-   Convex functions it calls. The plugin cannot find those links, because
-   `convex/_generated/` is not part of the analysis. It also records the
-   analyzed commit in the graph file, where the viewer reads it.
+1. Run `npm run graph:finish`. It adds the links from each caller, a screen
+   or another Convex file, to the Convex functions that it uses through the
+   generated `api` and `internal` objects. The plugin cannot find those links,
+   because `convex/_generated/` is not part of the analysis. It also records
+   the analyzed commit in the graph file, where the viewer reads it.
 2. Commit the changes in `.ua/` as a separate commit.
 
 Three things to know:
@@ -79,7 +81,8 @@ Three things to know:
 - A language model wrote the summaries. If a summary and the code disagree,
   the code is correct.
 - [`.ua/.understandignore`](../.ua/.understandignore) lists what the analysis
-  leaves out: generated Convex code, the lockfile, images, and every secret
-  file.
+  leaves out: generated Convex code, the two lockfiles, the screenshots, the
+  installed packages and the build output of `infra/`, and every secret file
+  and folder of local state.
 - The first full analysis used about 2.6 million model tokens. An update costs
   less, because it analyzes only the changed files.

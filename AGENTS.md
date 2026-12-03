@@ -28,8 +28,8 @@ Convex agent skills for common tasks can be installed by running
 
 `.ua/` holds a knowledge graph of this repository, made by the
 Understand-Anything plugin. The graph is committed. After each update of the
-graph (`/understand`, or the plugin's auto-update after a commit), do these
-steps:
+graph (`/understand`, or the plugin's auto-update after a Claude Code commit
+or at the start of a session), do these steps:
 
 1. Run `npm run graph:finish`. It adds the links from each caller to the
    Convex functions it uses through the generated `api` and `internal`

@@ -11,20 +11,20 @@ Manager. A new instance builds itself.
 
 ## What the stack makes
 
-| Part                  | What                                                                                                                                     |
-| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| Network               | A VPC with one public subnet and no NAT gateway. A flow log of refused connections.                                                      |
-| Instance              | One `t4g.small` with Amazon Linux 2023, an encrypted 20 GiB disk, and an Elastic IP address. No SSH key, no SSH port, and no SSH server. |
-| Setup of the instance | `cfn-init` installs Docker, the files, and a systemd unit. `cfn-signal` tells CloudFormation if n8n started.                             |
-| Later changes         | `cfn-hup` on the instance applies a new deployment in about one minute and restarts what changed.                                        |
-| HTTPS                 | Caddy with a certificate from Let's Encrypt. It passes `POST /webhook/lendloop/*` and `GET /healthz` and nothing else.                   |
-| n8n                   | The image of `docker-compose.yml`, pinned by digest, with SQLite. The editor listens on the loopback address only.                       |
-| Secrets               | Four secrets in Secrets Manager. The instance reads them into memory when the stack starts.                                              |
-| Email                 | An Amazon SES identity for the domain, with DKIM, SPF, and bounce records in the hosted zone. An IAM user for SMTP.                      |
-| DNS                   | An `A` record for the n8n name.                                                                                                          |
-| Access for a person   | Systems Manager Session Manager: a shell, and a port forward to the n8n editor.                                                          |
-| Monitoring            | Container and setup logs in CloudWatch. Seven alarms to one SNS topic. A Route 53 health check of the public address.                    |
-| Maintenance           | Security updates each Sunday through Systems Manager. Automatic recovery when the hardware or the operating system fails.                |
+| Part                  | What                                                                                                                                                                                                           |
+| --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Network               | A VPC with one public subnet and no NAT gateway. A flow log of refused connections.                                                                                                                            |
+| Instance              | One `t4g.small` with Amazon Linux 2023, an encrypted 20 GiB disk, and an Elastic IP address. No SSH key, no SSH port, and no SSH server.                                                                       |
+| Setup of the instance | `cfn-init` installs Docker, the files, and a systemd unit. `cfn-signal` tells CloudFormation if n8n started.                                                                                                   |
+| Later changes         | `cfn-hup` on the instance applies a new deployment in about one minute and restarts what changed.                                                                                                              |
+| HTTPS                 | Caddy with a certificate from Let's Encrypt. It passes `POST /webhook/lendloop/*`, and `GET` or `HEAD /healthz`, and nothing else.                                                                             |
+| n8n                   | The image of `docker-compose.yml`, pinned by digest, with SQLite. The editor listens on the loopback address only.                                                                                             |
+| Secrets               | Four secrets in Secrets Manager. The instance reads them into memory each time the n8n unit starts.                                                                                                            |
+| Email                 | An Amazon SES identity for the domain, with DKIM, SPF, and bounce records in the hosted zone. An IAM user for SMTP.                                                                                            |
+| DNS                   | An `A` record for the n8n name.                                                                                                                                                                                |
+| Access for a person   | Systems Manager Session Manager: a shell, and a port forward to the n8n editor.                                                                                                                                |
+| Monitoring            | Container and setup logs in CloudWatch. Seven alarms to one SNS topic. One of them watches a Route 53 health check of the public address. A region other than `us-east-1` gets six alarms and no health check. |
+| Maintenance           | Security updates each Sunday through Systems Manager. Automatic recovery when the hardware or the operating system fails.                                                                                      |
 
 ## What it costs
 
@@ -53,6 +53,8 @@ About 23 US dollars a month in `us-east-1`, at the prices of December 2026:
   environment variables and does nothing else in Convex. If you limit the
   key, give it `deployment:env:view` and `deployment:env:write`. Delete the
   key after step 3.
+- The packages of the repository root: run `npm ci` there too. Step 3 uses
+  the Convex CLI of the root.
 
 ## 1. Write the settings
 
@@ -64,20 +66,21 @@ cp deployment.example.json deployment.json
 
 `deployment.json` names an AWS account, so Git ignores it.
 
-| Field               | Value                                                                                                    |
-| ------------------- | -------------------------------------------------------------------------------------------------------- |
-| `account`, `region` | Where the stack goes. The health check alarm exists in `us-east-1` only.                                 |
-| `hostedZoneId`      | The Route 53 public hosted zone of `zoneName`.                                                           |
-| `n8nSubdomain`      | n8n answers on `<n8nSubdomain>.<zoneName>`. Default: `n8n`.                                              |
-| `appUrl`            | The address of the app. It is the link in the emails.                                                    |
-| `convexSiteUrl`     | The HTTP actions address of the Convex production deployment: `https://<name>.convex.site`.              |
-| `emailFromName`     | With `emailFromLocalPart`, the sender: `LendLoop <no-reply@zoneName>`.                                   |
-| `timezone`          | The time zone of the neighborhood. The reminders run at 09:00 in this zone.                              |
-| `alarmEmail`        | Optional. Alarms go to this address. AWS sends a message that you must confirm.                          |
-| `instanceType`      | Default: `t4g.small`.                                                                                    |
-| `availabilityZone`  | Optional. Default: `<region>a`.                                                                          |
-| `amiId`             | Optional. Without it, a deployment takes the newest Amazon Linux 2023 image. See "Replace the instance". |
-| `createDmarcRecord` | `true` creates `_dmarc.<zoneName>`. Leave it `false` if the zone has that record.                        |
+| Field                                 | Value                                                                                                    |
+| ------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `account`, `region`                   | Where the stack goes. The health check and its alarm exist in `us-east-1` only.                          |
+| `zoneName`                            | The domain of the hosted zone. n8n and the sender address are in it.                                     |
+| `hostedZoneId`                        | The Route 53 public hosted zone of `zoneName`.                                                           |
+| `n8nSubdomain`                        | n8n answers on `<n8nSubdomain>.<zoneName>`. Default: `n8n`.                                              |
+| `appUrl`                              | The address of the app. It is the link in the emails.                                                    |
+| `convexSiteUrl`                       | The HTTP actions address of the Convex production deployment: `https://<name>.convex.site`.              |
+| `emailFromName`, `emailFromLocalPart` | The sender: `emailFromName <emailFromLocalPart@zoneName>`. Defaults: `LendLoop` and `no-reply`.          |
+| `timezone`                            | The time zone of the neighborhood. The reminders run at 09:00 in this zone.                              |
+| `alarmEmail`                          | Optional. Alarms go to this address. AWS sends a message that you must confirm.                          |
+| `instanceType`                        | Default: `t4g.small`.                                                                                    |
+| `availabilityZone`                    | Optional. Default: `<region>a`.                                                                          |
+| `amiId`                               | Optional. Without it, a deployment takes the newest Amazon Linux 2023 image. See "Replace the instance". |
+| `createDmarcRecord`                   | `true` creates `_dmarc.<zoneName>`. Leave it `false` if the zone has that record.                        |
 
 ## 2. Deploy
 
@@ -88,9 +91,12 @@ npx cdk deploy
 
 The first deployment takes about 13 minutes. A new instance of this type has
 no processor credits, so its setup is slow. CloudFormation waits until the
-instance reports that n8n is healthy. If the setup fails, CloudFormation rolls back
-and removes the instance, and the reason is in the CloudWatch log group of the
-stack output `LogGroupName`, in the stream `host/cfn-init`.
+instance reports that n8n is healthy. If the setup fails, CloudFormation
+rolls back and removes the new instance. After a failed replacement in a
+stack that exists, the reason is in the CloudWatch log group of the stack
+output `LogGroupName`, in the stream `host/cfn-init`. A first deployment that
+fails removes the log group too. To keep it, deploy with
+`npx cdk deploy --no-rollback`.
 
 After the deployment, n8n runs and answers on HTTPS. It does not work with
 Convex yet: the two sides do not share their secrets.
@@ -107,8 +113,11 @@ npm run connect -- --yes   # does it
 unset CONVEX_DEPLOY_KEY
 ```
 
-The command makes two new HMAC secrets, writes them to Secrets Manager and to
-Convex, sets `N8N_WEBHOOK_URL` in Convex, and restarts n8n. It reads no
+The first command prints the plan and changes nothing. It ends with exit
+code 1 on purpose, so npm reports an error after the plan.
+
+The second command makes two new HMAC secrets, writes them to Secrets Manager
+and to Convex, sets `N8N_WEBHOOK_URL` in Convex, and restarts n8n. It reads no
 secret from AWS and prints none. The Convex CLI, which it calls, reads the
 current environment variables of the deployment to compare them, and prints
 no value. The command stops if the deploy key belongs to another Convex
@@ -163,14 +172,23 @@ files, and restarts n8n. CloudFormation does not wait for that restart, so
 check the log stream `host/cfn-init` afterwards. A workflow file that you
 delete from the repository stays on the instance until the instance is replaced.
 
+For such a change, `npx cdk diff` says "There were no differences". The change
+is in the metadata of the instance, and that view leaves metadata out.
+`npx cdk diff --method=template` shows it, and `npx cdk deploy` applies it
+without a new instance.
+
 **Restart n8n.** On the instance: `sudo systemctl restart lendloop-n8n`.
 
-**Replace the instance.** Set or change `amiId` in the settings, or change
-`instanceType`, and deploy. The new instance takes the Elastic IP address
-over, and Caddy gets a new certificate. Let's Encrypt gives 5 certificates
-for one name in a week, so do not replace the instance more often than that.
-Without `amiId`, a deployment replaces the instance each time AWS has
-published a new Amazon Linux image.
+**Replace the instance.** Set or change `amiId` in the settings, and deploy.
+The new instance takes the Elastic IP address over, and Caddy gets a new
+certificate. Let's Encrypt gives 5 certificates for one name in a week, so do
+not replace the instance more often than that. Without `amiId`, a deployment
+replaces the instance each time AWS has published a new Amazon Linux image.
+
+**Change the instance type.** Change `instanceType` and deploy. For a type
+with the same processor architecture, CloudFormation stops the instance and
+starts it again. A type with the other architecture needs another image, and
+that replaces the instance.
 
 **Alarms.** The topic of the stack output `AlarmTopicArn` gets a message when
 a status check fails, memory is above 90 percent, the disk is above 80
@@ -196,19 +214,22 @@ event as `undeliverable` again.
 - **No backup.** The SQLite database holds failed executions of the last
   week, the editor account, and credentials that the init step makes again.
 - **Port 443 is open to the internet.** Convex has no fixed addresses. Caddy
-  passes one path, and the workflow checks an HMAC signature. Nothing limits
-  the rate of requests at the edge: the processor alarm is the signal.
+  passes the webhook path and a health path, and the workflow checks an HMAC
+  signature. Nothing limits the rate of requests at the edge: the processor
+  alarm is the signal.
 - **The metadata service answers the host only.** The hop limit is 1, so a
   process in a container cannot get the credentials of the instance role.
-- **The long-running n8n container holds one secret**, the key of its
-  database. The HMAC secrets and the SMTP password go to the init container
-  only, which is removed after it ran.
+- **The environment of the long-running n8n container holds one secret**,
+  the key that encrypts the credentials in the n8n database. The plain HMAC
+  secrets and the SMTP password go to the init container only. It stores
+  them as encrypted credentials, and it is removed after it ran.
 - **An IAM user for SMTP.** Amazon SES takes SMTP logins from an IAM user
   only. The user can send from one address of one identity, and its access
   key is in Secrets Manager.
 - **Secrets do not rotate on a schedule.** `npm run connect` rotates the two
-  shared secrets on both sides. Between the two writes, which is a few
-  seconds, a webhook fails and Convex tries it again.
+  shared secrets on both sides. n8n reads its secrets when it starts. So from
+  the write to Convex until the restart of n8n ends, about one minute, a
+  webhook fails and Convex tries it again.
 - **A change that `cfn-hup` applies can fail without a failed deployment.**
   CloudFormation waits for the instance on its first start only.
 - **`cfn-hup` takes its first look as its starting point.** A change that is

@@ -24,7 +24,7 @@ It runs [`init/import.sh`](init/import.sh), which does these steps:
    `N8N_ENCRYPTION_KEY`. The repository has no credential data.
 3. Writes `LENDLOOP_API_BASE_URL`, `LENDLOOP_APP_URL`, and `LENDLOOP_EMAIL_FROM` into
    the `Settings` node of each workflow. The committed files have a `${LENDLOOP_...}`
-   token there.
+   token there. The error handler has the first of the three only.
 4. Imports the workflows and publishes all three. n8n does not run an error
    workflow that is not published.
 
@@ -84,7 +84,7 @@ A manual run is safe. Convex returns only the loans that still need a reminder t
 ## See executions and errors
 
 - Emails: <http://localhost:8025> (Mailpit). No email leaves the machine.
-- Executions: <http://localhost:5678>, then **Overview > Executions**, or the **Executions** tab of a workflow. n8n saves successful and failed executions and deletes them after 14 days.
+- Executions: <http://localhost:5678>, then **Overview > Executions**, or the **Executions** tab of a workflow. Local n8n saves successful and failed executions and deletes them after 14 days. Those are its defaults: the workflow files do not say what to save for a successful execution, so that n8n on AWS can save failed executions only.
 - A failed email send is not a failed execution. The workflow reports `failed` to Convex, and the execution shows the error output of the send node.
 - Every other failure is a failed execution. `LendLoop: error handler` then posts it to `POST /automation/v1/errors`.
 - If Convex is not reachable, the error handler fails too. Both executions stay in the list with the status **Error**.
@@ -101,9 +101,10 @@ reason. If you use a tunnel, forward only the path `/webhook/lendloop/`.
 
 ## See an overdue reminder
 
-The app refuses a loan with dates in the past, so this command creates one
-for you. Then run the reminder workflow and look in Mailpit and on
-**My requests**.
+The app refuses a request that starts more than one day in the past, so this
+command creates an overdue loan for you. Write the email address of an
+account that has signed in to the app. Then run the reminder workflow and
+look in Mailpit and on **My requests**.
 
 ```bash
 npx convex run seed:overdueLoan '{"borrowerEmail":"user@example.com"}'
@@ -111,9 +112,17 @@ docker compose exec -e N8N_RUNNERS_BROKER_PORT=5681 n8n \
   n8n execute --id=lendloop-overdue > /dev/null && echo "run ok"
 ```
 
+The lender of that loan is a demo neighbor, who gets no email and does not
+take this tool back. An admin ends the loan with **Mark returned** on the
+admin page.
+
 ## If your setup is different
 
-- **Convex cloud deployment.** n8n in Docker reaches Convex with no change.
+- **Convex cloud deployment.** n8n in Docker reaches Convex over the
+  internet. `LENDLOOP_API_BASE_URL` in `n8n/.env` must be the Convex site
+  address, `https://<deployment>.convex.site`. `npm run setup:automation`
+  writes it only when it creates `n8n/.env`. If the file exists, change the
+  value by hand and run `docker compose up -d`.
   Convex in the cloud cannot reach `localhost:5678`, so n8n needs a public
   address from a tunnel. Do these steps in this order:
   1. Create the n8n owner account at <http://localhost:5678>. Until it
@@ -130,7 +139,7 @@ docker compose exec -e N8N_RUNNERS_BROKER_PORT=5681 n8n \
 
 ## Known n8n behavior
 
-- A daily Schedule Trigger can fire two times in the hour that repeats when daylight saving time ends ([n8n issue 42070](https://github.com/n8n-io/n8n/issues/42070), closed as not planned). 09:00 is outside that hour. A second run is also harmless, because Convex accepts the `claimed` report for a reminder only one time.
+- A daily Schedule Trigger can fire two times in the hour that repeats when daylight saving time ends ([n8n issue 42070](https://github.com/n8n-io/n8n/issues/42070), closed as not planned). 09:00 is outside that hour. A second run is also harmless, because Convex accepts one claim for a reminder before a result, and no claim after `sent`.
 - n8n answers `422` to a request with `content-type: application/json` and a body that is not JSON. This happens before the workflow runs, so the answer is not `401`.
 - The loan webhook answers `400` to a request with a valid signature and a payload outside the contract, for example an unknown `type`.
 - n8n 2.48.7 runs Code nodes in the internal task runner and logs that this mode is deprecated. Only `LendLoop: loan notifications` has Code nodes.

@@ -20,7 +20,10 @@ export default defineSchema({
   users: defineTable({
     /** The canonical identity key from the Clerk token. */
     tokenIdentifier: v.string(),
-    /** Used only as the recipient of this person's own notifications. */
+    /**
+     * The recipient of this person's own notifications. An operator command
+     * also names a member by it. No query returns it to a browser.
+     */
     email: v.string(),
     name: v.string(),
     /** The only part of the name that other members see. */

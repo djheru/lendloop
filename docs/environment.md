@@ -2,8 +2,8 @@
 
 No secret is in the repository. `.env.local` and `n8n/.env` are in
 `.gitignore`. The two example files, [`.env.example`](../.env.example) and
-[`n8n/.env.example`](../n8n/.env.example), document every variable that the
-app and n8n read.
+[`n8n/.env.example`](../n8n/.env.example), document every variable that a
+setup needs.
 
 Three places hold settings, because three programs read them.
 
@@ -41,14 +41,16 @@ that the board opens.
 
 ### Variables of the end-to-end tests
 
-All are optional. Playwright reads them from the shell.
+All are optional. Playwright reads them from the shell, or from `.env.local`,
+which it loads first.
 
-| Variable           | Default                 | Purpose                                                                                      |
-| ------------------ | ----------------------- | -------------------------------------------------------------------------------------------- |
-| `E2E_APP_URL`      | `http://localhost:3000` | The app under test                                                                           |
-| `E2E_N8N_URL`      | `http://localhost:5678` | n8n, for the automation tests                                                                |
-| `E2E_MAILPIT_URL`  | `http://localhost:8025` | Mailpit, for the automation tests                                                            |
-| `E2E_ALLOW_REMOTE` | not set                 | `true` lets the tests run against an app or a Convex deployment that is not on this machine. |
+| Variable           | Default                 | Purpose                                                                                        |
+| ------------------ | ----------------------- | ---------------------------------------------------------------------------------------------- |
+| `E2E_APP_URL`      | `http://localhost:3000` | The app under test                                                                             |
+| `E2E_N8N_URL`      | `http://localhost:5678` | n8n, for the automation tests                                                                  |
+| `E2E_MAILPIT_URL`  | `http://localhost:8025` | Mailpit, for the automation tests                                                              |
+| `E2E_ALLOW_REMOTE` | not set                 | `true` lets the tests run against an app or a Convex deployment that is not on this machine.   |
+| `CI`               | not set                 | A CI system sets it. Playwright then refuses `test.only` and runs a failed test one more time. |
 
 The tests make a test account an admin, so they refuse a target that is not
 this machine. There are two checks, both in
@@ -59,8 +61,11 @@ this machine. There are two checks, both in
    the Convex CLI to another deployment: `CONVEX_DEPLOY_KEY`,
    `CONVEX_DEPLOYMENT_TOKEN`, `CONVEX_SELF_HOSTED_URL`, or
    `CONVEX_SELF_HOSTED_ADMIN_KEY`.
-2. Before the first write, the tests ask the Convex CLI which deployment it
-   selects. They refuse a deployment that the app does not use.
+2. Before the first write through the Convex CLI, the tests ask the CLI
+   which deployment it selects. They refuse a deployment that the app does
+   not use. Those writes give the admin role and reset the rate limits. The
+   sign-in before them creates the user rows through the app, which check 1
+   has bound to this machine.
 
 `E2E_ALLOW_REMOTE=true` turns off the "not local" part of both checks. It
 does not turn off two rules: the CLI and the app must use the same
@@ -70,7 +75,8 @@ deployment, and the Clerk key must be a development key.
 
 Convex functions do not read `.env.local`. The setup scripts set these
 variables with `npx convex env set`. List the names with
-`npx convex env list`.
+`npx convex env list --names-only`. Without that option, the command prints
+the values too, and two of them are secrets.
 
 | Variable                  | Secret  | Set by                     | Purpose                                  |
 | ------------------------- | ------- | -------------------------- | ---------------------------------------- |
@@ -84,30 +90,38 @@ loan event as `undeliverable` at once, with that reason. The admin page shows
 the newest 20 of them. No email is sent.
 
 Both setup scripts are for a development setup. They print the Convex
-deployment that they change, and they stop if the environment points at
-production: a deploy key, a production deployment in `CONVEX_DEPLOYMENT`, or
-a Clerk production key. In production, `npm run connect` in `infra/` sets the
-three automation variables. See [`n8n-on-aws.md`](n8n-on-aws.md).
+deployment that they change, and they stop if the environment points
+somewhere else: one of the four variables that send the Convex CLI to another
+deployment (the list is above), a production deployment in
+`CONVEX_DEPLOYMENT`, or a Clerk production key. In production,
+`npm run connect` in `infra/` sets the three automation variables. It reads
+`CONVEX_DEPLOY_KEY` from the shell. Keep that key out of every file. See
+[`n8n-on-aws.md`](n8n-on-aws.md).
 
 Convex sends a loan event to `N8N_WEBHOOK_URL` only if the address uses
 `https://`, or if its host is local. It does not follow a redirect.
 
 ## `n8n/.env`: read by Docker Compose
 
-| Variable                  | Secret  | Purpose                                                             |
-| ------------------------- | ------- | ------------------------------------------------------------------- |
-| `N8N_ENCRYPTION_KEY`      | **Yes** | Encrypts the credentials in the n8n database                        |
-| `LENDLOOP_WEBHOOK_SECRET` | **Yes** | n8n verifies webhooks from Convex with it. Same value as in Convex. |
-| `LENDLOOP_API_SECRET`     | **Yes** | n8n signs its calls into Convex with it. Same value as in Convex.   |
-| `LENDLOOP_API_BASE_URL`   | No      | Convex HTTP actions address, as the n8n container reaches it        |
-| `LENDLOOP_APP_URL`        | No      | The link in the emails                                              |
-| `LENDLOOP_EMAIL_FROM`     | No      | The sender of the emails                                            |
-| `LENDLOOP_SMTP_HOST`      | No      | The SMTP server. The default points at Mailpit.                     |
-| `LENDLOOP_SMTP_PORT`      | No      | The SMTP port                                                       |
-| `LENDLOOP_SMTP_SECURE`    | No      | `true` for a TLS connection                                         |
-| `LENDLOOP_SMTP_USER`      | No      | SMTP user. Empty for Mailpit.                                       |
-| `LENDLOOP_SMTP_PASSWORD`  | **Yes** | SMTP password. Empty for Mailpit.                                   |
-| `GENERIC_TIMEZONE`        | No      | Time zone of the daily reminder run at 09:00                        |
+| Variable                  | Secret  | Purpose                                                                                                          |
+| ------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------- |
+| `N8N_ENCRYPTION_KEY`      | **Yes** | Encrypts the credentials in the n8n database                                                                     |
+| `LENDLOOP_WEBHOOK_SECRET` | **Yes** | n8n verifies webhooks from Convex with it. Same value as in Convex.                                              |
+| `LENDLOOP_API_SECRET`     | **Yes** | n8n signs its calls into Convex with it. Same value as in Convex.                                                |
+| `LENDLOOP_API_BASE_URL`   | No      | Convex HTTP actions address, as the n8n container reaches it                                                     |
+| `LENDLOOP_APP_URL`        | No      | The link in the emails                                                                                           |
+| `LENDLOOP_EMAIL_FROM`     | No      | The sender of the emails                                                                                         |
+| `LENDLOOP_SMTP_HOST`      | No      | The SMTP server. The default points at Mailpit.                                                                  |
+| `LENDLOOP_SMTP_PORT`      | No      | The SMTP port                                                                                                    |
+| `LENDLOOP_SMTP_SECURE`    | No      | `true` for a TLS connection                                                                                      |
+| `LENDLOOP_SMTP_USER`      | No      | SMTP user. Empty for Mailpit.                                                                                    |
+| `LENDLOOP_SMTP_PASSWORD`  | **Yes** | SMTP password. Empty for Mailpit.                                                                                |
+| `GENERIC_TIMEZONE`        | No      | Time zone of the daily reminder run at 09:00                                                                     |
+| `TZ`                      | No      | Optional, and not in the example file. The time zone of the container. Default: the value of `GENERIC_TIMEZONE`. |
+
+`npm run setup:automation` creates the file from the example. It makes the
+three secrets and writes `LENDLOOP_API_BASE_URL` from `.env.local`. The other
+values are the defaults of the example file, for Mailpit.
 
 On AWS there is no `n8n/.env`. The instance reads the same values from
 Secrets Manager and from the settings of the stack. See [`n8n-on-aws.md`](n8n-on-aws.md).
