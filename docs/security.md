@@ -144,9 +144,10 @@ These rules are settings of the GitHub repository and files in
   nothing. A person approves each run for a contributor from outside.
 - Each action in a workflow is pinned to a commit, because a tag can move to
   other code. The repository runs only actions that GitHub makes.
-- Vercel builds for production only, which [`vercel.json`](../vercel.json)
-  sets. Code that is not on `main` never runs the build command, and that
-  command is what pushes the Convex functions.
+- Vercel deploys `main`, and no branch with a `/` in its name.
+  [`vercel.json`](../vercel.json) sets that. Each branch of a pull request
+  has such a name, so code that is not on `main` does not run the build
+  command, and that command is what pushes the Convex functions.
 - GitHub scans the repository for secrets of the formats that it knows, and
   refuses a push that contains one.
 - Dependabot reports a known vulnerability in a package of either lockfile
@@ -164,6 +165,9 @@ Where these rules stop:
 - A pull request needs no approval from a second person, because one person
   maintains the project.
 - The owner can turn the ruleset off in the settings of the repository.
+- The Vercel rule reads the name of the branch. A branch with no `/` in its
+  name gets a preview build. The Convex deploy key is in the Production
+  environment of Vercel only, so that build has no key.
 - Dependabot does not update n8n. Both Compose files name the n8n image in
   one field that the services refer to, and Dependabot cannot write that
   line. [`n8n-on-aws.md`](n8n-on-aws.md#operate) says how to change it.

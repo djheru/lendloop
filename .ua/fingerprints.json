@@ -1,7 +1,7 @@
 {
   "version": "1.0.0",
-  "gitCommitHash": "e617cf38ee2526edaf035ba051e1dfaa92f0d592",
-  "generatedAt": "2026-12-03T07:32:20.656Z",
+  "gitCommitHash": "0155e50836604fb1d203f7f211ba95189e3248a4",
+  "generatedAt": "2026-12-03T07:49:48.274Z",
   "files": {
     ".env.example": {
       "filePath": ".env.example",
@@ -105,7 +105,7 @@
     },
     "README.md": {
       "filePath": "README.md",
-      "contentHash": "fc8f2188fe0088f2042ecf65537eee3a3756f351de51dcd953476ca3c1863e64",
+      "contentHash": "a322ded52469da8a78da90eb092e97acc607659785914cd8c90093f966f83762",
       "functions": [],
       "classes": [],
       "imports": [],
@@ -3479,22 +3479,22 @@
     },
     "docs/production.md": {
       "filePath": "docs/production.md",
-      "contentHash": "8d1a20778d377017286277e1129d348714948b091ce3e59ce38ce2c10c912951",
+      "contentHash": "e9a0a5faaad1940d22492714ff0cdbd66f152344d31927801ac8480ed2058bd4",
       "functions": [],
       "classes": [],
       "imports": [],
       "exports": [],
-      "totalLines": 135,
+      "totalLines": 141,
       "hasStructuralAnalysis": true
     },
     "docs/security.md": {
       "filePath": "docs/security.md",
-      "contentHash": "62da02936ad1f949ca5fcbeca735a9678b709b7bc20e488977c2d65135393cf7",
+      "contentHash": "1f88169b6b910f4ab568dc193b03990c729abe0d45327dbd862e0c2917611099",
       "functions": [],
       "classes": [],
       "imports": [],
       "exports": [],
-      "totalLines": 248,
+      "totalLines": 252,
       "hasStructuralAnalysis": true
     },
     "e2e/automation.spec.ts": {
@@ -11738,12 +11738,12 @@
     },
     "vercel.json": {
       "filePath": "vercel.json",
-      "contentHash": "ce97fcdea480ead7e132377d3cb36a251e1f4573121c176d4c6580daa4fc227c",
+      "contentHash": "94cba775c233151bcd3c3d5a01865565aaffc74f89eadc7f09165e8134287a3e",
       "functions": [],
       "classes": [],
       "imports": [],
       "exports": [],
-      "totalLines": 5,
+      "totalLines": 10,
       "hasStructuralAnalysis": true
     },
     "vitest.config.mts": {
