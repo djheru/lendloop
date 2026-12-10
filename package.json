@@ -23,7 +23,7 @@
   "dependencies": {
     "@clerk/nextjs": "^7.10.10",
     "@convex-dev/rate-limiter": "^0.4.3",
-    "convex": "^1.51.0",
+    "convex": "^1.51.2",
     "convex-helpers": "^0.1.136",
     "next": "16.4.6",
     "react": "19.3.1",
