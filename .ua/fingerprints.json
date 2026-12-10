@@ -1,7 +1,7 @@
 {
   "version": "1.0.0",
-  "gitCommitHash": "0155e50836604fb1d203f7f211ba95189e3248a4",
-  "generatedAt": "2026-12-03T07:49:48.274Z",
+  "gitCommitHash": "32eb010bdc3d6ffd72de4af233287c4f30614cc6",
+  "generatedAt": "2026-12-10T00:33:13.037Z",
   "files": {
     ".env.example": {
       "filePath": ".env.example",
@@ -15,12 +15,12 @@
     },
     ".github/dependabot.yml": {
       "filePath": ".github/dependabot.yml",
-      "contentHash": "9b15019686d39e1b2416846e4d40f7442e688f440833b327ec8d177c2b422a68",
+      "contentHash": "18f9128d345ffd730ce322067bc5a811a37970fcbfef0653da123bd49bf9d911",
       "functions": [],
       "classes": [],
       "imports": [],
       "exports": [],
-      "totalLines": 119,
+      "totalLines": 138,
       "hasStructuralAnalysis": true
     },
     ".github/workflows/ci.yml": {
@@ -31,6 +31,16 @@
       "imports": [],
       "exports": [],
       "totalLines": 117,
+      "hasStructuralAnalysis": true
+    },
+    ".github/workflows/dependabot-auto-merge.yml": {
+      "filePath": ".github/workflows/dependabot-auto-merge.yml",
+      "contentHash": "19e8bc09549b6a76cbf7afb2aa7e2f9118cd70b3eb039582cb5afd87c4fb8601",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 84,
       "hasStructuralAnalysis": true
     },
     ".github/workflows/dependency-review.yml": {
@@ -105,12 +115,12 @@
     },
     "README.md": {
       "filePath": "README.md",
-      "contentHash": "a322ded52469da8a78da90eb092e97acc607659785914cd8c90093f966f83762",
+      "contentHash": "9f31f40f779e8a614bf86d7d6516c66c3b9f2b031aade00848cf18413223ebde",
       "functions": [],
       "classes": [],
       "imports": [],
       "exports": [],
-      "totalLines": 803,
+      "totalLines": 827,
       "hasStructuralAnalysis": true
     },
     "SECURITY.md": {
@@ -3489,12 +3499,12 @@
     },
     "docs/security.md": {
       "filePath": "docs/security.md",
-      "contentHash": "1f88169b6b910f4ab568dc193b03990c729abe0d45327dbd862e0c2917611099",
+      "contentHash": "be522809d0378de5e361276da8601dea6613f7df1c968df238f126e88fae30c3",
       "functions": [],
       "classes": [],
       "imports": [],
       "exports": [],
-      "totalLines": 252,
+      "totalLines": 281,
       "hasStructuralAnalysis": true
     },
     "e2e/automation.spec.ts": {
@@ -6599,7 +6609,7 @@
     },
     "package.json": {
       "filePath": "package.json",
-      "contentHash": "52e3cf264bd690209d2448948c53b8c51356999b0fca1071a66cf69f2a07c043",
+      "contentHash": "e11560a8ee0e55f26e796599303c8efedd970cc6d39cff5a95f77614666f0b92",
       "functions": [],
       "classes": [],
       "imports": [],
@@ -6638,6 +6648,16 @@
       "totalLines": 67,
       "hasStructuralAnalysis": true
     },
+    "scripts/dependabot-auto-merge.mts": {
+      "filePath": "scripts/dependabot-auto-merge.mts",
+      "contentHash": "79bc36741da407325f841bc06893dd5abde810b5841e02cf67608779196a4602",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 28,
+      "hasStructuralAnalysis": false
+    },
     "scripts/setup-automation.mts": {
       "filePath": "scripts/setup-automation.mts",
       "contentHash": "310392fa759fa588b66c8ef49792646de36cfc37468763d0976a7f2988cae5eb",
@@ -6657,6 +6677,123 @@
       "exports": [],
       "totalLines": 131,
       "hasStructuralAnalysis": false
+    },
+    "scripts/support/auto-merge-policy.mts": {
+      "filePath": "scripts/support/auto-merge-policy.mts",
+      "contentHash": "c1cd7219a39bee49a9d3c550982d533ff7b04c9abc42ed378c043698a1df71ee",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 274,
+      "hasStructuralAnalysis": false
+    },
+    "scripts/support/auto-merge-policy.test.ts": {
+      "filePath": "scripts/support/auto-merge-policy.test.ts",
+      "contentHash": "e901998c0e3f6a1f0386b94080f4e1e904967dc3aabb335dc7dc832d28ddaae3",
+      "functions": [
+        {
+          "name": "update",
+          "params": [
+            "overrides"
+          ],
+          "returnType": "UpdatedDependency",
+          "exported": false,
+          "lineCount": 8
+        },
+        {
+          "name": "inInfra",
+          "params": [
+            "overrides"
+          ],
+          "returnType": "UpdatedDependency",
+          "exported": false,
+          "lineCount": 2
+        },
+        {
+          "name": "listEntry",
+          "params": [
+            "{ name, type, updateType, group, newVersion }"
+          ],
+          "returnType": "string[]",
+          "exported": false,
+          "lineCount": 7
+        },
+        {
+          "name": "messageWith",
+          "params": [
+            "listLines"
+          ],
+          "returnType": "string",
+          "exported": false,
+          "lineCount": 21
+        },
+        {
+          "name": "messageOf",
+          "params": [
+            "updates"
+          ],
+          "returnType": "string",
+          "exported": false,
+          "lineCount": 1
+        },
+        {
+          "name": "commit",
+          "params": [
+            "login",
+            "verified",
+            "message"
+          ],
+          "returnType": "unknown",
+          "exported": false,
+          "lineCount": 8
+        },
+        {
+          "name": "commitsOf",
+          "params": [
+            "updates"
+          ],
+          "returnType": "string",
+          "exported": false,
+          "lineCount": 2
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "node:fs",
+          "specifiers": [
+            "readFileSync"
+          ]
+        },
+        {
+          "source": "vitest",
+          "specifiers": [
+            "describe",
+            "expect",
+            "it"
+          ]
+        },
+        {
+          "source": "./auto-merge-policy.mts",
+          "specifiers": [
+            "decide",
+            "dependabotMessage",
+            "INFRA",
+            "parseUpdates",
+            "reasonToWait"
+          ]
+        },
+        {
+          "source": "./auto-merge-policy.mts",
+          "specifiers": [
+            "UpdatedDependency"
+          ]
+        }
+      ],
+      "exports": [],
+      "totalLines": 425,
+      "hasStructuralAnalysis": true
     },
     "scripts/support/deployment-target.mts": {
       "filePath": "scripts/support/deployment-target.mts",

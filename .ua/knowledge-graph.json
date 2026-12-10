@@ -26,8 +26,8 @@
       "AWS CDK"
     ],
     "description": "LendLoop is a neighborhood tool-lending board where neighbors list tools, request loans from each other, and get notifications and overdue reminders from automated workflows.",
-    "analyzedAt": "2026-12-03T07:49:47.000Z",
-    "gitCommitHash": "0155e50836604fb1d203f7f211ba95189e3248a4"
+    "analyzedAt": "2026-12-10T00:27:58.000Z",
+    "gitCommitHash": "32eb010bdc3d6ffd72de4af233287c4f30614cc6"
   },
   "nodes": [
     {
@@ -4961,7 +4961,7 @@
       "type": "file",
       "name": ".nvmrc",
       "filePath": ".nvmrc",
-      "summary": "Pins the Node.js major version to 24 for nvm. The CI workflow reads it through `node-version-file`.",
+      "summary": "Pins the Node.js major version to 24 for nvm. The CI workflow and the Dependabot auto-merge workflow read it through `node-version-file`.",
       "tags": [
         "configuration",
         "node-version",
@@ -6838,7 +6838,7 @@
       "type": "document",
       "name": "README.md",
       "filePath": "README.md",
-      "summary": "Project overview and operator guide for LendLoop. It maps each requirement of the brief to its source file, gives the local setup steps, describes the demo neighbors of the seed, and explains the tests and what was verified for the app and for the CDK package in `infra/`, the architecture, access control, the n8n automation, the security and data decisions, and the known limits. The Deployment section describes the demonstration on Vercel, Convex, and Clerk, with n8n and email on AWS (one EC2 instance and Amazon SES), and the document links to the detail documents. The Tests section also lists the checks that a pull request must pass before a merge to `main`, and a merge is the only thing that deploys.",
+      "summary": "Project overview and operator guide for LendLoop. It maps each requirement of the brief to its source file, gives the local setup steps, describes the demo neighbors of the seed, and explains the tests and what was verified for the app and for the CDK package in `infra/`, the architecture, access control, the n8n automation, the security and data decisions, and the known limits. The Deployment section describes the demonstration on Vercel, Convex, and Clerk, with n8n and email on AWS (one EC2 instance and Amazon SES), and the document links to the detail documents. The Tests section also lists the checks that a pull request must pass before a merge to `main`, and the rule by which a pull request from Dependabot merges with no person. A merge is the only thing that deploys.",
       "tags": [
         "documentation",
         "entry-point",
@@ -6912,7 +6912,7 @@
       "type": "document",
       "name": "security.md",
       "filePath": "docs/security.md",
-      "summary": "The full list of the security decisions and the data minimization decisions of LendLoop, with the point where each rule stops. It covers authentication and authorization, the signed integration between Convex and n8n, the limits on text from members, the caps and the rate limit, secrets, the browser headers, the safeguards of the end-to-end tests, the rules of the GitHub repository (a pull request with required checks for each change of `main`, pinned actions, secret scanning, and Dependabot), the rules for the demo neighbors, and the fields that each audience gets.",
+      "summary": "The full list of the security decisions and the data minimization decisions of LendLoop, with the point where each rule stops. It covers authentication and authorization, the signed integration between Convex and n8n, the limits on text from members, the caps and the rate limit, secrets, the browser headers, the safeguards of the end-to-end tests, the rules of the GitHub repository (a pull request with required checks for each change of `main`, pinned actions, secret scanning, Dependabot, and the one job with a write token, which lets a Dependabot update merge with no person if the checks can judge it), the rules for the demo neighbors, and the fields that each audience gets.",
       "tags": [
         "documentation",
         "security",
@@ -8716,7 +8716,7 @@
       "type": "config",
       "name": "dependabot.yml",
       "filePath": ".github/dependabot.yml",
-      "summary": "Dependabot settings with four update entries: the npm packages of the app, the npm packages of the CDK app in `infra/`, the actions of the workflows, and the container images of the two Compose files. The npm and action entries run each Monday, and the image entry runs each month. Minor and patch updates come in one pull request for each entry, a major update comes alone, and a new version waits 7 days (a major npm version 14 days) before Dependabot proposes it. The n8n image is ignored, because Dependabot cannot write the YAML anchor that names it.",
+      "summary": "Dependabot settings with four update entries: the npm packages of the app, the npm packages of the CDK app in `infra/`, the actions of the workflows, and the container images of the two Compose files. The npm and action entries run each Monday, and the image entry runs each month. Each entry ignores the major versions, so Dependabot proposes none, and a new version waits 7 days before Dependabot proposes it. A security fix is the exception to both rules. The app has four groups, in this order: `next` with `eslint-config-next`, the Tailwind packages, the minor versions of the production packages, and each other minor and patch update. So each pull request holds updates that merge by the same rule. Each other entry has one group. The n8n image is ignored, because Dependabot cannot write the YAML anchor that names it.",
       "tags": [
         "configuration",
         "dependabot",
@@ -8725,7 +8725,7 @@
         "automation"
       ],
       "complexity": "moderate",
-      "languageNotes": "`groups` with `update-types` puts the minor and patch updates of one entry into one pull request. `cooldown` makes a new release wait before Dependabot proposes it, and it does not apply to a security fix. `directories` applies one entry to several folders."
+      "languageNotes": "`ignore` with `update-types` stops the version updates of that size, and it does not stop a security fix. A dependency goes into the first group that it matches, so the order of the groups is a part of the rule. `dependency-type` and `update-types` limit a group. `cooldown` makes a new release wait before Dependabot proposes it, and it does not apply to a security fix. `directories` applies one entry to several folders."
     },
     {
       "id": "config:vercel.json",
@@ -8755,6 +8755,158 @@
         "policy"
       ],
       "complexity": "simple"
+    },
+    {
+      "id": "pipeline:.github/workflows/dependabot-auto-merge.yml",
+      "type": "pipeline",
+      "name": "dependabot-auto-merge.yml",
+      "filePath": ".github/workflows/dependabot-auto-merge.yml",
+      "summary": "GitHub Actions workflow with one job that runs on each pull request, and that works only for a pull request that Dependabot opened from a branch of this repository. It checks out the base branch, so it runs no code of the pull request. It gives the branch name and the commits of the pull request to `scripts/dependabot-auto-merge.mts`. If the rule allows the update, the job turns the auto-merge of GitHub on with a merge commit; if not, it turns auto-merge off. The job does not merge: the ruleset of `main` still decides, and it does not require this job. It is the only job of the repository with a token that can write, and it uses no secret.",
+      "tags": [
+        "ci-cd",
+        "github-actions",
+        "dependabot",
+        "auto-merge",
+        "automation",
+        "supply-chain"
+      ],
+      "complexity": "moderate",
+      "languageNotes": "`permissions: {}` at the top gives a job no permission, and the job then names the two that it needs. A run that Dependabot starts has a read-only token unless `permissions` raises it. `gh pr merge --auto --merge` asks GitHub to merge when the required checks pass, and `--disable-auto` takes that request back. A line `name=value` in the file `$GITHUB_OUTPUT` becomes `steps.<id>.outputs.<name>` for the later steps. `!cancelled()` lets a step run after an earlier step failed."
+    },
+    {
+      "id": "file:scripts/dependabot-auto-merge.mts",
+      "type": "file",
+      "name": "dependabot-auto-merge.mts",
+      "filePath": "scripts/dependabot-auto-merge.mts",
+      "summary": "Entry script of the `Dependabot auto-merge` workflow. It reads the branch name and the commits of the pull request from the environment, gets the decision from `decide`, prints the summary, appends it to the summary of the job, and writes `auto-merge=true` or `auto-merge=false` as the output of the step. It holds no rule.",
+      "tags": [
+        "script",
+        "entry-point",
+        "ci-cd",
+        "dependabot",
+        "auto-merge"
+      ],
+      "complexity": "simple",
+      "languageNotes": "Node.js runs the `.mts` file directly, with no build step and no package from `node_modules`, so the workflow needs no `npm ci`. `GITHUB_OUTPUT` and `GITHUB_STEP_SUMMARY` name files that GitHub Actions gives to each step. Outside a workflow they are not set, and the script only prints the summary."
+    },
+    {
+      "id": "file:scripts/support/auto-merge-policy.mts",
+      "type": "file",
+      "name": "auto-merge-policy.mts",
+      "filePath": "scripts/support/auto-merge-policy.mts",
+      "summary": "The rule that says if a pull request from Dependabot can merge with no person. The pull request must hold exactly one commit, by `dependabot[bot]`, with a verified signature. The rule reads the list of updates at the end of that commit message, and the ecosystem and the directory in the branch name. An update waits if the checks of a pull request cannot judge it: a major version, a minor version of an app package that is not a development dependency or that builds the shipped CSS (Tailwind), a container image, and each update of an unknown kind or size. A patch version, a minor version of another development dependency of the app, the group of `infra/`, and the actions of the workflows can merge. Everything that is absent, broken, or not known means wait.",
+      "tags": [
+        "utility",
+        "validation",
+        "dependabot",
+        "auto-merge",
+        "supply-chain",
+        "parser",
+        "tested"
+      ],
+      "complexity": "moderate",
+      "languageNotes": "`UpdateType` is a template literal type made from the union `SemverLevel`. `field` reads a path of keys from an `unknown` JSON value, so no value gets a type that the code did not check. `isComplete` is a type predicate: it narrows a list that can hold `null` to a list of updates. The file imports nothing, so Node.js can run it with no installed package."
+    },
+    {
+      "id": "function:scripts/support/auto-merge-policy.mts:dependabotMessage",
+      "type": "function",
+      "name": "dependabotMessage",
+      "filePath": "scripts/support/auto-merge-policy.mts",
+      "lineRange": [
+        100,
+        113
+      ],
+      "summary": "Returns the commit message of a pull request if the pull request holds exactly one commit, by `dependabot[bot]`, with a verified signature. It returns `null` for text that is not JSON, for no commit or more than one commit, for a commit of another author, and for a signature that GitHub did not verify.",
+      "tags": [
+        "validation",
+        "dependabot",
+        "commit-signature"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:scripts/support/auto-merge-policy.mts:parseUpdates",
+      "type": "function",
+      "name": "parseUpdates",
+      "filePath": "scripts/support/auto-merge-policy.mts",
+      "lineRange": [
+        165,
+        191
+      ],
+      "summary": "Reads the YAML list `updated-dependencies` at the end of a commit message of Dependabot and returns one object for each update. It returns `null` if the list is absent, empty, or doubled, if a line is not in the form of Dependabot, if a key occurs twice in one entry, if an entry has no name, type, or update size, or if other text than a `Signed-off-by` trailer follows the list.",
+      "tags": [
+        "parser",
+        "dependabot",
+        "validation"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:scripts/support/auto-merge-policy.mts:scopeOf",
+      "type": "function",
+      "name": "scopeOf",
+      "filePath": "scripts/support/auto-merge-policy.mts",
+      "lineRange": [
+        199,
+        206
+      ],
+      "summary": "Returns the scope of one update from the branch name: `actions` for the ecosystem `github_actions`, `infra` for an npm update on a branch of `/infra` that is in the group `infra-minor-and-patch`, `app` for each other npm update, and `null` for each other ecosystem. An update for `infra/` with no group, such as a security fix, gets the scope `app`.",
+      "tags": [
+        "dependabot",
+        "classification",
+        "branch-name"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:scripts/support/auto-merge-policy.mts:reasonToWait",
+      "type": "function",
+      "name": "reasonToWait",
+      "filePath": "scripts/support/auto-merge-policy.mts",
+      "lineRange": [
+        211,
+        225
+      ],
+      "summary": "Returns the reason why one update needs the owner, or `null` if the update can merge with no person. A patch version of a known scope can merge. A major version, an update of unknown size, and an update of unknown scope wait. A minor version waits only in the app, for a package that is not a development dependency or that is one of the Tailwind packages.",
+      "tags": [
+        "dependabot",
+        "auto-merge",
+        "business-rule"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:scripts/support/auto-merge-policy.mts:decide",
+      "type": "function",
+      "name": "decide",
+      "filePath": "scripts/support/auto-merge-policy.mts",
+      "lineRange": [
+        239,
+        273
+      ],
+      "summary": "Returns the decision for one pull request: `autoMerge` and the lines of a Markdown summary. It is `false` if the pull request does not hold exactly one verified commit of Dependabot, or if the commit message has no readable list of updates. If not, it is `true` only if no update has a reason to wait, and the summary has one table row for each package with its decision.",
+      "tags": [
+        "dependabot",
+        "auto-merge",
+        "orchestration",
+        "markdown"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:scripts/support/auto-merge-policy.test.ts",
+      "type": "file",
+      "name": "auto-merge-policy.test.ts",
+      "filePath": "scripts/support/auto-merge-policy.test.ts",
+      "summary": "Tests the rule for Dependabot merges. `reasonToWait` must give the right decision for each kind of update of the app, of `infra/`, of the workflow actions, and of each other ecosystem. `parseUpdates` must read the commit messages that Dependabot wrote for pull requests of this repository, and must give `null` for each broken or doubled list. `dependabotMessage` must refuse a commit of a person, a signature that is not verified, and more than one commit. `decide` must build the summary table. One test reads `.github/dependabot.yml` and fails if the group name that the rule trusts for `infra/` is on another entry.",
+      "tags": [
+        "test",
+        "validation",
+        "dependabot",
+        "auto-merge",
+        "contract-test"
+      ],
+      "complexity": "moderate"
     }
   ],
   "edges": [
@@ -24137,6 +24289,188 @@
       "type": "documents",
       "direction": "forward",
       "weight": 0.5
+    },
+    {
+      "source": "file:scripts/support/auto-merge-policy.mts",
+      "target": "function:scripts/support/auto-merge-policy.mts:dependabotMessage",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:scripts/support/auto-merge-policy.mts",
+      "target": "function:scripts/support/auto-merge-policy.mts:dependabotMessage",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:scripts/support/auto-merge-policy.mts",
+      "target": "function:scripts/support/auto-merge-policy.mts:parseUpdates",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:scripts/support/auto-merge-policy.mts",
+      "target": "function:scripts/support/auto-merge-policy.mts:parseUpdates",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:scripts/support/auto-merge-policy.mts",
+      "target": "function:scripts/support/auto-merge-policy.mts:reasonToWait",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:scripts/support/auto-merge-policy.mts",
+      "target": "function:scripts/support/auto-merge-policy.mts:reasonToWait",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:scripts/support/auto-merge-policy.mts",
+      "target": "function:scripts/support/auto-merge-policy.mts:decide",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:scripts/support/auto-merge-policy.mts",
+      "target": "function:scripts/support/auto-merge-policy.mts:decide",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:scripts/support/auto-merge-policy.mts",
+      "target": "function:scripts/support/auto-merge-policy.mts:scopeOf",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "function:scripts/support/auto-merge-policy.mts:decide",
+      "target": "function:scripts/support/auto-merge-policy.mts:dependabotMessage",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:scripts/support/auto-merge-policy.mts:decide",
+      "target": "function:scripts/support/auto-merge-policy.mts:parseUpdates",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:scripts/support/auto-merge-policy.mts:decide",
+      "target": "function:scripts/support/auto-merge-policy.mts:reasonToWait",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:scripts/support/auto-merge-policy.mts:reasonToWait",
+      "target": "function:scripts/support/auto-merge-policy.mts:scopeOf",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:scripts/dependabot-auto-merge.mts",
+      "target": "file:scripts/support/auto-merge-policy.mts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:scripts/support/auto-merge-policy.test.ts",
+      "target": "file:scripts/support/auto-merge-policy.mts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:scripts/support/auto-merge-policy.mts",
+      "target": "file:scripts/support/auto-merge-policy.test.ts",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:vitest.config.mts",
+      "target": "file:scripts/support/auto-merge-policy.test.ts",
+      "type": "configures",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "file:scripts/support/auto-merge-policy.test.ts",
+      "target": "config:.github/dependabot.yml",
+      "type": "depends_on",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "pipeline:.github/workflows/dependabot-auto-merge.yml",
+      "target": "file:scripts/dependabot-auto-merge.mts",
+      "type": "triggers",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "file:.nvmrc",
+      "target": "pipeline:.github/workflows/dependabot-auto-merge.yml",
+      "type": "configures",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "config:.github/dependabot.yml",
+      "target": "pipeline:.github/workflows/dependabot-auto-merge.yml",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "config:.github/dependabot.yml",
+      "target": "file:scripts/support/auto-merge-policy.mts",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:README.md",
+      "target": "pipeline:.github/workflows/dependabot-auto-merge.yml",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:README.md",
+      "target": "file:scripts/support/auto-merge-policy.mts",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:docs/security.md",
+      "target": "pipeline:.github/workflows/dependabot-auto-merge.yml",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:docs/security.md",
+      "target": "file:scripts/support/auto-merge-policy.mts",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
     }
   ],
   "layers": [
@@ -24386,13 +24720,14 @@
         "file:scripts/support/deployment-target.test.ts",
         "file:e2e/support/session-files.ts",
         "file:e2e/support/session-files.test.ts",
-        "file:convex/demoNeighbors.test.ts"
+        "file:convex/demoNeighbors.test.ts",
+        "file:scripts/support/auto-merge-policy.test.ts"
       ]
     },
     {
       "id": "layer:config",
       "name": "Configuration, Tooling & CI",
-      "description": "Repository and platform settings: the npm manifests, the TypeScript, ESLint, Prettier, Next.js, Vitest, and Playwright configs, the Convex app and auth config, the env templates, the CDK settings of `infra/`, the two workflows that check a pull request, the Dependabot settings, the rule for which branches Vercel deploys, and the setup scripts that connect Clerk and n8n to Convex in development, with the guard that stops them for a production target.",
+      "description": "Repository and platform settings: the npm manifests, the TypeScript, ESLint, Prettier, Next.js, Vitest, and Playwright configs, the Convex app and auth config, the env templates, the CDK settings of `infra/`, the two workflows that check a pull request, the Dependabot settings, the workflow that lets a Dependabot update merge with no person and the rule that it applies, the rule for which branches Vercel deploys, and the setup scripts that connect Clerk and n8n to Convex in development, with the guard that stops them for a production target.",
       "nodeIds": [
         "config:.env.example",
         "pipeline:.github/workflows/ci.yml",
@@ -24419,7 +24754,10 @@
         "file:scripts/support/deployment-target.mts",
         "pipeline:.github/workflows/dependency-review.yml",
         "config:.github/dependabot.yml",
-        "config:vercel.json"
+        "config:vercel.json",
+        "pipeline:.github/workflows/dependabot-auto-merge.yml",
+        "file:scripts/dependabot-auto-merge.mts",
+        "file:scripts/support/auto-merge-policy.mts"
       ]
     },
     {
@@ -24635,7 +24973,7 @@
     {
       "order": 16,
       "title": "Quality Gates and Production",
-      "description": "The tests from the earlier steps run under two tools. `vitest.config.mts` defines three projects, one for each runtime (`convex` in the edge runtime with `convex-test`, `shared` in Node.js, `ui` in jsdom), and it fails the run below 100% coverage of `convex/`, `shared/`, `src/lib/`, and `src/components/`. `ci.yml` runs the format check, the lint (with the raw-builder rule from Step 5), the type check, and these unit tests on each pull request and on each push to `main`. A second job builds the app with placeholder settings, and a third job type-checks and tests `infra/` and synthesizes the stack from Step 15 with the example settings. `dependency-review.yml` fails a pull request that brings in a package version with a known vulnerability. A ruleset of the GitHub repository lets `main` change only through a pull request on which these jobs and CodeQL pass, and `vercel.json` turns the Vercel deployments of pull request branches off, so the checks are the gate before production. The Playwright specs need Clerk keys and a Convex deployment, so they do not run in CI, and `playwright.config.ts` runs them against the real Next.js, Clerk, and Convex stack on a developer machine. It refuses any other target before a server starts, with the checks in `e2e/support/target.ts`. `docs/production.md` says what the demonstration deployment runs today, lists the changes to make before real use, each with its reason, and ends with the design choices to keep.",
+      "description": "The tests from the earlier steps run under two tools. `vitest.config.mts` defines three projects, one for each runtime (`convex` in the edge runtime with `convex-test`, `shared` in Node.js, `ui` in jsdom), and it fails the run below 100% coverage of `convex/`, `shared/`, `src/lib/`, and `src/components/`. `ci.yml` runs the format check, the lint (with the raw-builder rule from Step 5), the type check, and these unit tests on each pull request and on each push to `main`. A second job builds the app with placeholder settings, and a third job type-checks and tests `infra/` and synthesizes the stack from Step 15 with the example settings. `dependency-review.yml` fails a pull request that brings in a package version with a known vulnerability. `dependabot-auto-merge.yml` turns the auto-merge of GitHub on for a pull request from Dependabot, if the rule in `scripts/support/auto-merge-policy.mts` says that the checks can judge each update in it. A ruleset of the GitHub repository lets `main` change only through a pull request on which these jobs and CodeQL pass, and `vercel.json` turns the Vercel deployments of pull request branches off, so the checks are the gate before production. The Playwright specs need Clerk keys and a Convex deployment, so they do not run in CI, and `playwright.config.ts` runs them against the real Next.js, Clerk, and Convex stack on a developer machine. It refuses any other target before a server starts, with the checks in `e2e/support/target.ts`. `docs/production.md` says what the demonstration deployment runs today, lists the changes to make before real use, each with its reason, and ends with the design choices to keep.",
       "nodeIds": [
         "file:vitest.config.mts",
         "pipeline:.github/workflows/ci.yml",
@@ -24643,7 +24981,9 @@
         "document:docs/production.md",
         "file:e2e/support/target.ts",
         "pipeline:.github/workflows/dependency-review.yml",
-        "config:vercel.json"
+        "config:vercel.json",
+        "pipeline:.github/workflows/dependabot-auto-merge.yml",
+        "file:scripts/support/auto-merge-policy.mts"
       ],
       "languageLesson": "A Vitest `projects` array runs several configurations in one command, each with its own `environment`. The Convex tests use `edge-runtime` because the Convex runtime is not Node.js. In the GitHub Actions workflow, `concurrency` with `cancel-in-progress: true` stops an older run of the same branch when a new push arrives."
     }
