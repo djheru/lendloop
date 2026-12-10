@@ -1,0 +1,83 @@
+name: Dependabot auto-merge
+
+# Lets a pull request from Dependabot merge with no person, if the checks of
+# a pull request can judge the update. scripts/support/auto-merge-policy.mts
+# holds the rule, and the README describes it.
+#
+# This workflow does not merge. It turns on the auto-merge of GitHub for the
+# pull request. GitHub then merges when the ruleset of `main` is satisfied:
+# each required check passed on a branch that has the newest `main`. A check
+# that fails stops the merge.
+#
+# The job has a token that can write, and that is why it runs no code of the
+# pull request. It reads the name of the branch and the commit message of
+# Dependabot, and it takes the rule from `main`. It uses no secret, and only
+# actions that GitHub makes.
+#
+# The setting "Allow auto-merge" of the repository must be on. If it is off,
+# the step that turns auto-merge on fails, and the pull request waits.
+#
+# The ruleset of `main` does not require this job.
+
+on:
+  pull_request:
+
+permissions: {}
+
+concurrency:
+  group: dependabot-auto-merge-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  decide:
+    name: Dependabot auto-merge
+    # Only for a pull request that Dependabot opened from a branch of this
+    # repository. A pull request from a fork has another author.
+    if: >-
+      github.event.pull_request.user.login == 'dependabot[bot]' &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      # GitHub needs both to turn auto-merge on or off for a pull request.
+      contents: write
+      pull-requests: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      PR_URL: ${{ github.event.pull_request.html_url }}
+    steps:
+      # The rule comes from `main`, and never from the pull request.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.base.ref }}
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+
+      # Node.js runs the script with no installed package. The summary of the
+      # run shows the decision for each package.
+      - name: Decide
+        id: decision
+        env:
+          PR_BRANCH: ${{ github.event.pull_request.head.ref }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          PR_COMMITS_JSON="$(gh api "repos/${GITHUB_REPOSITORY}/pulls/${PR_NUMBER}/commits")"
+          export PR_COMMITS_JSON
+          node scripts/dependabot-auto-merge.mts
+
+      - name: Turn auto-merge on
+        if: steps.decision.outputs.auto-merge == 'true'
+        run: gh pr merge --auto --merge "$PR_URL"
+
+      # Dependabot changes a pull request when a newer version comes out, and
+      # the new content can be of a kind that waits. This step also runs if
+      # an earlier step failed.
+      - name: Turn auto-merge off
+        if: ${{ !cancelled() && steps.decision.outputs.auto-merge != 'true' }}
+        run: |
+          if [ "$(gh pr view "$PR_URL" --json autoMergeRequest --jq '.autoMergeRequest != null')" = "true" ]; then
+            gh pr merge --disable-auto "$PR_URL"
+          fi
