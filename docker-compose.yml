@@ -80,7 +80,7 @@ services:
 
   # Catches every email. Nothing leaves the machine.
   mailpit:
-    image: axllent/mailpit:v1.34.0
+    image: axllent/mailpit:v1.34.1
     restart: unless-stopped
     environment:
       # Accept any SMTP user and password, so the SMTP variables in n8n/.env are free.
