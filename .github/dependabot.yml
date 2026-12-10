@@ -1,16 +1,20 @@
 # Dependabot opens pull requests for new versions and for security fixes.
-# Reference: https://docs.github.com/en/code-security/dependabot/working-with-dependabot/dependabot-options-reference
+# Reference: https://docs.github.com/en/code-security/reference/supply-chain-security/dependabot-options-reference
 #
 # The rules of this file:
 #
-# - Minor and patch updates of one package come in one pull request for each
-#   schedule. A major update gets a pull request of its own, so that it gets a
-#   decision of its own. Packages that must have the same version get one
-#   pull request for a major update.
-# - A new version waits before Dependabot proposes it. A release that its
-#   authors take back in the first days does not reach this repository. The
-#   wait does not apply to a security fix.
-# - Nothing merges by itself. A merge to `main` deploys the app.
+# - No pull request for a major version. A major version can change how a
+#   package works, so the owner decides when to take one and makes that
+#   change by hand. `npm outdated` shows what is available. A fix for a known
+#   vulnerability is the exception: Dependabot proposes it whatever its size.
+# - A new version waits 7 days before Dependabot proposes it. A release that
+#   its authors take back in the first days does not reach this repository.
+#   The wait does not apply to a security fix.
+# - Some pull requests merge with no person, and a merge to `main` deploys
+#   the app. .github/workflows/dependabot-auto-merge.yml decides for each
+#   pull request, with the rule in scripts/support/auto-merge-policy.mts.
+#   The groups below follow that rule, so that an update that waits for the
+#   owner does not hold back one that can merge.
 version: 2
 
 updates:
@@ -24,34 +28,41 @@ updates:
       timezone: America/Phoenix
     cooldown:
       default-days: 7
-      semver-major-days: 14
     open-pull-requests-limit: 5
     commit-message:
       prefix: "chore(deps)"
+    # A package goes into the first group that takes it.
     groups:
+      # package.json pins each of these pairs to one exact version, so each
+      # pair moves in one pull request. A patch version merges by itself. A
+      # minor version waits for the owner: Next.js runs in production, and
+      # Tailwind writes the CSS that the app ships.
+      next:
+        applies-to: version-updates
+        patterns: ["next", "eslint-config-next"]
+      tailwind:
+        applies-to: version-updates
+        patterns: ["tailwindcss", "@tailwindcss/*"]
+      # Waits for the owner, who runs the end-to-end tests first.
+      app-production-minor:
+        applies-to: version-updates
+        dependency-type: production
+        update-types: [minor]
+      # Merges by itself: a patch version of a package that runs in
+      # production, and a minor or patch version of a package that only the
+      # tooling uses.
       app-minor-and-patch:
         applies-to: version-updates
         update-types: [minor, patch]
-      # package.json pins each of these pairs to one exact version.
-      next-major:
-        applies-to: version-updates
-        patterns: ["next", "eslint-config-next"]
-        update-types: [major]
-      react-major:
-        applies-to: version-updates
-        patterns: ["react", "react-dom", "@types/react", "@types/react-dom"]
-        update-types: [major]
-      tailwind-major:
-        applies-to: version-updates
-        patterns: ["tailwindcss", "@tailwindcss/*"]
-        update-types: [major]
     ignore:
-      # The Node.js types follow the Node.js version in .nvmrc.
-      - dependency-name: "@types/node"
+      - dependency-name: "*"
         update-types: ["version-update:semver-major"]
 
   # The AWS CDK app. A merge does not change the stack on AWS: that needs
   # `npx cdk deploy`. Look at `npx cdk diff --method=template` before it.
+  # So each pull request of the group merges by itself.
+  # scripts/support/auto-merge-policy.mts knows the group by its name and by
+  # the directory in the name of the branch.
   - package-ecosystem: npm
     directory: /infra
     schedule:
@@ -61,7 +72,6 @@ updates:
       timezone: America/Phoenix
     cooldown:
       default-days: 7
-      semver-major-days: 14
     open-pull-requests-limit: 5
     commit-message:
       prefix: "chore(deps)"
@@ -70,11 +80,13 @@ updates:
         applies-to: version-updates
         update-types: [minor, patch]
     ignore:
-      - dependency-name: "@types/node"
+      - dependency-name: "*"
         update-types: ["version-update:semver-major"]
 
   # The actions of the workflows. Each one is pinned to a commit, and
-  # Dependabot changes the commit and the version comment together.
+  # Dependabot changes the commit and the version comment together. Each pull
+  # request of the group merges by itself: its own checks run with the new
+  # actions.
   - package-ecosystem: github-actions
     directory: /
     schedule:
@@ -90,8 +102,13 @@ updates:
       actions:
         applies-to: version-updates
         patterns: ["*"]
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
 
-  # Mailpit for local development, and Caddy on the AWS host.
+  # Mailpit for local development, and Caddy on the AWS host. Each pull
+  # request of this entry waits for the owner, because no check runs a
+  # container image.
   #
   # n8n is not here. Both Compose files name the n8n image one time, in the
   # field `x-n8n-image`, and each service refers to that field. Dependabot
@@ -116,3 +133,5 @@ updates:
         patterns: ["*"]
     ignore:
       - dependency-name: "n8nio/n8n"
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
