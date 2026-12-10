@@ -14,6 +14,8 @@
  *   part of the deployed app: no. The owner runs the end-to-end tests first.
  * - A major version, a container image, and everything that this file does
  *   not know: no.
+ * - A fix for a known vulnerability: no. It does not wait 7 days after its
+ *   release, as each version update does.
  *
  * And the pull request must be Dependabot's alone: one commit, with a
  * signature that GitHub verified.
@@ -42,11 +44,30 @@ const NPM = "npm_and_yarn";
 const GITHUB_ACTIONS = "github_actions";
 
 /**
- * The entry for `infra/` in `.github/dependabot.yml`. A merge of an update
- * for `infra/` changes nothing on AWS: that needs `npx cdk deploy`.
+ * The directory of the entry for `infra/` in `.github/dependabot.yml`. A
+ * merge of an update for `infra/` changes nothing on AWS: that needs
+ * `npx cdk deploy`.
  */
-export const INFRA = { directory: "/infra", group: "infra-minor-and-patch" } as const;
-const INFRA_BRANCH_START = `${BRANCH_PREFIX}/${NPM}${INFRA.directory}/`;
+export const INFRA_DIRECTORY = "/infra";
+const INFRA_BRANCH_START = `${BRANCH_PREFIX}/${NPM}${INFRA_DIRECTORY}/`;
+
+type Scope = "app" | "infra" | "actions";
+
+/**
+ * The groups of `.github/dependabot.yml`, in the order of that file. Each
+ * group holds version updates only, and Dependabot proposes a version update
+ * 7 days after its release (`cooldown`). A release that its authors take
+ * back in those days does not reach this repository.
+ *
+ * A fix for a known vulnerability does not wait those days, and it comes
+ * with no group. So an update can merge by itself only if it is in one of
+ * these groups. The tests compare the names with the file.
+ */
+export const VERSION_UPDATE_GROUPS: Readonly<Record<Scope, readonly string[]>> = {
+  app: ["next-minor", "tailwind-minor", "app-production-minor", "app-minor-and-patch"],
+  infra: ["infra-minor-and-patch"],
+  actions: ["actions"],
+};
 
 /**
  * Development dependencies that build a part of the deployed app. Tailwind
@@ -79,8 +100,6 @@ export interface Decision {
   /** Markdown for the summary of the workflow run. */
   readonly summary: readonly string[];
 }
-
-type Scope = "app" | "infra" | "actions";
 
 /** Reads a nested field of a value that has no known shape. */
 const field = (value: unknown, ...path: readonly string[]): unknown =>
@@ -196,23 +215,26 @@ const ecosystemOf = (branch: string): string | null => {
   return prefix === BRANCH_PREFIX && ecosystem ? ecosystem : null;
 };
 
-const scopeOf = (dependency: UpdatedDependency, branch: string): Scope | null => {
+/** The part of the repository that the branch updates, or `null` if no check judges that part. */
+const scopeOf = (branch: string): Scope | null => {
   const ecosystem = ecosystemOf(branch);
   if (ecosystem === GITHUB_ACTIONS) return "actions";
   if (ecosystem !== NPM) return null;
-  // Both must agree. An update with no group, such as a security fix, gets the rule of the app.
-  const isInfra = branch.startsWith(INFRA_BRANCH_START) && dependency.group === INFRA.group;
-  return isInfra ? "infra" : "app";
+  return branch.startsWith(INFRA_BRANCH_START) ? "infra" : "app";
 };
 
 const buildsTheApp = (name: string): boolean => BUILDS_THE_APP.some((pattern) => pattern.test(name));
 
 /** Why the update waits for the owner, or `null` if it can merge by itself. */
 export const reasonToWait = (dependency: UpdatedDependency, branch: string): string | null => {
-  const scope = scopeOf(dependency, branch);
+  const scope = scopeOf(branch);
   if (scope === null) return "no check of a pull request judges an update of this kind";
-  if (dependency.updateType === PATCH) return null;
   if (dependency.updateType === MAJOR) return "it is a major version";
+  // The branch and the group must agree. An update with no group gets no rule of a group.
+  if (!VERSION_UPDATE_GROUPS[scope].includes(dependency.group)) {
+    return "it is not in a group of version updates, and only those wait 7 days after a release";
+  }
+  if (dependency.updateType === PATCH) return null;
   if (dependency.updateType !== MINOR) return "the size of the update is not known";
   if (scope !== "app") return null;
   if (dependency.type !== DEVELOPMENT_DEPENDENCY) {

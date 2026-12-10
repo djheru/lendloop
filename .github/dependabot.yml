@@ -13,8 +13,15 @@
 # - Some pull requests merge with no person, and a merge to `main` deploys
 #   the app. .github/workflows/dependabot-auto-merge.yml decides for each
 #   pull request, with the rule in scripts/support/auto-merge-policy.mts.
-#   The groups below follow that rule, so that an update that waits for the
-#   owner does not hold back one that can merge.
+#   That rule knows each group below by its name, and its tests read this
+#   file. Each group holds version updates only. A security fix comes with no
+#   group, and so it waits for the owner.
+# - One pull request a day can merge by itself: one group of the app on
+#   Monday, `infra/` on Tuesday, the actions on Wednesday. A merge leaves
+#   each other open pull request behind `main`. Dependabot rebases a pull
+#   request that is in conflict with `main`, and not one that is only behind.
+#   `main` takes no pull request that is behind, so a second pull request of
+#   the same day would wait for a person.
 version: 2
 
 updates:
@@ -31,25 +38,26 @@ updates:
     open-pull-requests-limit: 5
     commit-message:
       prefix: "chore(deps)"
-    # A package goes into the first group that takes it.
+    # A package goes into the first group that takes it. The first three
+    # groups wait for the owner, who runs the end-to-end tests first. The
+    # last group merges by itself.
     groups:
-      # package.json pins each of these pairs to one exact version, so each
-      # pair moves in one pull request. A patch version merges by itself. A
-      # minor version waits for the owner: Next.js runs in production, and
+      # package.json pins each of these two sets to one exact version, so
+      # each set moves in one pull request. Next.js runs in production, and
       # Tailwind writes the CSS that the app ships.
-      next:
+      next-minor:
         applies-to: version-updates
         patterns: ["next", "eslint-config-next"]
-      tailwind:
+        update-types: [minor]
+      tailwind-minor:
         applies-to: version-updates
         patterns: ["tailwindcss", "@tailwindcss/*"]
-      # Waits for the owner, who runs the end-to-end tests first.
+        update-types: [minor]
       app-production-minor:
         applies-to: version-updates
         dependency-type: production
         update-types: [minor]
-      # Merges by itself: a patch version of a package that runs in
-      # production, and a minor or patch version of a package that only the
+      # Each patch version, and a minor version of a package that only the
       # tooling uses.
       app-minor-and-patch:
         applies-to: version-updates
@@ -67,7 +75,7 @@ updates:
     directory: /infra
     schedule:
       interval: weekly
-      day: monday
+      day: tuesday
       time: "08:00"
       timezone: America/Phoenix
     cooldown:
@@ -91,7 +99,7 @@ updates:
     directory: /
     schedule:
       interval: weekly
-      day: monday
+      day: wednesday
       time: "08:00"
       timezone: America/Phoenix
     cooldown:
