@@ -15,6 +15,7 @@
     "test": "vitest run --coverage",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
+    "check:production": "playwright test --config playwright.production.config.ts",
     "setup:clerk": "node scripts/setup-clerk.mts",
     "setup:automation": "node scripts/setup-automation.mts",
     "graph:finish": "node .ua/add-convex-api-edges.mjs .ua/knowledge-graph.json && node .ua/sync-graph-commit.mjs"

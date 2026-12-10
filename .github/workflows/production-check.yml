@@ -1,0 +1,123 @@
+name: Production check
+
+# Reads the public pages of the production site in a browser, after each
+# deployment. playwright.production.config.ts describes the check: it signs
+# in nowhere, it writes nothing, and it needs no secret.
+#
+# Why: no check of a pull request runs the app in a browser, and a pull
+# request from Dependabot can merge with no person. This check finds a broken
+# public page some minutes after the deployment. It does not prevent the
+# deployment, and it does not sign in.
+#
+# Vercel reports each deployment of `main` as a commit status with the name
+# `Vercel`. That report starts this workflow. GitHub starts no workflow for a
+# merge that the token of a workflow made, but the report comes from Vercel,
+# so this workflow runs after an automatic merge too.
+#
+# If the check fails, or if Vercel reports a failed deployment, the second
+# job opens an issue for the owner. GitHub tells only the actor that started
+# a run about its result, and Vercel starts this one. So the issue is the
+# alarm.
+#
+# The ruleset of `main` does not require these jobs: they run after a merge.
+
+on:
+  status:
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: production-check
+  cancel-in-progress: false
+
+jobs:
+  check:
+    name: Public pages in a browser
+    # A person started the run, or Vercel finished a deployment of `main`.
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.context == 'Vercel' &&
+       github.event.state == 'success' &&
+       contains(github.event.branches.*.name, github.event.repository.default_branch))
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci
+
+      - name: Install the browser
+        run: npx playwright install --with-deps chromium
+
+      - name: Read the public pages of the production site
+        run: npm run check:production
+
+  alarm:
+    name: Tell the owner
+    needs: check
+    # The check failed, or Vercel reported that a deployment of `main` failed.
+    if: >-
+      always() &&
+      (needs.check.result == 'failure' ||
+       (github.event_name == 'status' &&
+        github.event.context == 'Vercel' &&
+        (github.event.state == 'failure' || github.event.state == 'error') &&
+        contains(github.event.branches.*.name, github.event.repository.default_branch)))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      # To open an issue, to add a comment, and to make the label.
+      issues: write
+    steps:
+      # This job runs no code of the repository. One open issue holds all
+      # failures until the owner closes it.
+      - name: Open an issue, or add a comment to the open one
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          OWNER: ${{ github.repository_owner }}
+          TITLE: The production check failed
+          LABEL: production-check
+          LABEL_COLOR: B60205
+          WHAT_HAPPENED: >-
+            ${{ needs.check.result == 'failure'
+            && 'The browser check of the public pages failed.'
+            || 'Vercel reported that the deployment failed.' }}
+          COMMIT: ${{ github.event.sha || github.sha }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          body="${RUNNER_TEMP}/alarm.md"
+          {
+            echo "The check of the production site did not pass."
+            echo
+            echo "- What happened: ${WHAT_HAPPENED}"
+            echo "- Commit: ${COMMIT}"
+            echo "- Run: ${RUN_URL}"
+            echo
+            echo "What to do:"
+            echo
+            echo "1. Open the run and read the step that failed."
+            echo "2. If the last deployment broke the site, go back to the deployment before it: Vercel, Deployments, Instant Rollback."
+            echo "3. Revert the merge in a pull request, so that \`main\` and the site agree again."
+            echo "4. Close this issue when the site works. \`npm run check:production\` runs the same check from your machine."
+            echo
+            echo "While this issue is open, each failed run adds a comment here and opens no new issue."
+          } > "$body"
+
+          gh label create "$LABEL" --description "The check of the production site failed" --color "$LABEL_COLOR" --force
+          open_issue="$(gh issue list --state open --label "$LABEL" --json number --jq '.[0].number // empty')"
+          if [ -n "$open_issue" ]; then
+            gh issue comment "$open_issue" --body-file "$body"
+          else
+            gh issue create --title "$TITLE" --label "$LABEL" --assignee "$OWNER" --body-file "$body"
+          fi
