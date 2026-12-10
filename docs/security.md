@@ -144,13 +144,16 @@ of a pull request from Dependabot came after that.
   only read the repository. A pull request from a fork runs the same checks
   and can take nothing. A person approves each run for a contributor from
   outside.
-- One job has a token that can write: `Dependabot auto-merge`. It runs only
-  for a pull request that Dependabot opened from a branch of this
-  repository, so a fork cannot start it. It runs no code of the pull
-  request: it reads the name of the branch and what Dependabot wrote in its
-  commit message, and it takes its rule from `main`. With that token it
-  turns the auto-merge of GitHub on or off for the pull request. The ruleset
-  still decides when the merge happens.
+- Two jobs have a token that can write. The first is `Dependabot
+auto-merge`. It runs only for a pull request that Dependabot opened from a
+  branch of this repository, so a fork cannot start it. It runs no code of
+  the pull request: it reads the name of the branch and what Dependabot
+  wrote in its commit message, and it takes its rule from `main`. With that
+  token it turns the auto-merge of GitHub on or off for the pull request.
+  The ruleset still decides when the merge happens.
+- The second is the alarm job of `Production check`. Its token can write
+  issues and nothing else, and the job runs no code of the repository. The
+  job that reads the live site in a browser has a token that can only read.
 - Each action in a workflow is pinned to a commit, because a tag can move to
   other code. The repository runs only actions that GitHub makes.
 - Vercel deploys `main`, and no branch with a `/` in its name.
@@ -161,16 +164,18 @@ of a pull request from Dependabot came after that.
   refuses a push that contains one.
 - Dependabot reports a known vulnerability in a package of either lockfile
   and opens a pull request with the fix. It also opens pull requests for
-  new versions, each Monday, and for no major version. A new version waits
-  7 days first, so a release that its authors take back does not arrive
-  here.
+  new versions, on one day of the week for each part of the repository, and
+  for no major version. A new version waits 7 days first, so a release that
+  its authors take back does not arrive here.
 - A pull request from Dependabot merges with no person only if the checks
   can judge the update: a patch version, or a minor version of a package
   that only the tooling uses or whose merge deploys nothing. A minor version
   of a package that runs in production waits for the owner, and so do a
   major version, a container image, and a pull request that holds a commit
-  of a person. The [README](../README.md#checks-on-a-pull-request) has the
-  table, and
+  of a person. A fix for a known vulnerability waits too, because it did not
+  wait the 7 days: the rule lets an update merge only if it is in a group of
+  version updates, and such a fix comes with no group. The
+  [README](../README.md#checks-on-a-pull-request) has the table, and
   [`scripts/support/auto-merge-policy.mts`](../scripts/support/auto-merge-policy.mts)
   has the rule, with tests.
 - [`SECURITY.md`](../SECURITY.md) says how to report a vulnerability in
@@ -184,13 +189,20 @@ Where these rules stop:
   maintains the project.
 - An update that merges by itself reaches production with no person and with
   no end-to-end test. The checks built the app and ran the unit tests with
-  it. A patch version can still change how a package works.
-- The 7 days do not apply to a fix for a known vulnerability. Such a fix
-  can merge by itself on the day of its release, if it is of a kind that
-  merges.
+  it. A patch version can still change how a package works. The
+  [check after a deployment](../README.md#the-check-after-a-deployment)
+  reads the public pages of the live site in a browser and opens an issue if
+  they fail. It comes after the deployment, and it does not sign in.
+- The 7 days do not apply to a fix for a known vulnerability. So such a fix
+  does not merge by itself, also when it is small. The owner merges it.
 - After an automatic merge the checks do not run again on `main`. GitHub
   starts no workflow for an event that the token of a workflow caused. The
-  checks ran on the pull request, on the same content.
+  checks ran on the pull request, on the same content: the ruleset takes a
+  branch only if it has the newest `main`.
+- A pull request that is behind `main` does not merge by itself, and
+  Dependabot can leave it behind. The settings give one pull request a day
+  that can merge by itself, so this is rare. The comment
+  `@dependabot rebase` corrects it.
 - Dependabot proposes no major version, so nothing in the repository says
   that one exists. `npm outdated` shows it.
 - The owner can turn the ruleset off in the settings of the repository.
