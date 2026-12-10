@@ -128,7 +128,8 @@ words can pass as a first name.
 ### The repository
 
 These rules are settings of the GitHub repository and files in
-[`.github/`](../.github). They are on since 2026-12-03.
+[`.github/`](../.github). They are on since 2026-12-03. The automatic merge
+of a pull request from Dependabot came after that.
 
 - `main` takes a change only through a pull request. A ruleset refuses a
   direct push, a force push, and the deletion of the branch. Nobody is on
@@ -139,9 +140,17 @@ These rules are settings of the GitHub repository and files in
   the app, the checks of `infra/`, and a review of the dependencies that the
   pull request changes. CodeQL must also have read the pull request, with no
   alert of high severity. Each open review thread must be resolved.
-- No workflow uses a secret, and the token of each job can only read the
-  repository. A pull request from a fork runs the same checks and can take
-  nothing. A person approves each run for a contributor from outside.
+- No workflow uses a secret, and the token of each job of those checks can
+  only read the repository. A pull request from a fork runs the same checks
+  and can take nothing. A person approves each run for a contributor from
+  outside.
+- One job has a token that can write: `Dependabot auto-merge`. It runs only
+  for a pull request that Dependabot opened from a branch of this
+  repository, so a fork cannot start it. It runs no code of the pull
+  request: it reads the name of the branch and what Dependabot wrote in its
+  commit message, and it takes its rule from `main`. With that token it
+  turns the auto-merge of GitHub on or off for the pull request. The ruleset
+  still decides when the merge happens.
 - Each action in a workflow is pinned to a commit, because a tag can move to
   other code. The repository runs only actions that GitHub makes.
 - Vercel deploys `main`, and no branch with a `/` in its name.
@@ -152,9 +161,18 @@ These rules are settings of the GitHub repository and files in
   refuses a push that contains one.
 - Dependabot reports a known vulnerability in a package of either lockfile
   and opens a pull request with the fix. It also opens pull requests for
-  new versions, each Monday. A new version waits 7 days first, and a major
-  version waits 14 days, so a release that its authors take back does not
-  arrive here. Nothing merges by itself.
+  new versions, each Monday, and for no major version. A new version waits
+  7 days first, so a release that its authors take back does not arrive
+  here.
+- A pull request from Dependabot merges with no person only if the checks
+  can judge the update: a patch version, or a minor version of a package
+  that only the tooling uses or whose merge deploys nothing. A minor version
+  of a package that runs in production waits for the owner, and so do a
+  major version, a container image, and a pull request that holds a commit
+  of a person. The [README](../README.md#checks-on-a-pull-request) has the
+  table, and
+  [`scripts/support/auto-merge-policy.mts`](../scripts/support/auto-merge-policy.mts)
+  has the rule, with tests.
 - [`SECURITY.md`](../SECURITY.md) says how to report a vulnerability in
   private.
 
@@ -164,6 +182,17 @@ Where these rules stop:
   Convex deployment.
 - A pull request needs no approval from a second person, because one person
   maintains the project.
+- An update that merges by itself reaches production with no person and with
+  no end-to-end test. The checks built the app and ran the unit tests with
+  it. A patch version can still change how a package works.
+- The 7 days do not apply to a fix for a known vulnerability. Such a fix
+  can merge by itself on the day of its release, if it is of a kind that
+  merges.
+- After an automatic merge the checks do not run again on `main`. GitHub
+  starts no workflow for an event that the token of a workflow caused. The
+  checks ran on the pull request, on the same content.
+- Dependabot proposes no major version, so nothing in the repository says
+  that one exists. `npm outdated` shows it.
 - The owner can turn the ruleset off in the settings of the repository.
 - The Vercel rule reads the name of the branch. A branch with no `/` in its
   name gets a preview build. The Convex deploy key is in the Production

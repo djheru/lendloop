@@ -345,8 +345,8 @@ A pull request merges when each check passes on a branch that has the newest
 | CodeQL                                 | GitHub reads the TypeScript, the Python script of the AWS host, and the workflows. An alert of high severity in the pull request blocks the merge.        |
 
 The first four are jobs in [`.github/workflows/`](.github/workflows). CodeQL
-runs from the settings of the repository. No job uses a secret, so a pull
-request from a fork and one from Dependabot run the same checks.
+runs from the settings of the repository. None of these jobs uses a secret,
+so a pull request from a fork and one from Dependabot run the same checks.
 
 The end-to-end tests are not among the checks, because they need Clerk keys
 and a Convex deployment. Run them on your machine before you open the pull
@@ -359,24 +359,48 @@ the commit that the knowledge graph describes.
 [Dependabot](.github/dependabot.yml) opens pull requests for new versions:
 each Monday for the packages of both lockfiles and for the actions of the
 workflows, and each month for the container images of Mailpit and Caddy. A
-new version waits 7 days before Dependabot proposes it, and a major version
-of a package waits 14 days. A fix for a known vulnerability does not wait.
-Nothing merges by itself. Dependabot does not update n8n:
+new version waits 7 days before Dependabot proposes it. Dependabot proposes
+no major version: the owner takes one by hand, and `npm outdated` shows what
+is available. A fix for a known vulnerability is the exception to both
+rules. Dependabot does not update n8n:
 [`docs/n8n-on-aws.md`](docs/n8n-on-aws.md#operate) says how to do that.
+
+Some of these pull requests merge with no person. The workflow
+[`dependabot-auto-merge.yml`](.github/workflows/dependabot-auto-merge.yml)
+turns on the auto-merge of GitHub for a pull request, and GitHub then merges
+it when each check of the table above has passed. A check that fails stops
+the merge. The rule is in
+[`scripts/support/auto-merge-policy.mts`](scripts/support/auto-merge-policy.mts):
+an update merges by itself only if those checks can judge it.
+
+| Update                                                                      | Patch version | Minor version |
+| --------------------------------------------------------------------------- | ------------- | ------------- |
+| The app: a package that is not a development dependency                     | Merges        | Waits         |
+| The app: Tailwind, a development dependency that writes the CSS that ships  | Merges        | Waits         |
+| The app: each other development dependency                                  | Merges        | Merges        |
+| `infra/`: each package. A merge deploys nothing there.                      | Merges        | Merges        |
+| The workflows: each action. The checks of the pull request run with it.     | Merges        | Merges        |
+| The container images of Mailpit and Caddy. No check runs a container image. | Waits         | Waits         |
+
+A major version waits, and so does a pull request that holds a commit of a
+person. A fix for a known vulnerability in a package of `infra/` gets the
+rows of the app. A pull request that waits is for the owner: run the
+end-to-end tests on it before you merge it.
 
 ### What was verified, and how
 
-| Check                                                      | Result                                                                                                                                                                                                                                                                                                                                                                                                                      | Last run                                 |
-| ---------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------- |
-| `npm test`                                                 | 733 unit tests pass with 100% coverage                                                                                                                                                                                                                                                                                                                                                                                      | 2026-12-02                               |
-| `npm run lint`, `type-check`, `format:check`, `build`      | Pass. The build prints one warning, which is in [Known limits](#known-issues-in-dependencies).                                                                                                                                                                                                                                                                                                                              | 2026-12-02                               |
-| `npm run test:e2e` with the Docker stack running           | All 32 tests pass, the automation tests included. Playwright counts 38, with the five steps of the setup and the teardown.                                                                                                                                                                                                                                                                                                  | 2026-12-02                               |
-| A new clone in an empty directory                          | `npm ci`, lint, type-check, and `npm test` pass, for the app and for `infra/`. Setup steps 1, 2, 4, and the script of step 5 worked as written in a new clone on 2026-11-22. On 2026-12-02 the two setup scripts ran again in the development folder, not in a new clone.                                                                                                                                                   | 2026-12-02                               |
-| `npm test` and `cdk synth --strict` in `infra/`            | 112 tests pass with 100% coverage. The stack passes the AWS Solutions rules of cdk-nag, with seven findings that the stack accepts, each with its reason in the code.                                                                                                                                                                                                                                                       | 2026-12-02                               |
-| The n8n stack on AWS, from outside and through the AWS API | The health address answers 200, the editor address 404, and an unsigned webhook 401. The connect step changed both shared secrets and restarted n8n on 2026-12-01. A stack deployment on 2026-12-02 put the corrected workflow files on the host: n8n imported them, and no file on the host sets `saveDataSuccessExecution`. No alarm fires.                                                                               | 2026-12-02                               |
-| One loan on the live site, with a demo neighbor            | The owner of the site asked a demo neighbor for a tool. The demo neighbor approved the request and took the tool back 10 minutes later. For each of the two events, n8n accepted the signed webhook from Convex with status 202 and logged no error, and Amazon SES counted one email sent and one delivered in that minute, with no bounce. Both emails arrived in the inbox. The tool left the public page and came back. | 2026-12-02                               |
-| GitHub Actions on Linux                                    | Format, lint, type-check, `npm test`, and a build with placeholder settings for the app. Type-check, `npm test`, and `cdk synth` for `infra/`. On a pull request, also a review of the dependencies that it changes. See [Checks on a pull request](#checks-on-a-pull-request).                                                                                                                                             | Every push to `main`, every pull request |
-| Secrets                                                    | No secret value and no key pattern is in a tracked file or in a commit                                                                                                                                                                                                                                                                                                                                                      | 2026-12-01                               |
+| Check                                                      | Result                                                                                                                                                                                                                                                                                                                                                                                                                      | Last run                                                  |
+| ---------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
+| `npm test`                                                 | 819 unit tests pass with 100% coverage                                                                                                                                                                                                                                                                                                                                                                                      | 2026-12-09                                                |
+| `npm run lint`, `type-check`, `format:check`, `build`      | Pass. The build prints one warning, which is in [Known limits](#known-issues-in-dependencies).                                                                                                                                                                                                                                                                                                                              | 2026-12-09                                                |
+| `npm run test:e2e` with the Docker stack running           | All 32 tests pass, the automation tests included. Playwright counts 38, with the five steps of the setup and the teardown.                                                                                                                                                                                                                                                                                                  | 2026-12-02                                                |
+| A new clone in an empty directory                          | `npm ci`, lint, type-check, and `npm test` pass, for the app and for `infra/`. Setup steps 1, 2, 4, and the script of step 5 worked as written in a new clone on 2026-11-22. On 2026-12-02 the two setup scripts ran again in the development folder, not in a new clone.                                                                                                                                                   | 2026-12-02                                                |
+| `npm test` and `cdk synth --strict` in `infra/`            | 112 tests pass with 100% coverage. The stack passes the AWS Solutions rules of cdk-nag, with seven findings that the stack accepts, each with its reason in the code.                                                                                                                                                                                                                                                       | 2026-12-02                                                |
+| The n8n stack on AWS, from outside and through the AWS API | The health address answers 200, the editor address 404, and an unsigned webhook 401. The connect step changed both shared secrets and restarted n8n on 2026-12-01. A stack deployment on 2026-12-02 put the corrected workflow files on the host: n8n imported them, and no file on the host sets `saveDataSuccessExecution`. No alarm fires.                                                                               | 2026-12-02                                                |
+| One loan on the live site, with a demo neighbor            | The owner of the site asked a demo neighbor for a tool. The demo neighbor approved the request and took the tool back 10 minutes later. For each of the two events, n8n accepted the signed webhook from Convex with status 202 and logged no error, and Amazon SES counted one email sent and one delivered in that minute, with no bounce. Both emails arrived in the inbox. The tool left the public page and came back. | 2026-12-02                                                |
+| GitHub Actions on Linux                                    | Format, lint, type-check, `npm test`, and a build with placeholder settings for the app. Type-check, `npm test`, and `cdk synth` for `infra/`. On a pull request, also a review of the dependencies that it changes. See [Checks on a pull request](#checks-on-a-pull-request).                                                                                                                                             | Every pull request, and every merge to `main` by a person |
+| The rule for Dependabot merges                             | 86 unit tests of the rule pass. The script gave the expected decision for the real branch names and commit messages of pull requests 3, 6, and 7 of this repository. No pull request has merged by itself yet.                                                                                                                                                                                                              | 2026-12-09                                                |
+| Secrets                                                    | No secret value and no key pattern is in a tracked file or in a commit                                                                                                                                                                                                                                                                                                                                                      | 2026-12-01                                                |
 
 AI review agents (Claude Code subagents) read the code after the tests were
 green: three reviews on 2026-11-22, and on 2026-11-25 two security audits, a
@@ -460,7 +484,7 @@ src/components/       Presentational React components, each with tests
 src/lib/              UI helpers: date text, loan presentation
 n8n/                  Workflow JSON, init scripts, operator notes
 e2e/                  Playwright tests
-scripts/              Setup scripts for Clerk and for the automation
+scripts/              Setup scripts for Clerk and for the automation, and the rule for Dependabot merges
 infra/                AWS CDK app: n8n on one EC2 instance, with its own tests
 .github/              The workflows for a pull request, and the Dependabot settings
 docs/                 The contract, design notes, production notes
